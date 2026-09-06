@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import type { CurrencyCode } from "../lib/currency";
 
 export type NewUserData = {
   email: string;
@@ -11,6 +12,7 @@ export type NewBusinessAccountData = NewUserData & {
   businessType: string;
   phone?: string;
   address?: string;
+  currencyCode?: CurrencyCode;
 };
 
 export async function createBusinessAccount(account: NewBusinessAccountData) {

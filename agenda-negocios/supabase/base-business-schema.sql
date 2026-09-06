@@ -7,8 +7,12 @@ create table if not exists public.businesses (
   address text null,
   logo_url text null,
   primary_color text not null default '#19352d',
+  currency_code text not null default 'ARS',
   created_at timestamptz not null default now()
 );
+
+alter table public.businesses
+  add column if not exists currency_code text not null default 'ARS';
 
 create index if not exists businesses_owner_id_idx
   on public.businesses (owner_id);

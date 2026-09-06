@@ -9,6 +9,8 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
   createCashRegisterEntry,
@@ -19,6 +21,7 @@ import type { CashRegisterEntry, PaymentMethod } from "../../types";
 import { getServices } from "../../services/services.service";
 import type { Service } from "../../types";
 import styles from "./Style/CashRegister.module.css";
+import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
 const paymentLabels: Record<PaymentMethod, string> = {
   cash: "Efectivo",
@@ -32,9 +35,7 @@ const paymentIcons: Record<PaymentMethod, typeof Banknote> = {
   card: CreditCard,
 };
 
-function formatAmount(amount: number) {
-  return amount.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
-}
+const ReactSwal = withReactContent(Swal);
 
 function localDateKey(value: Date) {
   const year = value.getFullYear();
@@ -48,6 +49,7 @@ export default function CashRegister() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [entries, setEntries] = useState<CashRegisterEntry[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<Service[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
@@ -67,6 +69,7 @@ export default function CashRegister() {
       try {
         const business = await getMyBusiness();
         if (!business) return;
+        setCurrency(business.currency_code ?? "ARS");
         const [entryList, serviceList] = await Promise.all([
           getCashRegisterEntries(business.id, date),
           getServices(business.id),
@@ -87,6 +90,16 @@ export default function CashRegister() {
     service.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   );
   const total = cart.reduce((sum, service) => sum + service.price, 0);
+  const salesTotal = entries.reduce((sum, entry) => sum + entry.amount, 0);
+  const paymentTotals = (Object.keys(paymentLabels) as PaymentMethod[]).reduce(
+    (totals, method) => {
+      totals[method] = entries
+        .filter((entry) => entry.payment_method === method)
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      return totals;
+    },
+    { cash: 0, transfer: 0, card: 0 } as Record<PaymentMethod, number>,
+  );
 
   function addToCart(service: Service) {
     setCart((current) => [...current, service]);
@@ -137,7 +150,23 @@ export default function CashRegister() {
   }
 
   async function removeEntry(id: string) {
+    const entry = entries.find((item) => item.id === id);
+    if (!entry) return;
+
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar venta?",
+      text: `Se eliminará la venta de ${formatCurrency(entry.amount, currency)}. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+
     try {
+      setError("");
       await deleteCashRegisterEntry(id);
       setEntries((current) => current.filter((entry) => entry.id !== id));
     } catch (deleteError) {
@@ -204,9 +233,13 @@ export default function CashRegister() {
                   >
                     <span>
                       {service.name}
-                      <small>{service.duration_minutes} min</small>
+                      <small>
+                        {service.kind === "product"
+                          ? "Listo para entregar"
+                          : `${service.duration_minutes} min`}
+                      </small>
                     </span>
-                    <strong>{formatAmount(service.price)}</strong>
+                    <strong>{formatCurrency(service.price, currency)}</strong>
                   </button>
                 ))
               )}
@@ -222,9 +255,13 @@ export default function CashRegister() {
                 <div className="cart-row" key={`${service.id}-${index}`}>
                   <div>
                     <strong>{service.name}</strong>
-                    <small>{service.duration_minutes} min</small>
+                    <small>
+                      {service.kind === "product"
+                        ? "Producto listo para entregar"
+                        : `${service.duration_minutes} min`}
+                    </small>
                   </div>
-                  <strong>{formatAmount(service.price)}</strong>
+                  <strong>{formatCurrency(service.price, currency)}</strong>
                   <button
                     className="icon-button"
                     type="button"
@@ -259,7 +296,7 @@ export default function CashRegister() {
           </fieldset>
           <div className="checkout-total">
             <span>Total</span>
-            <strong>{formatAmount(total)}</strong>
+            <strong>{formatCurrency(total, currency)}</strong>
           </div>
           <div className="checkout-fields">
             <label className="field">
@@ -301,21 +338,33 @@ export default function CashRegister() {
         <aside className="panel payment-queue">
           <div className="panel-header">
             <div>
-              <h2>Cola de cobros</h2>
-              <p className="panel-subtitle">Ventas pendientes de registrar</p>
+              <h2>Resumen del día</h2>
+              <p className="panel-subtitle">
+                {date === localDateKey(new Date())
+                  ? "Ventas registradas hoy"
+                  : `Ventas registradas el ${date}`}
+              </p>
             </div>
             <span className="queue-status">
-              <Check size={15} /> 0
+              <Check size={15} /> {entries.length}
             </span>
           </div>
-          <div className="queue-empty">
-            <Check size={30} />
-            <strong>Sin pendientes</strong>
-            <span>No hay ventas pendientes de cobro en este momento.</span>
+          <div className="cash-summary-total">
+            <span>Total vendido</span>
+            <strong>{formatCurrency(salesTotal, currency)}</strong>
           </div>
-          <div className="today-summary">
-            <span>Ventas registradas hoy</span>
-            <strong>{entries.length}</strong>
+          <div className="payment-summary">
+            {(Object.keys(paymentLabels) as PaymentMethod[]).map((method) => {
+              const Icon = paymentIcons[method];
+              return (
+                <div className="payment-summary-row" key={method}>
+                  <span>
+                    <Icon size={16} /> {paymentLabels[method]}
+                  </span>
+                  <strong>{formatCurrency(paymentTotals[method], currency)}</strong>
+                </div>
+              );
+            })}
           </div>
         </aside>
       </div>
@@ -371,7 +420,7 @@ export default function CashRegister() {
                       </span>
                     </td>
                     <td>
-                      <strong>{formatAmount(entry.amount)}</strong>
+                      <strong>{formatCurrency(entry.amount, currency)}</strong>
                     </td>
                     <td>
                       <button

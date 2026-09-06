@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
   createProfessional,
@@ -9,6 +11,8 @@ import {
 } from "../../services/professionals.service";
 import type { Professional } from "../../types";
 import styles from "./Style/Professionals.module.css";
+
+const ReactSwal = withReactContent(Swal);
 
 const POSITIONS: Array<{ value: ProfessionalPosition; label: string }> = [
   { value: "owner", label: "Dueño" },
@@ -26,6 +30,7 @@ export default function Professionals() {
   const [phone, setPhone] = useState("");
   const [position, setPosition] = useState<ProfessionalPosition>("professional");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -49,6 +54,38 @@ export default function Professionals() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setSuccess("");
+
+    const professionalName = name.trim();
+    const professionalEmail = email.trim().toLowerCase();
+    const professionalPhone = phone.trim();
+
+    if (professionalName.length < 2) {
+      setError("Ingresá un nombre válido de al menos 2 caracteres.");
+      return;
+    }
+
+    if (professionalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(professionalEmail)) {
+      setError("Ingresá un email válido.");
+      return;
+    }
+
+    if (professionalPhone && !/^[\d\s()+-]{7,20}$/.test(professionalPhone)) {
+      setError("Ingresá un teléfono válido.");
+      return;
+    }
+
+    if (
+      professionals.some(
+        (professional) =>
+          professional.name.trim().toLocaleLowerCase() ===
+          professionalName.toLocaleLowerCase(),
+      )
+    ) {
+      setError("Ya existe un profesional con ese nombre.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -60,9 +97,9 @@ export default function Professionals() {
 
       const professional = await createProfessional({
         business_id: business.id,
-        name,
-        email: email || null,
-        phone: phone || null,
+        name: professionalName,
+        email: professionalEmail || null,
+        phone: professionalPhone || null,
         position,
         active: true,
       });
@@ -75,6 +112,7 @@ export default function Professionals() {
       setPhone("");
       setPosition("professional");
       setShowForm(false);
+      setSuccess(`Profesional agregado: ${professional.name}`);
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -86,10 +124,27 @@ export default function Professionals() {
     }
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(professional: Professional) {
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar profesional?",
+      text: `Se eliminará a ${professional.name}. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+
     try {
-      await deleteProfessional(id);
-      setProfessionals((current) => current.filter((professional) => professional.id !== id));
+      setError("");
+      setSuccess("");
+      await deleteProfessional(professional.id);
+      setProfessionals((current) =>
+        current.filter((item) => item.id !== professional.id),
+      );
+      setSuccess(`Profesional eliminado: ${professional.name}`);
     } catch (deleteError) {
       setError(
         deleteError instanceof Error
@@ -134,14 +189,24 @@ export default function Professionals() {
       </header>
 
       {error && <p className="error-message">{error}</p>}
+      {success && <p className="success-message">{success}</p>}
 
       {showForm && (
-        <form className="panel form-grid client-form" onSubmit={handleSubmit}>
+        <form className={`panel form-grid client-form ${styles.formPanel}`} onSubmit={handleSubmit}>
+          <div className={styles.formIntro}>
+            <div>
+              <p className="eyebrow">Nuevo integrante</p>
+              <h2>Sumá una persona al equipo</h2>
+            </div>
+            <span className={styles.formHint}>Datos de contacto</span>
+          </div>
           <label className="field">
             Nombre completo
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
+              maxLength={80}
+              placeholder="Ej: Ana García"
               required
             />
           </label>
@@ -152,6 +217,8 @@ export default function Professionals() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              maxLength={120}
+              placeholder="ana@ejemplo.com"
             />
           </label>
 
@@ -161,6 +228,8 @@ export default function Professionals() {
               type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
+              maxLength={20}
+              placeholder="Ej: 11 5555 4444"
             />
           </label>
 
@@ -178,7 +247,7 @@ export default function Professionals() {
             </select>
           </label>
 
-          <div className="form-actions" style={{ gridColumn: "1 / -1" }}>
+          <div className={`form-actions ${styles.formActions}`}>
             <button className="button-primary" type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Guardando..." : "Guardar profesional"}
             </button>
@@ -188,14 +257,18 @@ export default function Professionals() {
 
       <div className="panel">
         <div className="panel-header">
-          <h2>{professionals.length} profesionales registrados</h2>
+          <div>
+            <p className="eyebrow">Equipo activo</p>
+            <h2>{professionals.length} profesionales registrados</h2>
+          </div>
+          <span className={styles.countBadge}>{professionals.length}</span>
         </div>
 
         {professionals.length === 0 ? (
           <p className="empty-state">Todavía no agregaste empleados a tu equipo.</p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className={styles.professionalsTable}>
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -209,10 +282,14 @@ export default function Professionals() {
                 {professionals.map((professional) => (
                   <tr key={professional.id}>
                     <td>
-                      <strong>{professional.name}</strong>
+                      <strong className={styles.professionalName}>{professional.name}</strong>
+                      <small className={styles.professionalMeta}>
+                        {professional.active ? "Disponible" : "Inactivo"}
+                      </small>
                     </td>
                     <td>
                       <select
+                        className={styles.positionSelect}
                         value={professional.position}
                         onChange={(event) =>
                           handlePositionChange(
@@ -232,11 +309,11 @@ export default function Professionals() {
                     </td>
                     <td>{professional.email ?? "-"}</td>
                     <td>{professional.phone ?? "-"}</td>
-                    <td>
+                    <td className={styles.actionsCell}>
                       <button
                         className="icon-button"
                         type="button"
-                        onClick={() => handleDelete(professional.id)}
+                        onClick={() => void handleDelete(professional)}
                         aria-label={`Eliminar ${professional.name}`}
                         title="Eliminar profesional"
                       >

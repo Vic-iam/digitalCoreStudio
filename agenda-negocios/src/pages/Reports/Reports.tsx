@@ -6,6 +6,15 @@ import {
   Clock3,
   UsersRound,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { getMyBusiness } from "../../services/businesses.service";
 import { getAppointments } from "../../services/appointments.service";
 import { getCashRegisterEntriesBetween } from "../../services/cash-register.service";
@@ -15,6 +24,7 @@ import type {
   PaymentMethod,
 } from "../../types";
 import styles from "./Style/Reports.module.css";
+import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
 const paymentLabels: Record<PaymentMethod, string> = {
   cash: "Efectivo",
@@ -28,14 +38,6 @@ const initialFrom = new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000)
   .toISOString()
   .slice(0, 10);
 
-function formatAmount(amount: number) {
-  return amount.toLocaleString("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    maximumFractionDigits: 0,
-  });
-}
-
 function formatDate(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("es-AR", {
     day: "2-digit",
@@ -48,6 +50,7 @@ export default function Reports() {
   const [to, setTo] = useState(initialTo);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [entries, setEntries] = useState<CashRegisterEntry[]>([]);
+  const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [error, setError] = useState("");
   const invalidDateRange = from > to;
 
@@ -58,6 +61,7 @@ export default function Reports() {
         setError("");
         const business = await getMyBusiness();
         if (!business) return;
+        setCurrency(business.currency_code ?? "ARS");
         const start = new Date(`${from}T00:00:00`);
         const end = new Date(`${to}T00:00:00`);
         end.setDate(end.getDate() + 1);
@@ -132,10 +136,10 @@ export default function Reports() {
       .sort((first, second) => first[0].localeCompare(second[0]))
       .slice(-7);
   }, [entries]);
-  const maxDailyIncome = Math.max(
-    ...dailyIncome.map(([, amount]) => amount),
-    1,
-  );
+  const chartData = dailyIncome.map(([date, amount]) => ({
+    date: formatDate(date),
+    amount,
+  }));
 
   return (
     <section className={styles.page}>
@@ -178,7 +182,7 @@ export default function Reports() {
         <div className="stat-card">
           <CircleDollarSign size={20} color="#4f8c67" />
           <div className="stat-label">Ingresos registrados</div>
-          <div className="stat-value">{formatAmount(metrics.totalIncome)}</div>
+          <div className="stat-value">{formatCurrency(metrics.totalIncome, currency)}</div>
           <div className="stat-note">Según caja diaria</div>
         </div>
         <div className="stat-card">
@@ -214,21 +218,35 @@ export default function Reports() {
               No hay ingresos registrados en este período.
             </p>
           ) : (
-            <div className="bar-chart">
-              {dailyIncome.map(([date, amount]) => (
-                <div className="bar-column" key={date}>
-                  <span className="bar-value">{formatAmount(amount)}</span>
-                  <div className="bar-track">
-                    <div
-                      className="bar-fill"
-                      style={{
-                        height: `${Math.max((amount / maxDailyIncome) * 100, 5)}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="bar-label">{formatDate(date)}</span>
-                </div>
-              ))}
+            <div className={styles.chartWrap}>
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={chartData} margin={{ top: 12, right: 8, left: 8, bottom: 4 }}>
+                  <CartesianGrid stroke="#e5edf4" vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#728078", fontSize: 11 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    width={58}
+                    tick={{ fill: "#728078", fontSize: 11 }}
+                    tickFormatter={(value) => formatCurrency(Number(value), currency)}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "#edf4fb" }}
+                    formatter={(value) => [formatCurrency(Number(value), currency), "Ingresos"]}
+                    contentStyle={{
+                      border: "1px solid #d7e3ef",
+                      borderRadius: 8,
+                      boxShadow: "0 8px 20px #17324d18",
+                    }}
+                  />
+                  <Bar dataKey="amount" fill="#39714d" radius={[5, 5, 0, 0]} maxBarSize={42} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           )}
         </div>
@@ -243,7 +261,7 @@ export default function Reports() {
             {(Object.keys(paymentLabels) as PaymentMethod[]).map((method) => (
               <div className="payment-report-row" key={method}>
                 <span>{paymentLabels[method]}</span>
-                <strong>{formatAmount(metrics.paymentTotals[method])}</strong>
+                      <strong>{formatCurrency(metrics.paymentTotals[method], currency)}</strong>
               </div>
             ))}
           </div>
@@ -278,7 +296,7 @@ export default function Reports() {
                     </td>
                     <td>{result.count}</td>
                     <td>
-                      <strong>{formatAmount(result.income)}</strong>
+                      <strong>{formatCurrency(result.income, currency)}</strong>
                     </td>
                   </tr>
                 ))}

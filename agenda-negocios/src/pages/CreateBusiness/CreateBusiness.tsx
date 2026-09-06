@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 
 import { createBusinessAccount } from "../../services/admin.service";
+import { currencyOptions, type CurrencyCode } from "../../lib/currency";
 import styles from "./Style/CreateBusiness.module.css";
 
 export default function CreateBusiness() {
@@ -15,6 +16,7 @@ export default function CreateBusiness() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
 
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -35,6 +37,7 @@ export default function CreateBusiness() {
         businessType,
         phone,
         address,
+        currencyCode,
       });
 
       console.log("Negocio creado:", created.business);
@@ -122,6 +125,20 @@ export default function CreateBusiness() {
               <option value="Taller">Taller</option>
 
               <option value="Academia">Academia</option>
+            </select>
+          </label>
+
+          <label className="field">
+            Moneda del negocio
+            <select
+              value={currencyCode}
+              onChange={(event) => setCurrencyCode(event.target.value as CurrencyCode)}
+            >
+              {currencyOptions.map((currency) => (
+                <option value={currency.code} key={currency.code}>
+                  {currency.label} ({currency.code})
+                </option>
+              ))}
             </select>
           </label>
 

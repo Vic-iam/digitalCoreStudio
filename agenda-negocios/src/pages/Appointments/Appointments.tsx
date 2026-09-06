@@ -1,17 +1,28 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import Select from "react-select";
+import { Link } from "react-router";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
   getAppointments,
   createAppointment,
+  deleteAppointment,
+  updateAppointment,
   updateAppointmentStatus,
 } from "../../services/appointments.service";
 import { createClient, getClients } from "../../services/clients.service";
+import { getProfessionals } from "../../services/professionals.service";
 import { createService, getServices } from "../../services/services.service";
-import type { Appointment, Client, Service } from "../../types";
+import type { Appointment, Client, Professional, Service } from "../../types";
 import styles from "./Style/Appointments.module.css";
+import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
 type ViewMode = "week" | "list" | "slots";
+type SelectOption = { value: string; label: string };
+
+const ReactSwal = withReactContent(Swal);
 
 const statusLabels: Record<Appointment["status"], string> = {
   pending: "Pendiente",
@@ -54,11 +65,15 @@ export default function Appointments() {
   const [view, setView] = useState<ViewMode>("week");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
+  const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
   const [formDate, setFormDate] = useState(dateKey(new Date()));
   const [formTime, setFormTime] = useState("10:00");
   const [clientId, setClientId] = useState("");
+  const [professionalId, setProfessionalId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -106,6 +121,29 @@ export default function Appointments() {
       }),
     [],
   );
+  const clientOptions: SelectOption[] = clients.map((client) => ({
+    value: client.id,
+    label: client.name,
+  }));
+  const serviceOptions: SelectOption[] = services.map((service) => ({
+    value: service.id,
+    label: service.name,
+  }));
+  const professionalOptions: SelectOption[] = professionals.map((professional) => ({
+    value: professional.id,
+    label: professional.name,
+  }));
+  const selectStyles = {
+    control: (base: object) => ({
+      ...base,
+      minHeight: 44,
+      borderColor: "#cdddea",
+      borderRadius: 10,
+      boxShadow: "none",
+      backgroundColor: "#fbfdff",
+    }),
+    menu: (base: object) => ({ ...base, zIndex: 30, borderRadius: 10 }),
+  };
 
   useEffect(() => {
     void (async () => {
@@ -115,7 +153,8 @@ export default function Appointments() {
           setError("No se encontró un negocio activo para este usuario.");
           return;
         }
-        const [appointmentList, clientList, serviceList] = await Promise.all([
+        setCurrency(business.currency_code ?? "ARS");
+        const [appointmentList, clientList, serviceList, professionalList] = await Promise.all([
           getAppointments(
             business.id,
             weekStart.toISOString(),
@@ -123,13 +162,19 @@ export default function Appointments() {
           ),
           getClients(business.id),
           getServices(business.id),
+          getProfessionals(business.id),
         ]);
-        const activeServices = serviceList.filter((service) => service.active);
+        const activeServices = serviceList.filter(
+          (service) => service.active && service.kind !== "product",
+        );
         setAppointments(appointmentList);
         setClients(clientList);
+        const activeProfessionals = professionalList.filter((professional) => professional.active);
+        setProfessionals(activeProfessionals);
         setServices(activeServices);
         setClientId((current) => current || clientList[0]?.id || "");
         setServiceId((current) => current || activeServices[0]?.id || "");
+        setProfessionalId((current) => current || activeProfessionals[0]?.id || "");
       } catch (loadError) {
         setError(
           loadError instanceof Error
@@ -143,7 +188,10 @@ export default function Appointments() {
   useEffect(() => {
     if (!showForm) return;
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setShowForm(false);
+      if (event.key === "Escape") {
+        setShowForm(false);
+        setEditingAppointment(null);
+      }
     }
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
@@ -165,6 +213,10 @@ export default function Appointments() {
     });
   }
 
+  function professionalName(id: string | null) {
+    return professionals.find((professional) => professional.id === id)?.name ?? "Sin profesional";
+  }
+
   function shiftWeek(amount: number) {
     const next = new Date(weekStart);
     next.setDate(next.getDate() + amount * 7);
@@ -172,8 +224,23 @@ export default function Appointments() {
   }
 
   function openBooking(date = selectedDate, time = "10:00") {
+    setEditingAppointment(null);
     setFormDate(date);
     setFormTime(time);
+    setNotes("");
+    setShowForm(true);
+  }
+
+  function openAppointmentEditor(appointment: Appointment) {
+    setEditingAppointment(appointment);
+    setFormDate(dateKey(new Date(appointment.starts_at)));
+    setFormTime(formatTime(appointment.starts_at));
+    setClientId(appointment.client_id);
+    setProfessionalId(appointment.professional_id ?? "");
+    setServiceId(appointment.service_id);
+    setNotes(appointment.notes ?? "");
+    setShowClientForm(false);
+    setShowServiceForm(false);
     setShowForm(true);
   }
 
@@ -269,6 +336,7 @@ export default function Appointments() {
         business_id: business.id,
         name: serviceName,
         description: newServiceDescription.trim() || null,
+        kind: "service",
         duration_minutes: Math.round(durationMinutes),
         price: Number(priceValue.toFixed(2)),
         active: true,
@@ -297,8 +365,8 @@ export default function Appointments() {
 
   async function handleBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!clientId || !serviceId) {
-      setError("Elegí un cliente y un servicio antes de reservar el turno.");
+    if (!clientId || !serviceId || !professionalId) {
+      setError("Elegí cliente, servicio y profesional antes de reservar el turno.");
       return;
     }
 
@@ -320,22 +388,43 @@ export default function Appointments() {
       const end = new Date(
         start.getTime() + service.duration_minutes * 60 * 1000,
       );
-      const appointment = await createAppointment({
-        business_id: business.id,
-        client_id: clientId,
-        service_id: service.id,
-        starts_at: start.toISOString(),
-        ends_at: end.toISOString(),
-        price: service.price,
-        notes: notes || null,
-      });
-      setAppointments((current) =>
-        [...current, appointment].sort((a, b) =>
-          a.starts_at.localeCompare(b.starts_at),
-        ),
-      );
+      if (editingAppointment) {
+        const appointment = await updateAppointment({
+          id: editingAppointment.id,
+          client_id: clientId,
+          service_id: serviceId,
+          professional_id: professionalId,
+          starts_at: start.toISOString(),
+          ends_at: end.toISOString(),
+          price: service.price,
+          notes: notes || null,
+        });
+        setAppointments((current) =>
+          current
+            .map((item) => (item.id === appointment.id ? appointment : item))
+            .sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+        );
+        setSuccessMessage("Turno actualizado correctamente.");
+      } else {
+        const appointment = await createAppointment({
+          business_id: business.id,
+          client_id: clientId,
+          service_id: serviceId,
+          professional_id: professionalId,
+          starts_at: start.toISOString(),
+          ends_at: end.toISOString(),
+          price: service.price,
+          notes: notes || null,
+        });
+        setAppointments((current) =>
+          [...current, appointment].sort((a, b) =>
+            a.starts_at.localeCompare(b.starts_at),
+          ),
+        );
+      }
       setNotes("");
       setShowForm(false);
+      setEditingAppointment(null);
     } catch (bookingError) {
       setError(
         bookingError instanceof Error
@@ -358,6 +447,38 @@ export default function Appointments() {
         updateError instanceof Error
           ? updateError.message
           : "No se pudo actualizar el turno",
+      );
+    }
+  }
+
+  async function handleDeleteAppointment(appointment: Appointment) {
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar turno?",
+      text: `Se eliminará el turno de ${appointment.client?.name ?? "este cliente"}. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      setError("");
+      await deleteAppointment(appointment.id);
+      setAppointments((current) =>
+        current.filter((item) => item.id !== appointment.id),
+      );
+      if (editingAppointment?.id === appointment.id) {
+        setShowForm(false);
+        setEditingAppointment(null);
+      }
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "No se pudo eliminar el turno",
       );
     }
   }
@@ -411,7 +532,10 @@ export default function Appointments() {
           className="modal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowForm(false);
+            if (event.target === event.currentTarget) {
+              setShowForm(false);
+              setEditingAppointment(null);
+            }
           }}
         >
           <form
@@ -423,10 +547,16 @@ export default function Appointments() {
           >
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Nueva agenda</p>
-                <h2 id="booking-title">Reservar turno</h2>
+                <p className="eyebrow">
+                  {editingAppointment ? "Editar agenda" : "Nueva agenda"}
+                </p>
+                <h2 id="booking-title">
+                  {editingAppointment ? "Editar turno" : "Reservar turno"}
+                </h2>
                 <p className="panel-subtitle">
-                  Elegí cliente, motivo, fecha y horario.
+                  {editingAppointment
+                    ? "Modificá los datos del turno."
+                    : "Elegí cliente, motivo, fecha y horario."}
                 </p>
               </div>
               <button
@@ -434,7 +564,10 @@ export default function Appointments() {
                 type="button"
                 title="Cerrar"
                 aria-label="Cerrar formulario"
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingAppointment(null);
+                }}
               >
                 ×
               </button>
@@ -463,18 +596,15 @@ export default function Appointments() {
                         No hay clientes cargados.
                       </span>
                     ) : (
-                      <select
-                        value={clientId}
-                        onChange={(event) => setClientId(event.target.value)}
-                        required
-                      >
-                        <option value="">Seleccioná un cliente</option>
-                        {clients.map((client) => (
-                          <option value={client.id} key={client.id}>
-                            {client.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Select
+                        options={clientOptions}
+                        value={clientOptions.find((option) => option.value === clientId) ?? null}
+                        onChange={(option) => setClientId(option?.value ?? "")}
+                        placeholder="Buscar cliente..."
+                        noOptionsMessage={() => "No se encontraron clientes"}
+                        isSearchable
+                        styles={selectStyles}
+                      />
                     )}
                     <button
                       className={styles.inlineAddButton}
@@ -544,6 +674,28 @@ export default function Appointments() {
                 )}
               </label>
               <label className="field">
+                Profesional
+                <div className={styles.selectionCard}>
+                  {professionals.length === 0 ? (
+                    <span className="field-empty-message">
+                      Primero agregá profesionales desde la sección Profesionales.
+                    </span>
+                  ) : (
+                    <Select
+                      options={professionalOptions}
+                      value={professionalOptions.find((option) => option.value === professionalId) ?? null}
+                      onChange={(option) => setProfessionalId(option?.value ?? "")}
+                      placeholder="Buscar profesional..."
+                      noOptionsMessage={() => "No se encontraron profesionales"}
+                      isSearchable
+                      styles={selectStyles}
+                    />
+                  )}
+                  <Link to="/profesionales">Crear profesional</Link>
+                </div>
+              </label>
+              
+              <label className="field">
                 Servicio
                 {!showServiceForm && (
                   <div className={styles.selectionCard}>
@@ -552,18 +704,15 @@ export default function Appointments() {
                         No hay servicios cargados.
                       </span>
                     ) : (
-                      <select
-                        value={serviceId}
-                        onChange={(event) => setServiceId(event.target.value)}
-                        required
-                      >
-                        <option value="">Seleccioná un servicio</option>
-                        {services.map((service) => (
-                          <option value={service.id} key={service.id}>
-                            {service.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Select
+                        options={serviceOptions}
+                        value={serviceOptions.find((option) => option.value === serviceId) ?? null}
+                        onChange={(option) => setServiceId(option?.value ?? "")}
+                        placeholder="Buscar servicio..."
+                        noOptionsMessage={() => "No se encontraron servicios"}
+                        isSearchable
+                        styles={selectStyles}
+                      />
                     )}
                     <button
                       className={styles.inlineAddButton}
@@ -601,14 +750,14 @@ export default function Appointments() {
                         />
                       </label>
                       <label className="field">
-                        Precio
+                        Precio ({currency})
                         <input
                           type="number"
                           min="0"
                           step="0.01"
                           value={newServicePrice}
                           onChange={(event) => setNewServicePrice(event.target.value)}
-                          placeholder="2500"
+                          placeholder={`2500 ${currency}`}
                           required
                         />
                       </label>
@@ -682,8 +831,23 @@ export default function Appointments() {
                 type="submit"
                 disabled={isSubmitDisabled}
               >
-                {isSaving ? "Reservando..." : "Reservar turno"}
+                {isSaving
+                  ? editingAppointment
+                    ? "Guardando cambios..."
+                    : "Reservando..."
+                  : editingAppointment
+                    ? "Guardar cambios"
+                    : "Reservar turno"}
               </button>
+              {editingAppointment && (
+                <button
+                  className="icon-button"
+                  type="button"
+                  onClick={() => void handleDeleteAppointment(editingAppointment)}
+                >
+                  Eliminar turno
+                </button>
+              )}
             </div>
           </form>
         </div>
@@ -757,10 +921,13 @@ export default function Appointments() {
                         className={`schedule-appointment ${appointment.status}`}
                         type="button"
                         key={`${dateKey(day)}-${slot}`}
+                        onClick={() => openAppointmentEditor(appointment)}
+                        aria-label={`Editar turno de ${appointment.client?.name ?? "cliente"}`}
                       >
                         <strong>{formatTime(appointment.starts_at)}</strong>
                         <span>{appointment.client?.name ?? "Cliente"}</span>
                         <small>{appointment.service?.name ?? "Servicio"}</small>
+                        <small>{professionalName(appointment.professional_id)}</small>
                       </button>
                     ) : (
                       <button
@@ -797,8 +964,10 @@ export default function Appointments() {
                     <th>Fecha y hora</th>
                     <th>Cliente</th>
                     <th>Servicio</th>
+                    <th>Profesional</th>
                     <th>Precio</th>
                     <th>Estado</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -818,8 +987,17 @@ export default function Appointments() {
                       </td>
                       <td>{appointment.client?.name ?? "Cliente"}</td>
                       <td>{appointment.service?.name ?? "Servicio"}</td>
-                      <td>${appointment.price.toLocaleString("es-AR")}</td>
+                      <td>{professionalName(appointment.professional_id)}</td>
+                      <td>{formatCurrency(appointment.price, currency)}</td>
                       <td>
+                        <button
+                          className="icon-button"
+                          type="button"
+                          onClick={() => openAppointmentEditor(appointment)}
+                          title="Editar turno"
+                        >
+                          Editar
+                        </button>
                         <select
                           className="inline-select"
                           value={appointment.status}
@@ -838,6 +1016,17 @@ export default function Appointments() {
                             ),
                           )}
                         </select>
+                      </td>
+                      <td>
+                        <button
+                          className="icon-button"
+                          type="button"
+                          onClick={() => void handleDeleteAppointment(appointment)}
+                          aria-label="Eliminar turno"
+                          title="Eliminar turno"
+                        >
+                          Eliminar
+                        </button>
                       </td>
                     </tr>
                   ))}

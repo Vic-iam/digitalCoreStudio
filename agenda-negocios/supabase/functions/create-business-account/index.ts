@@ -40,13 +40,18 @@ Deno.serve(async (request) => {
     const businessType = String(body.businessType ?? "").trim();
     const phone = String(body.phone ?? "").trim();
     const address = String(body.address ?? "").trim();
+    const currencyCode = String(body.currencyCode ?? "ARS").trim().toUpperCase();
+    const supportedCurrencies = [
+      "ARS", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "BRL", "UYU", "PYG",
+    ];
 
     if (
       !email ||
       !password ||
       password.length < 8 ||
       !businessName ||
-      !businessType
+      !businessType ||
+      !supportedCurrencies.includes(currencyCode)
     ) {
       return json(
         {
@@ -80,6 +85,7 @@ Deno.serve(async (request) => {
         phone: phone || null,
         address: address || null,
         primary_color: "#19352d",
+        currency_code: currencyCode,
       })
       .select()
       .single();

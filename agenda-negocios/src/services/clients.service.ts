@@ -42,3 +42,17 @@ export async function createClient(client: Omit<Client, "id" | "created_at">) {
 	}
 	return data as Client;
 }
+
+export async function deleteClient(clientId: string) {
+	const { error } = await supabase
+		.from("clients")
+		.delete()
+		.eq("id", clientId);
+
+	if (error) {
+		if (error.code === "23503") {
+			throw new Error("No se puede eliminar un cliente con turnos registrados.");
+		}
+		throw new Error(getClientErrorMessage(error));
+	}
+}

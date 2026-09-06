@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useAuth } from "../../context/useAuth";
 import { createBusinessAccount } from "../../services/admin.service";
+import { currencyOptions, type CurrencyCode } from "../../lib/currency";
 import styles from "./Style/AdminCreateUser.module.css";
 
 export default function AdminCreateUser() {
@@ -15,6 +16,7 @@ export default function AdminCreateUser() {
   const [businessType, setBusinessType] = useState("Veterinaria");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -44,6 +46,7 @@ export default function AdminCreateUser() {
         businessType,
         phone,
         address,
+        currencyCode,
       });
       window.alert(`Usuario creado correctamente para ${created.business.name}.`);
       navigate("/login", { replace: true });
@@ -119,6 +122,19 @@ export default function AdminCreateUser() {
               <option>Consultorio</option>
               <option>Taller</option>
               <option>Academia</option>
+            </select>
+          </label>
+          <label className="field">
+            Moneda del negocio
+            <select
+              value={currencyCode}
+              onChange={(event) => setCurrencyCode(event.target.value as CurrencyCode)}
+            >
+              {currencyOptions.map((currency) => (
+                <option value={currency.code} key={currency.code}>
+                  {currency.label} ({currency.code})
+                </option>
+              ))}
             </select>
           </label>
           <label className="field">

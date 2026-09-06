@@ -2,6 +2,52 @@
   width: 100%;
 }
 
+.page :global(.booking-modal) {
+  border: 1px solid #d7e3ef;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.page :global(.booking-modal .panel-header) {
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  margin: -24px -24px 0;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #e7eef5;
+  background: #ffffffee;
+  backdrop-filter: blur(10px);
+}
+
+.page :global(.booking-modal .panel-header h2) {
+  color: #17324d;
+  font-size: 22px;
+}
+
+.page :global(.booking-modal .form-grid) {
+  gap: 18px;
+}
+
+.page :global(.booking-modal .field) {
+  gap: 8px;
+  color: #35556f;
+}
+
+.page :global(.booking-modal .field > input),
+.page :global(.booking-modal .field > select),
+.page :global(.booking-modal .field > textarea) {
+  border-color: #cdddea;
+  border-radius: 10px;
+  background: #fbfdff;
+}
+
+.page :global(.booking-modal .field > input:focus),
+.page :global(.booking-modal .field > select:focus),
+.page :global(.booking-modal .field > textarea:focus) {
+  border-color: #4279a4;
+  box-shadow: 0 0 0 3px #4279a41f;
+}
+
 .page :global(.schedule-panel) {
   box-shadow: 0 8px 24px #19352d0b;
 }
@@ -16,9 +62,9 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid #e6eee6;
+  border: 1px solid #dce8f2;
   border-radius: 14px;
-  background: linear-gradient(180deg, #fbfdfb 0%, #f6faf7 100%);
+  background: linear-gradient(180deg, #fbfdff 0%, #f2f7fb 100%);
 }
 
 .selectionCard select,
@@ -31,7 +77,9 @@
   background: #fff;
   color: #17221d;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .selectionCard select:focus,
@@ -66,9 +114,9 @@
   display: grid;
   gap: 14px;
   padding: 14px;
-  border: 1px solid #e7efe8;
+  border: 1px solid #dce8f2;
   border-radius: 14px;
-  background: linear-gradient(180deg, #f8fbf8 0%, #f2f8f3 100%);
+  background: linear-gradient(180deg, #f8fbff 0%, #f1f6fa 100%);
 }
 
 .quickAddGrid {
@@ -88,6 +136,66 @@
 .cancelLink {
   color: #728078;
   font-weight: 600;
+}
+
+.page :global(.booking-date-preview) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dfeaf3;
+  border-left: 4px solid #4279a4;
+  border-radius: 10px;
+  background: #f3f8fc;
+  color: #17324d;
+}
+
+.page :global(.booking-date-preview strong) {
+  display: block;
+  font-size: 15px;
+}
+
+.page :global(.booking-date-preview span) {
+  color: #597084;
+}
+
+.page :global(.booking-form > .form-actions) {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 -24px -24px;
+  padding: 16px 24px 24px;
+  border-top: 1px solid #e7eef5;
+  background: #ffffffee;
+  backdrop-filter: blur(10px);
+}
+
+.page :global(.booking-form > .form-actions .button-primary) {
+  min-width: 160px;
+}
+
+@media (max-width: 540px) {
+  .page :global(.booking-modal .panel-header) {
+    top: -18px;
+    margin: -18px -18px 0;
+    padding: 18px 18px 15px;
+  }
+
+  .page :global(.booking-form > .form-actions) {
+    bottom: -18px;
+    margin: 0 -18px -18px;
+    padding: 14px 18px 18px;
+    flex-direction: column;
+  }
+
+  .page :global(.booking-form > .form-actions .button-primary),
+  .page :global(.booking-form > .form-actions .icon-button) {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 540px) {

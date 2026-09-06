@@ -1,17 +1,32 @@
 import { useEffect, useState, type FormEvent } from "react";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
-import { createService, getServices } from "../../services/services.service";
+import {
+  createService,
+  deleteService,
+  getServices,
+  updateService,
+} from "../../services/services.service";
 import type { Service } from "../../types";
+import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 import styles from "./Style/Services.module.css";
+
+const ReactSwal = withReactContent(Swal);
 
 export default function Services() {
   const [services, setServices] = useState<Service[]>([]);
+  const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [kind, setKind] = useState<"service" | "product">("service");
+  const [editingService, setEditingService] = useState<Service | null>(null);
   const [duration, setDuration] = useState("30");
   const [price, setPrice] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   useEffect(() => {
     void (async () => {
       try {
@@ -20,6 +35,7 @@ export default function Services() {
           setError("No se encontró un negocio activo para este usuario.");
           return;
         }
+        setCurrency(business.currency_code ?? "ARS");
         setServices(await getServices(business.id));
       } catch (loadError) {
         setError(
@@ -32,39 +48,141 @@ export default function Services() {
   }, []);
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const serviceName = name.trim();
+    const durationMinutes = Number(duration);
+    const priceValue = Number(price);
+
+    setError("");
+    setSuccess("");
+
+    if (!serviceName) {
+      setError("Ingresá un nombre para el servicio.");
+      return;
+    }
+
+    if (kind === "service" && (!Number.isInteger(durationMinutes) || durationMinutes < 5)) {
+      setError("La duración debe ser un número entero de al menos 5 minutos.");
+      return;
+    }
+
+    if (!Number.isFinite(priceValue) || priceValue < 0) {
+      setError("Ingresá un precio válido igual o mayor que cero.");
+      return;
+    }
+
+    if (
+      services.some(
+        (service) =>
+          service.id !== editingService?.id &&
+          service.name.trim().toLocaleLowerCase() === serviceName.toLocaleLowerCase(),
+      )
+    ) {
+      setError("Ya existe un servicio con ese nombre.");
+      return;
+    }
+
     try {
+      setIsSaving(true);
       const business = await getMyBusiness();
       if (!business) {
         setError("No se encontró un negocio activo para este usuario.");
         return;
       }
-      const service = await createService({
-        business_id: business.id,
-        name,
-        description: description || null,
-        duration_minutes: Number(duration),
-        price: Number(price),
-        active: true,
-      });
+      const input = {
+        name: serviceName,
+        description: description.trim() || null,
+        kind,
+        duration_minutes: kind === "product" ? 0 : durationMinutes,
+        price: Number(priceValue.toFixed(2)),
+        active: editingService?.active ?? true,
+      };
+      const service = editingService
+        ? await updateService({ id: editingService.id, ...input })
+        : await createService({ business_id: business.id, ...input });
       setServices((current) =>
-        [...current, service].sort((a, b) => a.name.localeCompare(b.name)),
+        (editingService
+          ? current.map((item) => (item.id === service.id ? service : item))
+          : [...current, service]
+        ).sort((a, b) => a.name.localeCompare(b.name)),
       );
       setName("");
       setDescription("");
       setDuration("30");
       setPrice("");
+      setKind("service");
       setShowForm(false);
+      setSuccess(
+        editingService
+          ? `Servicio actualizado: ${service.name}`
+          : `Servicio creado: ${service.name}`,
+      );
+      setEditingService(null);
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
           : "No se pudo crear el servicio",
       );
+    } finally {
+      setIsSaving(false);
     }
   }
+
+  function startEditing(service: Service) {
+    setEditingService(service);
+    setName(service.name);
+    setDescription(service.description ?? "");
+    setKind(service.kind ?? "service");
+    setDuration(String(service.duration_minutes || 30));
+    setPrice(String(service.price));
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  }
+
+  function closeForm() {
+    setShowForm(false);
+    setEditingService(null);
+    setName("");
+    setDescription("");
+    setKind("service");
+    setDuration("30");
+    setPrice("");
+  }
+
+  async function handleDelete(service: Service) {
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar servicio?",
+      text: `Se eliminará ${service.name}. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      setError("");
+      setSuccess("");
+      await deleteService(service.id);
+      setServices((current) =>
+        current.filter((item) => item.id !== service.id),
+      );
+      setSuccess(`Servicio eliminado: ${service.name}`);
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "No se pudo eliminar el servicio",
+      );
+    }
+  }
+
   return (
     <section className={styles.page}>
-      <header className="page-header">
+      <header className={`page-header ${styles.header}`}>
         <div>
           <p className="eyebrow">Catálogo</p>
           <h1>Servicios</h1>
@@ -73,19 +191,40 @@ export default function Services() {
         <button
           className="button-primary"
           type="button"
-          onClick={() => setShowForm((visible) => !visible)}
+          onClick={() => {
+            if (showForm) {
+              closeForm();
+            } else {
+              setShowForm(true);
+            }
+          }}
         >
           {showForm ? "Cerrar" : "+ Nuevo servicio"}
         </button>
       </header>
       {error && <p className="error-message">{error}</p>}
+      {success && <p className="success-message">{success}</p>}
       {showForm && (
-        <form className="panel form-grid client-form" onSubmit={handleSubmit}>
+        <form className={`panel form-grid client-form ${styles.formPanel}`} onSubmit={handleSubmit}>
+          <div className={styles.formIntro}>
+            <div>
+              <p className="eyebrow">
+                {editingService ? "Editar servicio" : "Nuevo servicio"}
+              </p>
+              <h2>
+                {editingService
+                  ? "Actualizá los datos del catálogo"
+                  : "Sumá una prestación a tu catálogo"}
+              </h2>
+            </div>
+            <span className={styles.currencyBadge}>{currency}</span>
+          </div>
           <label className="field">
             Nombre del servicio
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
+              maxLength={80}
               required
             />
           </label>
@@ -94,7 +233,18 @@ export default function Services() {
             <input
               value={description}
               onChange={(event) => setDescription(event.target.value)}
+              maxLength={180}
             />
+          </label>
+          <label className="field">
+            Tipo de oferta
+            <select
+              value={kind}
+              onChange={(event) => setKind(event.target.value as "service" | "product")}
+            >
+              <option value="service">Servicio con turno</option>
+              <option value="product">Producto listo para entregar</option>
+            </select>
           </label>
           <label className="field">
             Duración (minutos)
@@ -104,56 +254,99 @@ export default function Services() {
               step="5"
               value={duration}
               onChange={(event) => setDuration(event.target.value)}
-              required
+              disabled={kind === "product"}
+              required={kind === "service"}
             />
+            {kind === "product" && (
+              <small className="muted">No requiere turno: está listo para entregar.</small>
+            )}
           </label>
           <label className="field">
-            Precio
+            Precio ({currency})
             <input
               type="number"
               min="0"
               step="0.01"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
+              placeholder={`Ej: 2500 ${currency}`}
               required
             />
           </label>
-          <div className="form-actions">
-            <button className="button-primary" type="submit">
-              Guardar servicio
+          <div className={`form-actions ${styles.formActions}`}>
+            <button className="button-primary" type="submit" disabled={isSaving}>
+              {isSaving
+                ? "Guardando..."
+                : editingService
+                  ? "Guardar cambios"
+                  : "Guardar servicio"}
             </button>
           </div>
         </form>
       )}
       <div className="panel">
         <div className="panel-header">
-          <h2>{services.length} servicios configurados</h2>
+          <div>
+            <p className="eyebrow">Catálogo activo</p>
+            <h2>{services.length} servicios configurados</h2>
+          </div>
+          <span className={styles.countBadge}>{services.length}</span>
         </div>
         {services.length === 0 ? (
           <p className="empty-state">Agregá tu primer servicio para empezar.</p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className={styles.servicesTable}>
               <thead>
                 <tr>
                   <th>Servicio</th>
                   <th>Duración</th>
                   <th>Precio</th>
                   <th>Estado</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {services.map((service) => (
                   <tr key={service.id}>
                     <td>
-                      <strong>{service.name}</strong>
+                      <strong className={styles.serviceName}>{service.name}</strong>
+                      <small className={styles.serviceDescription}>
+                        {service.description ?? "Sin descripción"}
+                      </small>
                     </td>
-                    <td>{service.duration_minutes} min</td>
-                    <td>${service.price.toLocaleString("es-AR")}</td>
                     <td>
-                      <span className="status">
-                        {service.active ? "Activo" : "Inactivo"}
+                      {service.kind === "product"
+                        ? "Listo para entregar"
+                        : `${service.duration_minutes} min`}
+                    </td>
+                    <td className={styles.priceCell}>
+                      {formatCurrency(service.price, currency)}
+                    </td>
+                    <td>
+                      <span className={`${styles.kindBadge} ${service.kind === "product" ? styles.productBadge : styles.serviceBadge}`}>
+                        {service.kind === "product" ? "Producto" : "Servicio"}
                       </span>
+                    </td>
+                    <td className={styles.actionsCell}>
+                      <button
+                        className="icon-button"
+                        type="button"
+                        onClick={() => startEditing(service)}
+                        aria-label={`Editar ${service.name}`}
+                        title="Editar servicio"
+                      >
+                        Editar
+                      </button>{" "}
+                      <button
+                        className="icon-button"
+                        type="button"
+                        onClick={() => void handleDelete(service)}
+                        aria-label={`Eliminar ${service.name}`}
+                        title="Eliminar servicio"
+                      >
+                        Eliminar
+                      </button>
                     </td>
                   </tr>
                 ))}

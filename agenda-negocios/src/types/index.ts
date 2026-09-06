@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "../lib/currency";
+
 export type Business = {
 	id: string;
 	owner_id: string;
@@ -7,6 +9,7 @@ export type Business = {
 	address: string | null;
 	logo_url: string | null;
 	primary_color: string;
+	currency_code: CurrencyCode;
 	created_at: string;
 };
 
@@ -25,9 +28,11 @@ export type Service = {
 	business_id: string;
 	name: string;
 	description: string | null;
+	kind: "service" | "product";
 	duration_minutes: number;
 	price: number;
 	active: boolean;
+	created_at: string;
 };
 
 export type Product = {
@@ -50,6 +55,7 @@ export type Appointment = {
 	business_id: string;
 	client_id: string;
 	service_id: string;
+	professional_id: string | null;
 	employee_id: string | null;
 	starts_at: string;
 	ends_at: string;

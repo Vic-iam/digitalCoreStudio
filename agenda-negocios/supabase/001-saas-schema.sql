@@ -18,8 +18,12 @@ create table if not exists public.businesses (
   address text,
   logo_url text,
   primary_color text not null default '#19352d',
+  currency_code text not null default 'ARS',
   created_at timestamptz not null default now()
 );
+
+alter table public.businesses
+  add column if not exists currency_code text not null default 'ARS';
 
 create index if not exists businesses_owner_id_idx
   on public.businesses(owner_id);
@@ -121,7 +125,9 @@ create table if not exists public.services (
   business_id uuid not null references public.businesses(id) on delete cascade,
   name text not null check (char_length(trim(name)) > 0),
   description text,
-  duration_minutes integer not null check (duration_minutes > 0),
+  kind text not null default 'service'
+    check (kind in ('service', 'product')),
+  duration_minutes integer not null check (duration_minutes >= 0),
   price numeric(12,2) not null default 0 check (price >= 0),
   active boolean not null default true,
   created_at timestamptz not null default now()
@@ -163,6 +169,7 @@ create table if not exists public.appointments (
   business_id uuid not null references public.businesses(id) on delete cascade,
   client_id uuid not null references public.clients(id) on delete restrict,
   service_id uuid not null references public.services(id) on delete restrict,
+  professional_id uuid references public.professionals(id) on delete set null,
   employee_id uuid references auth.users(id) on delete set null,
   starts_at timestamptz not null,
   ends_at timestamptz not null,
@@ -389,6 +396,15 @@ create policy "Members can create appointments"
         and s.business_id = appointments.business_id
     )
     and (
+      professional_id is null
+      or exists (
+        select 1 from public.professionals p
+        where p.id = professional_id
+          and p.business_id = appointments.business_id
+          and p.active
+      )
+    )
+    and (
       employee_id is null
       or public.is_business_member(business_id, employee_id)
     )
@@ -408,6 +424,15 @@ create policy "Members can update appointments"
       select 1 from public.services s
       where s.id = service_id
         and s.business_id = appointments.business_id
+    )
+    and (
+      professional_id is null
+      or exists (
+        select 1 from public.professionals p
+        where p.id = professional_id
+          and p.business_id = appointments.business_id
+          and p.active
+      )
     )
     and (
       employee_id is null

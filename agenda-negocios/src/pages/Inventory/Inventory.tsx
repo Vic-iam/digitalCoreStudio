@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Wrench,
 } from "lucide-react";
+import ExcelJS from "exceljs";
 import { getMyBusiness } from "../../services/businesses.service";
 import { createService, getServices } from "../../services/services.service";
 import {
@@ -24,24 +25,10 @@ import {
 } from "../../services/inventory.service";
 import type { Product, Service } from "../../types";
 import styles from "./Style/Inventory.module.css";
+import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
 type Tab = "products" | "services";
 type ImportMode = "new" | "upsert";
-const columns = [
-  "Nombre",
-  "SKU",
-  "Categoría",
-  "Stock",
-  "Stock mínimo",
-  "Unidad",
-  "Precio costo",
-  "Precio venta",
-  "Descripción",
-];
-const money = (value: number) =>
-  value.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
-const csvValue = (value: unknown) =>
-  `"${String(value ?? "").replaceAll('"', '""')}"`;
 const normalize = (value: string) => value.trim().toLocaleLowerCase();
 
 function parseCsv(text: string) {
@@ -73,6 +60,7 @@ export default function Inventory() {
   const [tab, setTab] = useState<Tab>("products");
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -139,6 +127,7 @@ export default function Inventory() {
     try {
       const business = await getMyBusiness();
       if (!business) return;
+      setCurrency(business.currency_code ?? "ARS");
       if (tab === "products") {
         const product = await createProduct({
           business_id: business.id,
@@ -160,6 +149,7 @@ export default function Inventory() {
           business_id: business.id,
           name,
           description: description || null,
+          kind: "service",
           duration_minutes: Number(duration),
           price: Number(salePrice),
           active: true,
@@ -199,31 +189,105 @@ export default function Inventory() {
       );
     }
   }
-  function exportCsv() {
-    const rows = [
-      columns,
-      ...products.map((product) => [
-        product.name,
-        product.sku,
-        product.category,
-        product.stock,
-        product.minimum_stock,
-        product.unit,
-        product.cost_price,
-        product.sale_price,
-        product.description,
-      ]),
+  async function exportExcel() {
+    const productRows = products.map((product) => ({
+      Producto: product.name,
+      SKU: product.sku ?? "",
+      Categoría: product.category ?? "",
+      Stock: product.stock,
+      "Stock mínimo": product.minimum_stock,
+      Unidad: product.unit,
+      "Precio costo": product.cost_price,
+      "Precio venta": product.sale_price,
+      Moneda: currency,
+      Estado: product.stock <= product.minimum_stock ? "Stock bajo" : "Disponible",
+      Descripción: product.description ?? "",
+      "Fecha de alta": product.created_at,
+    }));
+    const serviceRows = services.map((service) => ({
+      Nombre: service.name,
+      Tipo: service.kind === "product" ? "Producto listo para entregar" : "Servicio con turno",
+      Descripción: service.description ?? "",
+      Duración: service.kind === "product" ? "Listo para entregar" : `${service.duration_minutes} min`,
+      Precio: service.price,
+      Moneda: currency,
+      Estado: service.active ? "Activo" : "Inactivo",
+      "Fecha de alta": service.created_at,
+    }));
+    const summaryRows = [
+      { Métrica: "Productos registrados", Valor: products.length },
+      { Métrica: "Servicios registrados", Valor: services.length },
+      { Métrica: "Productos con stock bajo", Valor: lowStock },
+      { Métrica: "Moneda del negocio", Valor: currency },
+      { Métrica: "Exportado el", Valor: new Date().toLocaleString("es-AR") },
     ];
-    const blob = new Blob(
-      ["\ufeff" + rows.map((row) => row.map(csvValue).join(";")).join("\r\n")],
-      { type: "text/csv;charset=utf-8" },
-    );
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "Agenda Negocios";
+    workbook.created = new Date();
+
+    const summarySheet = workbook.addWorksheet("Resumen");
+    summarySheet.columns = [
+      { header: "Métrica", key: "Métrica", width: 28 },
+      { header: "Valor", key: "Valor", width: 28 },
+    ];
+    summarySheet.addRows(summaryRows);
+
+    const productsSheet = workbook.addWorksheet("Productos");
+    productsSheet.columns = [
+      { header: "Producto", key: "Producto", width: 24 },
+      { header: "SKU", key: "SKU", width: 16 },
+      { header: "Categoría", key: "Categoría", width: 18 },
+      { header: "Stock", key: "Stock", width: 12 },
+      { header: "Stock mínimo", key: "Stock mínimo", width: 14 },
+      { header: "Unidad", key: "Unidad", width: 12 },
+      { header: "Precio costo", key: "Precio costo", width: 15 },
+      { header: "Precio venta", key: "Precio venta", width: 15 },
+      { header: "Moneda", key: "Moneda", width: 10 },
+      { header: "Estado", key: "Estado", width: 16 },
+      { header: "Descripción", key: "Descripción", width: 34 },
+      { header: "Fecha de alta", key: "Fecha de alta", width: 22 },
+    ];
+    productsSheet.addRows(productRows);
+
+    const servicesSheet = workbook.addWorksheet("Servicios");
+    servicesSheet.columns = [
+      { header: "Nombre", key: "Nombre", width: 26 },
+      { header: "Tipo", key: "Tipo", width: 30 },
+      { header: "Descripción", key: "Descripción", width: 34 },
+      { header: "Duración", key: "Duración", width: 22 },
+      { header: "Precio", key: "Precio", width: 15 },
+      { header: "Moneda", key: "Moneda", width: 10 },
+      { header: "Estado", key: "Estado", width: 14 },
+      { header: "Fecha de alta", key: "Fecha de alta", width: 22 },
+    ];
+    servicesSheet.addRows(serviceRows);
+
+    for (const sheet of [summarySheet, productsSheet, servicesSheet]) {
+      sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      sheet.getRow(1).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF17324D" },
+      };
+      sheet.views = [{ state: "frozen", ySplit: 1 }];
+      sheet.autoFilter = {
+        from: "A1",
+        to: `${String.fromCharCode(64 + sheet.columnCount)}1`,
+      };
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "inventario.csv";
+    link.download = `inventario-${new Date().toISOString().slice(0, 10)}.xlsx`;
     link.click();
     URL.revokeObjectURL(url);
+    setMessage("Excel generado con productos, servicios y resumen del inventario.");
   }
   async function importCsv() {
     if (!file) return;
@@ -328,7 +392,7 @@ export default function Inventory() {
           <strong>{lowStock}</strong>
           <span>stock bajo</span>
         </div>
-        <button className="export-button" type="button" onClick={exportCsv}>
+        <button className="export-button" type="button" onClick={() => void exportExcel()}>
           <Download size={17} /> Exportar Excel
         </button>
       </div>
@@ -562,7 +626,7 @@ export default function Inventory() {
                       />{" "}
                       <small>/ mín. {product.minimum_stock}</small>
                     </td>
-                    <td>{money(product.sale_price)}</td>
+                    <td>{formatCurrency(product.sale_price, currency)}</td>
                     <td>
                       <span
                         className={`status ${product.stock <= product.minimum_stock ? "stock-low" : ""}`}
@@ -598,8 +662,12 @@ export default function Inventory() {
                         {service.description ?? "Sin descripción"}
                       </small>
                     </td>
-                    <td>{service.duration_minutes} min</td>
-                    <td>{money(service.price)}</td>
+                    <td>
+                      {service.kind === "product"
+                        ? "Listo para entregar"
+                        : `${service.duration_minutes} min`}
+                    </td>
+                    <td>{formatCurrency(service.price, currency)}</td>
                     <td>
                       <span className="status">Activo</span>
                     </td>

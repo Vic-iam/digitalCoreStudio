@@ -1,8 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
-import { createClient, getClients } from "../../services/clients.service";
+import {
+  createClient,
+  deleteClient,
+  getClients,
+} from "../../services/clients.service";
 import type { Client } from "../../types";
 import styles from "./Style/Clients.module.css";
+
+const ReactSwal = withReactContent(Swal);
 
 export default function Clients() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -10,7 +18,10 @@ export default function Clients() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   useEffect(() => {
     void (async () => {
       try {
@@ -31,6 +42,45 @@ export default function Clients() {
   }, []);
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const clientName = name.trim();
+    const clientPhone = phone.trim();
+    const clientEmail = email.trim().toLowerCase();
+
+    setError("");
+    setSuccess("");
+
+    if (clientName.length < 2) {
+      setError("Ingresá un nombre válido de al menos 2 caracteres.");
+      return;
+    }
+
+    if (!clientPhone && !clientEmail) {
+      setError("Agregá al menos un teléfono o un email para guardar el cliente.");
+      return;
+    }
+
+    if (clientEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
+      setError("Ingresá un email válido.");
+      return;
+    }
+
+    if (clientPhone && !/^[\d\s()+-]{7,20}$/.test(clientPhone)) {
+      setError("Ingresá un teléfono válido.");
+      return;
+    }
+
+    if (
+      clients.some(
+        (client) =>
+          (clientEmail && client.email?.toLowerCase() === clientEmail) ||
+          (clientPhone && client.phone === clientPhone),
+      )
+    ) {
+      setError("Ya existe un cliente con ese email o teléfono.");
+      return;
+    }
+
+    setIsSaving(true);
     try {
       const business = await getMyBusiness();
       if (!business) {
@@ -39,10 +89,10 @@ export default function Clients() {
       }
       const client = await createClient({
         business_id: business.id,
-        name,
-        phone: phone || null,
-        email: email || null,
-        notes: null,
+        name: clientName,
+        phone: clientPhone || null,
+        email: clientEmail || null,
+        notes: notes.trim() || null,
       });
       setClients((current) =>
         [...current, client].sort((a, b) => a.name.localeCompare(b.name)),
@@ -50,15 +100,50 @@ export default function Clients() {
       setName("");
       setPhone("");
       setEmail("");
+      setNotes("");
       setShowForm(false);
+      setSuccess(`Cliente creado: ${client.name}`);
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
           : "No se pudo crear el cliente",
       );
+    } finally {
+      setIsSaving(false);
     }
   }
+
+  async function handleDelete(client: Client) {
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar cliente?",
+      text: `Se eliminará a ${client.name}. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      setError("");
+      setSuccess("");
+      await deleteClient(client.id);
+      setClients((current) =>
+        current.filter((currentClient) => currentClient.id !== client.id),
+      );
+      setSuccess(`Cliente eliminado: ${client.name}`);
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "No se pudo eliminar el cliente",
+      );
+    }
+  }
+
   return (
     <section className={styles.page}>
       <header className="page-header">
@@ -76,13 +161,23 @@ export default function Clients() {
         </button>
       </header>
       {error && <p className="error-message">{error}</p>}
+      {success && <p className="success-message">{success}</p>}
       {showForm && (
-        <form className="panel form-grid client-form" onSubmit={handleSubmit}>
+        <form className={`panel form-grid client-form ${styles.formPanel}`} onSubmit={handleSubmit}>
+          <div className={styles.formIntro}>
+            <div>
+              <p className="eyebrow">Nuevo cliente</p>
+              <h2>Registrá una persona de tu negocio</h2>
+            </div>
+            <span className={styles.formHint}>Contacto y seguimiento</span>
+          </div>
           <label className="field">
             Nombre
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
+              maxLength={100}
+              placeholder="Ej: María López"
               required
             />
           </label>
@@ -92,6 +187,8 @@ export default function Clients() {
               type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
+              maxLength={20}
+              placeholder="Ej: 11 5555 4444"
             />
           </label>
           <label className="field">
@@ -100,18 +197,34 @@ export default function Clients() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              maxLength={120}
+              placeholder="maria@ejemplo.com"
             />
           </label>
-          <div className="form-actions">
-            <button className="button-primary" type="submit">
-              Guardar cliente
+          <label className="field field-wide">
+            Notas
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              maxLength={240}
+              placeholder="Preferencias, observaciones o información útil"
+            />
+          </label>
+          <div className={`form-actions ${styles.formActions}`}>
+            <button className="button-primary" type="submit" disabled={isSaving}>
+              {isSaving ? "Guardando..." : "Guardar cliente"}
             </button>
           </div>
         </form>
       )}
       <div className="panel">
         <div className="panel-header">
-          <h2>{clients.length} clientes registrados</h2>
+          <div>
+            <p className="eyebrow">Base de clientes</p>
+            <h2>{clients.length} clientes registrados</h2>
+          </div>
+          <span className={styles.countBadge}>{clients.length}</span>
         </div>
         {clients.length === 0 ? (
           <p className="empty-state">Todavía no hay clientes cargados.</p>
@@ -124,6 +237,7 @@ export default function Clients() {
                   <th>Teléfono</th>
                   <th>Email</th>
                   <th>Alta</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -131,11 +245,29 @@ export default function Clients() {
                   <tr key={client.id}>
                     <td>
                       <strong>{client.name}</strong>
+                      {client.notes && (
+                        <small className={styles.clientNotes}>{client.notes}</small>
+                      )}
                     </td>
-                    <td>{client.phone ?? "-"}</td>
-                    <td>{client.email ?? "-"}</td>
                     <td>
+                      <span className={styles.contactValue}>{client.phone ?? "-"}</span>
+                    </td>
+                    <td>
+                      <span className={styles.contactValue}>{client.email ?? "-"}</span>
+                    </td>
+                    <td className={styles.actionsCell}>
                       {new Date(client.created_at).toLocaleDateString("es-AR")}
+                    </td>
+                    <td>
+                      <button
+                        className="icon-button"
+                        type="button"
+                        onClick={() => void handleDelete(client)}
+                        aria-label={`Eliminar ${client.name}`}
+                        title="Eliminar cliente"
+                      >
+                        Eliminar
+                      </button>
                     </td>
                   </tr>
                 ))}

@@ -12,12 +12,13 @@
   --color-border-light: #edf1ed;
   --color-input-border: #d4dfd5;
   --color-danger: #a04d45;
+  --color-page: #eef3f8;
   --radius-sm: 6px;
   --radius-md: 8px;
   --space-page: clamp(22px, 5vw, 72px);
   font-family: "DM Sans", sans-serif;
   color: var(--color-ink);
-  background: #f4f7f2;
+  background: var(--color-page);
   font-synthesis: none;
 }
 * {
@@ -26,6 +27,10 @@
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 92% 0%, #dce8f4 0, transparent 30%),
+    linear-gradient(135deg, #f7faff 0%, var(--color-page) 55%, #e7eef6 100%);
 }
 button,
 input,
@@ -44,7 +49,7 @@ button {
 }
 .sidebar {
   width: 248px;
-  background: #19352d;
+  background: #17324d;
   color: #dce9df;
   padding: 30px 18px 20px;
   display: flex;
@@ -57,7 +62,7 @@ button {
   display: grid;
   place-items: center;
   background: #edc85b;
-  color: #19352d;
+  color: #17324d;
   border-radius: 10px;
 }
 .brand-copy {
@@ -98,7 +103,7 @@ button {
 .sidebar-nav a:hover,
 .sidebar-nav a.active {
   color: #fff;
-  background: #2b5144;
+  background: #285273;
 }
 .sidebar-nav a.active {
   box-shadow: inset 3px 0 #edc85b;
@@ -110,7 +115,7 @@ button {
 }
 .logout-button:hover {
   color: #fff;
-  background: #2b5144;
+  background: #285273;
 }
 
 /* Shared page structure */
@@ -775,6 +780,48 @@ button:disabled {
   padding: 5px 9px;
   font-size: 12px;
   font-weight: 700;
+}
+.cash-summary-total {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 20px;
+  padding: 18px;
+  border-radius: 7px;
+  background: #19352d;
+  color: #fff;
+}
+.cash-summary-total span {
+  color: #b8d2bf;
+  font-size: 13px;
+}
+.cash-summary-total strong {
+  font:
+    700 25px "Space Grotesk",
+    sans-serif;
+}
+.payment-summary {
+  display: grid;
+  gap: 2px;
+  border-top: 1px solid #edf1ed;
+  padding-top: 12px;
+}
+.payment-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  color: #506057;
+  font-size: 13px;
+}
+.payment-summary-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.payment-summary-row strong {
+  color: #19352d;
+  font-size: 13px;
 }
 .queue-empty {
   display: grid;
