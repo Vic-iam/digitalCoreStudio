@@ -1,11 +1,13 @@
 .site {
-  --ink: #17352f;
-  --muted: #71817a;
-  --line: #dbe8df;
+  --ink: #17324d;
+  --deep-green: #19352d;
+  --green: #39714d;
+  --muted: #728078;
+  --line: #d4dfd5;
   min-height: 100vh;
   overflow-x: hidden;
   color: var(--ink);
-  background: #f8faf5;
+  background: #eef3f8;
   font-family: "DM Sans", sans-serif;
 }
 .navbar,
@@ -65,7 +67,7 @@
   padding: 12px 16px;
   color: #fff;
   border-radius: 6px;
-  background: var(--ink);
+  background: var(--deep-green);
 }
 .menuButton {
   display: none;
@@ -147,7 +149,7 @@
   position: relative;
   min-height: 420px;
   overflow: hidden;
-  background: #dfebe0;
+  background: #dce8f4;
 }
 .heroVisual::before {
   position: absolute;
@@ -163,7 +165,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--green);
   opacity: 0.9;
 }
 .heroOrb::after {
@@ -183,7 +185,7 @@
   place-content: center;
   border-radius: 50%;
   color: var(--ink);
-  background: #f4d56d;
+  background: #edc85b;
   font-size: 12px;
   line-height: 1.2;
   text-align: center;
@@ -305,7 +307,7 @@
   margin-top: 36px;
   padding: 16px;
   color: var(--brand);
-  background: #e8f1e8;
+  background: #e5f1e6;
   font-size: 12px;
   line-height: 1.45;
 }
@@ -341,12 +343,12 @@
 .bookingForm select,
 .bookingForm textarea {
   width: 100%;
-  border: 1px solid #cfded3;
+  border: 1px solid #d4dfd5;
   border-radius: 4px;
   padding: 12px;
   outline: 0;
-  color: var(--ink);
-  background: #fbfdf9;
+  color: #17221d;
+  background: #fbfdff;
   font-size: 14px;
 }
 .bookingForm input:focus,
@@ -367,7 +369,7 @@
 }
 .formSuccess {
   color: #28613f;
-  background: #e8f5e9;
+  background: #e5f1e6;
 }
 .submitButton {
   justify-self: start;
@@ -462,7 +464,7 @@
     padding: 10px;
     border: 1px solid var(--line);
     background: #fff;
-    box-shadow: 0 14px 30px #17352f18;
+    box-shadow: 0 14px 30px #17324d18;
   }
   .navLinks.navOpen {
     display: flex;
