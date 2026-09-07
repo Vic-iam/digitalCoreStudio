@@ -16,6 +16,7 @@ import AdminCreateUser from "./pages/AdminCreateUser/AdminCreateUser";
 import Inventory from "./pages/Inventory/Inventory";
 import Appointments from "./pages/Appointments/Appointments";
 import Professionals from "./pages/Professionals/Professionals.tsx";
+import PublicBusiness from "./pages/PublicBusiness/PublicBusiness";
 
 function App() {
   return (
@@ -27,6 +28,8 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/recuperar-contrasena" element={<ForgotPassword />} />
           <Route path="/restablecer-contrasena" element={<ResetPassword />} />
+          <Route path="/publicidad" element={<PublicBusiness />} />
+          <Route path="/publicidad/:businessId" element={<PublicBusiness />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/admin/crear-negocio" element={<AdminCreateUser />} />

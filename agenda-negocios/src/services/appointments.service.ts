@@ -95,3 +95,38 @@ export async function createAppointment(input: {
 	}
 	return data as Appointment;
 }
+
+export async function requestPublicAppointment(input: {
+	business_id: string;
+	client_name: string;
+	client_phone: string;
+	client_email?: string | null;
+	service_id: string;
+	professional_id?: string | null;
+	starts_at: string;
+	ends_at: string;
+	price: number;
+	notes?: string | null;
+}) {
+	const { data, error } = await supabase.rpc("request_public_appointment", {
+		p_business_id: input.business_id,
+		p_client_name: input.client_name.trim(),
+		p_client_phone: input.client_phone.trim(),
+		p_client_email: input.client_email?.trim() || null,
+		p_service_id: input.service_id,
+		p_professional_id: input.professional_id || null,
+		p_starts_at: input.starts_at,
+		p_ends_at: input.ends_at,
+		p_price: input.price,
+		p_notes: input.notes?.trim() || null,
+	});
+
+	if (error) {
+		if (error.code === "23P01") {
+			throw new Error("Ese horario ya no está disponible. Elegí otro momento.");
+		}
+		throw error;
+	}
+
+	return data as string;
+}

@@ -38,6 +38,18 @@ export async function getProfessionals(businessId: string) {
   return (data ?? []) as Professional[];
 }
 
+export async function getPublicProfessionals(businessId: string) {
+  const { data, error } = await supabase
+    .from("professionals")
+    .select("id, business_id, name, email, phone, position, active, created_at")
+    .eq("business_id", businessId)
+    .eq("active", true)
+    .order("name");
+
+  if (error) throw error;
+  return (data ?? []) as Professional[];
+}
+
 export async function createProfessional(
   professional: Omit<Professional, "id" | "created_at">,
 ) {

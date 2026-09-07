@@ -114,3 +114,14 @@ export async function updateBusinessCurrency(
   if (error) throw error;
   return data as Business;
 }
+
+export async function getPublicBusiness(businessId: string) {
+  const { data, error } = await supabase
+    .from("businesses")
+    .select("id, name, business_type, phone, address, primary_color, currency_code")
+    .eq("id", businessId)
+    .single();
+
+  if (error) throw error;
+  return data as Pick<Business, "id" | "name" | "business_type" | "phone" | "address" | "primary_color" | "currency_code">;
+}

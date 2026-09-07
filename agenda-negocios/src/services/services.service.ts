@@ -78,3 +78,16 @@ export async function updateService(input: {
   if (error) throw error;
   return data as Service;
 }
+
+export async function getPublicServices(businessId: string) {
+  const { data, error } = await supabase
+    .from("services")
+    .select("id, business_id, name, description, kind, duration_minutes, price, active, created_at")
+    .eq("business_id", businessId)
+    .eq("kind", "service")
+    .eq("active", true)
+    .order("name");
+
+  if (error) throw error;
+  return (data ?? []) as Service[];
+}
