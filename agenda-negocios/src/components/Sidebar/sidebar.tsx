@@ -98,6 +98,8 @@ export default function Sidebar() {
           <CircleUserRound size={18} /> Clientes
         </NavLink>
 
+
+
       </nav>
 
       <button className="logout-button" type="button" onClick={handleLogout}>

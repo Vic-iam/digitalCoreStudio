@@ -26,6 +26,26 @@
 }
 .formHint { padding: 7px 10px; }
 .formActions { grid-column: 1 / -1; }
+.frequencyCell { min-width: 120px; }
+.frequencyToggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: #285273;
+	cursor: pointer;
+}
+.frequencyToggle input { width: 17px; height: 17px; accent-color: #285273; }
+.frequencyToggle span { font-size: 12px; font-weight: 700; }
+.frequentBadge {
+	display: inline-flex;
+	margin: 5px 0 0;
+	padding: 4px 7px;
+	border-radius: 999px;
+	color: #285273;
+	background: #e8f1f8;
+	font-size: 10px;
+	font-weight: 700;
+}
 .countBadge {
 	display: grid;
 	place-items: center;

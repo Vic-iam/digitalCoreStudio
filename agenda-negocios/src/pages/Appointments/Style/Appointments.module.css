@@ -2,6 +2,114 @@
   width: 100%;
 }
 
+.notificationArea {
+  position: relative;
+}
+
+.notificationButton {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #cdddea;
+  border-radius: 8px;
+  color: #285273;
+  background: #fff;
+}
+
+.notificationButton:hover,
+.notificationButton:focus-visible {
+  border-color: #4279a4;
+  background: #f3f8fc;
+  outline: none;
+}
+
+.notificationCount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  background: #b83b3b;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.notificationPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid #d7e3ef;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 30px #17324d20;
+}
+
+.notificationHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 14px;
+  border-bottom: 1px solid #e7eef5;
+  color: #17324d;
+  font-size: 13px;
+}
+
+.clearNotifications {
+  border: 0;
+  padding: 0;
+  color: #39714d;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.emptyNotifications {
+  margin: 0;
+  padding: 18px 14px;
+  color: #728078;
+  font-size: 13px;
+}
+
+.notificationItem {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  border: 0;
+  border-bottom: 1px solid #edf1ed;
+  padding: 12px 14px;
+  color: #17324d;
+  background: #fff;
+  text-align: left;
+}
+
+.notificationItem:last-child {
+  border-bottom: 0;
+}
+
+.notificationItem:hover,
+.notificationItem:focus-visible {
+  background: #f3f8fc;
+  outline: none;
+}
+
+.notificationItem span,
+.notificationItem small {
+  color: #597084;
+  font-size: 12px;
+}
+
 .page :global(.booking-modal) {
   border: 1px solid #d7e3ef;
   border-radius: 16px;
@@ -41,6 +149,92 @@
   background: #fbfdff;
 }
 
+.page :global(.booking-modal .react-datepicker-wrapper) {
+  display: block;
+  width: 100%;
+}
+.page :global(.booking-modal .react-datepicker__input-container input) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cdddea;
+  border-radius: 10px;
+  padding: 11px 12px;
+  color: #17324d;
+  background: #fbfdff;
+  font-weight: 600;
+  outline: none;
+}
+.page :global(.booking-modal .react-datepicker__input-container input:focus) {
+  border-color: #4279a4;
+  box-shadow: 0 0 0 3px #4279a41f;
+}
+:global(.react-datepicker__portal) {
+  z-index: 100;
+  background: #17324d38;
+}
+:global(.react-datepicker__portal .react-datepicker) {
+  max-width: calc(100vw - 24px);
+}
+:global(.react-datepicker__portal .react-datepicker--time-only) {
+  width: 300px;
+}
+:global(.react-datepicker__portal .react-datepicker--time-only .react-datepicker__time-container) {
+  width: 100%;
+  border-left: 0;
+}
+.page :global(.booking-modal .react-datepicker__time-list-item) {
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.page :global(.booking-modal .react-datepicker) {
+  overflow: hidden;
+  border: 1px solid #d7e3ef;
+  border-radius: 12px;
+  box-shadow: 0 14px 34px #17324d20;
+  font-family: "DM Sans", sans-serif;
+}
+.page :global(.booking-modal .react-datepicker__header) {
+  border-bottom: 1px solid #d7e3ef;
+  background: #edf4fb;
+}
+.page :global(.booking-modal .react-datepicker__current-month),
+.page :global(.booking-modal .react-datepicker-time__header),
+.page :global(.booking-modal .react-datepicker-year-header) {
+  color: #17324d;
+  font-weight: 800;
+}
+.page :global(.booking-modal .react-datepicker__day--selected),
+.page :global(.booking-modal .react-datepicker__day--keyboard-selected),
+.page :global(.booking-modal .react-datepicker__time-list-item--selected) {
+  background: #285273;
+  color: #fff;
+  font-weight: 700;
+}
+.page :global(.booking-modal .react-datepicker__day:hover),
+.page :global(.booking-modal .react-datepicker__time-list-item:hover) {
+  background: #dcebf6;
+  color: #17324d;
+}
+@media (max-width: 540px) {
+  :global(.react-datepicker__portal .react-datepicker) {
+    width: min(320px, calc(100vw - 24px));
+  }
+  :global(.react-datepicker__portal .react-datepicker--time-only) {
+    width: min(340px, calc(100vw - 24px));
+  }
+  :global(.react-datepicker__portal .react-datepicker__month-container) {
+    width: 100%;
+  }
+  :global(.react-datepicker__portal .react-datepicker__time-container) {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid #d7e3ef;
+  }
+  :global(.react-datepicker__portal .react-datepicker__time-list) {
+    height: 180px !important;
+  }
+}
+
 .page :global(.booking-modal .field > input:focus),
 .page :global(.booking-modal .field > select:focus),
 .page :global(.booking-modal .field > textarea:focus) {
@@ -52,11 +246,44 @@
   box-shadow: 0 8px 24px #19352d0b;
 }
 
+.page :global(.closed-slot) {
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.page :global(.closed-slot:hover) {
+  border-color: #cbd4dc;
+  background: repeating-linear-gradient(
+    -45deg,
+    #eef1f4,
+    #eef1f4 6px,
+    #e7ebef 6px,
+    #e7ebef 12px
+  );
+}
+
 .page :global(.free-slot) {
   transition:
     border-color 0.2s ease,
     background 0.2s ease;
 }
+
+.page :global(.blocked-slot) {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  align-content: center;
+  border: 1px solid #d8c59c;
+  border-left: 3px solid #c5963d;
+  border-radius: 7px;
+  padding: 8px;
+  color: #76561d;
+  background: #fff8e7;
+  text-align: left;
+}
+
+.page :global(.blocked-slot strong) { font-size: 12px; }
+.page :global(.blocked-slot span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.page :global(.blocked-slot small) { color: #a77b2c; font-size: 10px; }
+.page :global(.blocked-slot:hover) { border-color: #b8872f; background: #fff1c9; }
 
 .page :global(.free-slot.past),
 .page :global(.schedule-appointment.past) {

@@ -17,7 +17,7 @@ Deno.serve(async (request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const adminUserId = Deno.env.get("ADMIN_USER_ID");
+    const adminUserId = Deno.env.get("ADMIN_USER_ID")?.trim();
     if (!serviceRoleKey || !adminUserId)
       return json({ error: "La función no está configurada" }, 500);
 
@@ -41,6 +41,8 @@ Deno.serve(async (request) => {
     const phone = String(body.phone ?? "").trim();
     const address = String(body.address ?? "").trim();
     const currencyCode = String(body.currencyCode ?? "ARS").trim().toUpperCase();
+    const primaryColor = String(body.primaryColor ?? "#102a43").trim();
+    const workingHours = body.workingHours ?? {};
     const supportedCurrencies = [
       "ARS", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "BRL", "UYU", "PYG",
     ];
@@ -63,6 +65,15 @@ Deno.serve(async (request) => {
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
+    const baseSlug = slugify(businessName) || "negocio";
+    const { data: existingSlug } = await admin
+      .from("businesses")
+      .select("id")
+      .eq("public_slug", baseSlug)
+      .maybeSingle();
+    const publicSlug = existingSlug
+      ? `${baseSlug}-${crypto.randomUUID().slice(0, 6)}`
+      : baseSlug;
     const { data: createdAuth, error: authError } =
       await admin.auth.admin.createUser({
         email,
@@ -81,11 +92,13 @@ Deno.serve(async (request) => {
       .insert({
         owner_id: createdAuth.user.id,
         name: businessName,
+        public_slug: publicSlug,
         business_type: businessType,
         phone: phone || null,
         address: address || null,
-        primary_color: "#19352d",
+        primary_color: /^#[0-9a-f]{6}$/i.test(primaryColor) ? primaryColor : "#102a43",
         currency_code: currencyCode,
+        working_hours: workingHours,
       })
       .select()
       .single();
@@ -125,4 +138,13 @@ function json(body: Record<string, unknown>, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+function slugify(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }

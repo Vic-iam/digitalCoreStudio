@@ -1,15 +1,5 @@
 import { supabase } from "../lib/supabase";
-import type { CurrencyCode } from "../lib/currency";
 import type { Business } from "../types";
-
-export type CreateBusinessData = {
-  name: string;
-  business_type: string;
-  phone?: string;
-  address?: string;
-  primary_color?: string;
-  currency_code?: CurrencyCode;
-};
 
 const selectedBusinessKey = "agenda-selected-business";
 
@@ -68,60 +58,14 @@ export async function getMyBusiness() {
   return business;
 }
 
-export async function createBusiness(
-  businessData: CreateBusinessData
-) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error("No hay un usuario autenticado");
-  }
-
+export async function getPublicBusiness(businessSlug: string) {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessSlug);
   const { data, error } = await supabase
     .from("businesses")
-    .insert({
-      owner_id: user.id,
-      name: businessData.name,
-      business_type: businessData.business_type,
-      phone: businessData.phone || null,
-      address: businessData.address || null,
-      primary_color: businessData.primary_color || "#19352d",
-      currency_code: businessData.currency_code || "ARS",
-    })
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-
-  return data as Business;
-}
-
-export async function updateBusinessCurrency(
-  businessId: string,
-  currencyCode: CurrencyCode,
-) {
-  const { data, error } = await supabase
-    .from("businesses")
-    .update({ currency_code: currencyCode })
-    .eq("id", businessId)
-    .select()
+    .select("id, name, public_slug, business_type, phone, address, primary_color, currency_code, working_hours")
+    .eq(isUuid ? "id" : "public_slug", businessSlug)
     .single();
 
   if (error) throw error;
-  return data as Business;
-}
-
-export async function getPublicBusiness(businessId: string) {
-  const { data, error } = await supabase
-    .from("businesses")
-    .select("id, name, business_type, phone, address, primary_color, currency_code")
-    .eq("id", businessId)
-    .single();
-
-  if (error) throw error;
-  return data as Pick<Business, "id" | "name" | "business_type" | "phone" | "address" | "primary_color" | "currency_code">;
+  return data as Pick<Business, "id" | "name" | "public_slug" | "business_type" | "phone" | "address" | "primary_color" | "currency_code" | "working_hours">;
 }

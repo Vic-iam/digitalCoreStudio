@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Bell, CalendarPlus, ChevronLeft, ChevronRight, Clock3, PauseCircle } from "lucide-react";
 import Select from "react-select";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 import { Link } from "react-router";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
@@ -11,14 +13,20 @@ import {
   deleteAppointment,
   updateAppointment,
   updateAppointmentStatus,
+  getAvailabilityBlocks,
+  createAvailabilityBlock,
+  deleteAvailabilityBlock,
 } from "../../services/appointments.service";
 import { createClient, getClients } from "../../services/clients.service";
 import { getProfessionals } from "../../services/professionals.service";
 import { createService, getServices } from "../../services/services.service";
-import type { Appointment, Client, Professional, Service } from "../../types";
+import type { Appointment, AvailabilityBlock, Client, Professional, Service } from "../../types";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Appointments.module.css";
 import { formatCurrency, type CurrencyCode } from "../../lib/currency";
+import { getBusinessTimeSlots, getScheduleForDate, minutesToTime, timeToMinutes } from "../../lib/working-hours";
+import type { Business } from "../../types";
+import { supabase } from "../../lib/supabase";
 
 type ViewMode = "week" | "list" | "slots";
 type SelectOption = { value: string; label: string };
@@ -76,6 +84,33 @@ function formatDay(value: Date) {
   });
 }
 
+function dateFromKey(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+  return date.getFullYear() === Number(match[1]) &&
+    date.getMonth() === Number(match[2]) - 1 &&
+    date.getDate() === Number(match[3])
+    ? date
+    : null;
+}
+
+function timeFromValue(value: string) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  const date = new Date();
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+function timeKeyFromDate(value: Date | null) {
+  if (!value || Number.isNaN(value.getTime())) return "";
+  return `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`;
+}
+
 export default function Appointments() {
   const [selectedDate, setSelectedDate] = useState(dateKey(new Date()));
   const [view, setView] = useState<ViewMode>("week");
@@ -83,8 +118,15 @@ export default function Appointments() {
   const [clients, setClients] = useState<Client[]>([]);
   const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [business, setBusiness] = useState<Business | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
+  const [showBlockForm, setShowBlockForm] = useState(false);
+  const [availabilityBlocks, setAvailabilityBlocks] = useState<AvailabilityBlock[]>([]);
+  const [blockDate, setBlockDate] = useState(dateKey(new Date()));
+  const [blockStart, setBlockStart] = useState("13:00");
+  const [blockEnd, setBlockEnd] = useState("14:00");
+  const [blockLabel, setBlockLabel] = useState("Pausa de comida");
   const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
   const [formDate, setFormDate] = useState(dateKey(new Date()));
   const [formTime, setFormTime] = useState("10:00");
@@ -106,6 +148,9 @@ export default function Appointments() {
   const [isCreatingService, setIsCreatingService] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [error, setError] = useState("");
+  const [notifications, setNotifications] = useState<Appointment[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const knownAppointmentIds = useRef(new Set<string>());
   const isSubmitDisabled =
     isSaving ||
     services.length === 0 ||
@@ -130,13 +175,13 @@ export default function Appointments() {
     [weekStart],
   );
   const timeSlots = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, index) => {
-        const minutes = 10 * 60 + index * 30;
-        return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-      }),
-    [],
+    () => getBusinessTimeSlots(business?.working_hours ?? {}),
+    [business],
   );
+  const formSchedule = business
+    ? getScheduleForDate(business.working_hours, dateFromKey(formDate) ?? new Date())
+    : undefined;
+  const selectedService = services.find((service) => service.id === serviceId);
   const clientOptions: SelectOption[] = clients.map((client) => ({
     value: client.id,
     label: client.name,
@@ -169,9 +214,11 @@ export default function Appointments() {
           setError("No se encontró un negocio activo para este usuario.");
           return;
         }
+        setBusiness(business);
         setCurrency(business.currency_code ?? "ARS");
-        const [appointmentList, clientList, serviceList, professionalList] = await Promise.all([
+        const [appointmentList, blockList, clientList, serviceList, professionalList] = await Promise.all([
           getAppointments(business.id),
+          getAvailabilityBlocks(business.id),
           getClients(business.id),
           getServices(business.id),
           getProfessionals(business.id),
@@ -180,6 +227,8 @@ export default function Appointments() {
           (service) => service.active && service.kind !== "product",
         );
         setAppointments(appointmentList);
+        knownAppointmentIds.current = new Set(appointmentList.map((appointment) => appointment.id));
+        setAvailabilityBlocks(blockList);
         setClients(clientList);
         const activeProfessionals = professionalList.filter((professional) => professional.active);
         setProfessionals(activeProfessionals);
@@ -196,6 +245,43 @@ export default function Appointments() {
       }
     })();
   }, [weekEnd, weekStart]);
+
+  useEffect(() => {
+    if (!business) return;
+
+    const channel = supabase
+      .channel(`appointments-${business.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "appointments",
+          filter: `business_id=eq.${business.id}`,
+        },
+        async (payload) => {
+          const newAppointmentId = String(payload.new.id);
+          if (knownAppointmentIds.current.has(newAppointmentId)) return;
+
+          const refreshedAppointments = await getAppointments(business.id);
+          const newAppointment = refreshedAppointments.find(
+            (appointment) => appointment.id === newAppointmentId,
+          );
+          knownAppointmentIds.current = new Set(
+            refreshedAppointments.map((appointment) => appointment.id),
+          );
+          setAppointments(refreshedAppointments);
+          if (newAppointment) {
+            setNotifications((current) => [newAppointment, ...current].slice(0, 10));
+          }
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [business]);
 
   useEffect(() => {
     if (!showForm) return;
@@ -225,6 +311,56 @@ export default function Appointments() {
     });
   }
 
+  function blockAt(day: Date, slot: string) {
+    const slotDate = new Date(`${dateKey(day)}T${slot}:00`).getTime();
+    return availabilityBlocks.find((block) => {
+      return slotDate >= new Date(block.starts_at).getTime() && slotDate < new Date(block.ends_at).getTime();
+    });
+  }
+
+  function isWithinBusinessHours(day: Date, slot: string) {
+    const schedule = business ? getScheduleForDate(business.working_hours, day) : undefined;
+    if (!schedule?.enabled) return false;
+    return timeToMinutes(slot) < timeToMinutes(schedule.close) &&
+      timeToMinutes(slot) >= timeToMinutes(schedule.open);
+  }
+
+  async function handleBlockCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (blockEnd <= blockStart) {
+      setError("La hora de finalización debe ser posterior a la hora de inicio.");
+      return;
+    }
+    try {
+      setIsSaving(true);
+      const business = await getMyBusiness();
+      if (!business) throw new Error("No se encontró un negocio activo.");
+      const block = await createAvailabilityBlock({
+        business_id: business.id,
+        starts_at: new Date(`${blockDate}T${blockStart}:00`).toISOString(),
+        ends_at: new Date(`${blockDate}T${blockEnd}:00`).toISOString(),
+        label: blockLabel,
+      });
+      setAvailabilityBlocks((current) => [...current, block].sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
+      setShowBlockForm(false);
+      setSuccessMessage("Pausa bloqueada en la agenda.");
+    } catch (blockError) {
+      setError(blockError instanceof Error ? blockError.message : "No se pudo crear la pausa.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleBlockDelete(block: AvailabilityBlock) {
+    try {
+      await deleteAvailabilityBlock(block.id);
+      setAvailabilityBlocks((current) => current.filter((item) => item.id !== block.id));
+      setSuccessMessage("Pausa eliminada.");
+    } catch (blockError) {
+      setError(blockError instanceof Error ? blockError.message : "No se pudo eliminar la pausa.");
+    }
+  }
+
   function professionalName(id: string | null) {
     return professionals.find((professional) => professional.id === id)?.name ?? "Sin profesional";
   }
@@ -246,7 +382,7 @@ export default function Appointments() {
   function openAppointmentEditor(appointment: Appointment) {
     setEditingAppointment(appointment);
     setFormDate(dateKey(new Date(appointment.starts_at)));
-    setFormTime(formatTime(appointment.starts_at));
+    setFormTime(timeKeyFromDate(new Date(appointment.starts_at)));
     setClientId(appointment.client_id);
     setProfessionalId(appointment.professional_id ?? "");
     setServiceId(appointment.service_id);
@@ -389,10 +525,33 @@ export default function Appointments() {
     }
 
     try {
+      const business = await getMyBusiness();
+      if (!business) {
+        setError("No se encontró un negocio activo para este usuario.");
+        return;
+      }
       const start = new Date(`${formDate}T${formTime}:00`);
       const end = new Date(
         start.getTime() + service.duration_minutes * 60 * 1000,
       );
+      const schedule = business
+        ? getScheduleForDate(business.working_hours, new Date(`${formDate}T12:00:00`))
+        : undefined;
+      if (
+        !schedule?.enabled ||
+        timeToMinutes(formTime) < timeToMinutes(schedule.open) ||
+        timeToMinutes(formTime) + service.duration_minutes > timeToMinutes(schedule.close)
+      ) {
+        setError("El turno queda fuera del horario de atención configurado.");
+        return;
+      }
+      const overlapsBlock = availabilityBlocks.some((block) => {
+        return start.getTime() < new Date(block.ends_at).getTime() && end.getTime() > new Date(block.starts_at).getTime();
+      });
+      if (overlapsBlock) {
+        setError("Ese horario está bloqueado como pausa o comida.");
+        return;
+      }
       const clientHasConflict = appointments.some((appointment) => {
         if (appointment.client_id !== clientId || appointment.status === "cancelled") {
           return false;
@@ -424,11 +583,6 @@ export default function Appointments() {
 
       setIsSaving(true);
       setError("");
-      const business = await getMyBusiness();
-      if (!business) {
-        setError("No se encontró un negocio activo para este usuario.");
-        return;
-      }
       if (editingAppointment) {
         const appointment = await updateAppointment({
           id: editingAppointment.id,
@@ -462,6 +616,7 @@ export default function Appointments() {
             a.starts_at.localeCompare(b.starts_at),
           ),
         );
+        knownAppointmentIds.current.add(appointment.id);
       }
       setNotes("");
       setShowForm(false);
@@ -533,12 +688,77 @@ export default function Appointments() {
           <p>Gestioná los turnos y horarios disponibles.</p>
         </div>
         <div className="appointment-header-actions">
+          <div className={styles.notificationArea}>
+            <button
+              className={styles.notificationButton}
+              type="button"
+              onClick={() => setShowNotifications((current) => !current)}
+              aria-label={notifications.length > 0 ? `${notifications.length} nuevos turnos` : "Notificaciones"}
+              aria-expanded={showNotifications}
+              title="Notificaciones de nuevos turnos"
+            >
+              <Bell size={18} />
+              {notifications.length > 0 && (
+                <span className={styles.notificationCount}>{notifications.length}</span>
+              )}
+            </button>
+            {showNotifications && (
+              <div className={styles.notificationPanel} role="status">
+                <div className={styles.notificationHeader}>
+                  <strong>Nuevos turnos</strong>
+                  {notifications.length > 0 && (
+                    <button
+                      className={styles.clearNotifications}
+                      type="button"
+                      onClick={() => setNotifications([])}
+                    >
+                      Marcar leídos
+                    </button>
+                  )}
+                </div>
+                {notifications.length === 0 ? (
+                  <p className={styles.emptyNotifications}>No hay novedades.</p>
+                ) : (
+                  notifications.map((appointment) => (
+                    <button
+                      className={styles.notificationItem}
+                      type="button"
+                      key={appointment.id}
+                      onClick={() => {
+                        openAppointmentEditor(appointment);
+                        setShowNotifications(false);
+                      }}
+                    >
+                      <strong>{appointment.client?.name ?? "Cliente"}</strong>
+                      <span>
+                        {new Date(appointment.starts_at).toLocaleDateString("es-AR", {
+                          day: "numeric",
+                          month: "short",
+                        })} · {formatTime(appointment.starts_at)}
+                      </span>
+                      <small>{appointment.service?.name ?? "Nuevo turno"}</small>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
           <button
             className="button-primary"
             type="button"
             onClick={() => openBooking()}
           >
             <CalendarPlus size={17} /> Agregar agenda
+          </button>
+          <button
+            className="button-secondary"
+            type="button"
+            onClick={() => {
+              setBlockDate(selectedDate);
+              setShowBlockForm(true);
+            }}
+          >
+            <PauseCircle size={17} /> Bloquear horario
           </button>
           <div className="appointment-navigation">
             <button
@@ -568,6 +788,78 @@ export default function Appointments() {
       </header>
       {error && <p className="error-message">{error}</p>}
       {successMessage && <p className="success-message">{successMessage}</p>}
+      {showBlockForm && (
+        <div className="modal-backdrop" role="presentation">
+          <form className="panel booking-form booking-modal" onSubmit={(event) => void handleBlockCreate(event)} role="dialog" aria-modal="true">
+            <div className="panel-header">
+              <div>
+                <p className="eyebrow">Disponibilidad</p>
+                <h2>Bloquear horario</h2>
+                <p className="panel-subtitle">Pausas, comida o cualquier horario sin reservas.</p>
+              </div>
+              <button className="icon-button modal-close" type="button" onClick={() => setShowBlockForm(false)} aria-label="Cerrar">×</button>
+            </div>
+            <div className="form-grid">
+              <label className="field">
+                Fecha
+                <DatePicker
+                  selected={dateFromKey(blockDate)}
+                  onChange={(value: Date | null) => setBlockDate(value ? dateKey(value) : "")}
+                  minDate={new Date()}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="Elegí una fecha"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
+                  required
+                />
+              </label>
+              <label className="field">
+                Motivo
+                <input value={blockLabel} onChange={(event) => setBlockLabel(event.target.value)} placeholder="Pausa de comida" required />
+              </label>
+              <label className="field">
+                Desde
+                <DatePicker
+                  selected={timeFromValue(blockStart)}
+                  onChange={(value: Date | null) => setBlockStart(timeKeyFromDate(value))}
+                  showTimeSelect
+                  showTimeSelectOnly
+                  timeIntervals={30}
+                  timeCaption="Hora"
+                  dateFormat="HH:mm"
+                  placeholderText="Desde"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
+                  required
+                />
+              </label>
+              <label className="field">
+                Hasta
+                <DatePicker
+                  selected={timeFromValue(blockEnd)}
+                  onChange={(value: Date | null) => setBlockEnd(timeKeyFromDate(value))}
+                  showTimeSelect
+                  showTimeSelectOnly
+                  timeIntervals={30}
+                  timeCaption="Hora"
+                  dateFormat="HH:mm"
+                  placeholderText="Hasta"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
+                  required
+                />
+              </label>
+            </div>
+            <div className="form-actions">
+              <button className="button-primary" type="submit" disabled={isSaving}>Bloquear horario</button>
+              <button className="icon-button" type="button" onClick={() => setShowBlockForm(false)}>Cancelar</button>
+            </div>
+          </form>
+        </div>
+      )}
       {showForm && (
         <div
           className="modal-backdrop"
@@ -644,6 +936,7 @@ export default function Appointments() {
                         placeholder="Buscar cliente..."
                         noOptionsMessage={() => "No se encontraron clientes"}
                         isSearchable
+                        closeMenuOnSelect
                         styles={selectStyles}
                       />
                     )}
@@ -729,6 +1022,7 @@ export default function Appointments() {
                       placeholder="Buscar profesional..."
                       noOptionsMessage={() => "No se encontraron profesionales"}
                       isSearchable
+                      closeMenuOnSelect
                       styles={selectStyles}
                     />
                   )}
@@ -752,6 +1046,7 @@ export default function Appointments() {
                         placeholder="Buscar servicio..."
                         noOptionsMessage={() => "No se encontraron servicios"}
                         isSearchable
+                        closeMenuOnSelect
                         styles={selectStyles}
                       />
                     )}
@@ -840,19 +1135,34 @@ export default function Appointments() {
               </label>
               <label className="field">
                 Fecha
-                <input
-                  type="date"
-                  value={formDate}
-                  onChange={(event) => setFormDate(event.target.value)}
+                <DatePicker
+                  selected={dateFromKey(formDate)}
+                  onChange={(value: Date | null) => setFormDate(value ? dateKey(value) : "")}
+                  minDate={new Date()}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="Elegí una fecha"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
                   required
                 />
               </label>
               <label className="field">
                 Hora
-                <input
-                  type="time"
-                  value={formTime}
-                  onChange={(event) => setFormTime(event.target.value)}
+                <DatePicker
+                  selected={timeFromValue(formTime)}
+                  onChange={(value: Date | null) => setFormTime(timeKeyFromDate(value))}
+                  showTimeSelect
+                  showTimeSelectOnly
+                  timeIntervals={30}
+                  minTime={formSchedule?.open ? timeFromValue(formSchedule.open) ?? undefined : undefined}
+                  maxTime={formSchedule?.close && selectedService ? timeFromValue(minutesToTime(timeToMinutes(formSchedule.close) - selectedService.duration_minutes)) ?? undefined : undefined}
+                  timeCaption="Hora"
+                  dateFormat="HH:mm"
+                  placeholderText="Elegí una hora"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
                   required
                 />
               </label>
@@ -924,7 +1234,7 @@ export default function Appointments() {
               {formatDay(new Date(weekEnd.getTime() - 86400000))}
             </h2>
             <span>
-              <Clock3 size={16} /> Horarios de 10:00 a 16:00
+              <Clock3 size={16} /> Horarios configurados del negocio
             </span>
           </div>
           <div className="schedule-scroll">
@@ -933,7 +1243,7 @@ export default function Appointments() {
               {days.map((day) => {
                 const dayAppointments = appointmentsForDay(day);
                 const freeCount = timeSlots.filter(
-                  (slot) => !appointmentAt(day, slot),
+                  (slot) => isWithinBusinessHours(day, slot) && !appointmentAt(day, slot) && !blockAt(day, slot),
                 ).length;
                 return (
                   <div
@@ -956,6 +1266,8 @@ export default function Appointments() {
 
                   {days.map((day) => {
                     const appointment = appointmentAt(day, slot);
+                    const block = blockAt(day, slot);
+                    const withinBusinessHours = isWithinBusinessHours(day, slot);
                     const pastSlot = isPastSlot(day, slot);
                     const appointmentPast = appointment
                       ? isPastAppointment(appointment)
@@ -974,6 +1286,16 @@ export default function Appointments() {
                         <span>{appointment.client?.name ?? "Cliente"}</span>
                         <small>{appointment.service?.name ?? "Servicio"}</small>
                         <small>{professionalName(appointment.professional_id)}</small>
+                      </button>
+                    ) : !withinBusinessHours ? (
+                      <div className="closed-slot" key={`${dateKey(day)}-${slot}`}>
+                        Cerrado
+                      </div>
+                    ) : block ? (
+                      <button className="blocked-slot" type="button" key={`${dateKey(day)}-${slot}`} onClick={() => void handleBlockDelete(block)} title="Eliminar bloqueo">
+                        <strong>{slot}</strong>
+                        <span>{block.label ?? "Pausa"}</span>
+                        <small>Bloqueado · quitar</small>
                       </button>
                     ) : (
                       <button
@@ -1106,7 +1428,9 @@ export default function Appointments() {
               {timeSlots
                 .filter(
                   (slot) =>
-                    !appointmentAt(new Date(`${selectedDate}T12:00:00`), slot),
+                    isWithinBusinessHours(new Date(`${selectedDate}T12:00:00`), slot) &&
+                    !appointmentAt(new Date(`${selectedDate}T12:00:00`), slot) &&
+                    !blockAt(new Date(`${selectedDate}T12:00:00`), slot),
                 )
                 .map((slot) => (
                   <button

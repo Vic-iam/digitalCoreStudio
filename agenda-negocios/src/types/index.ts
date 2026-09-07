@@ -4,12 +4,14 @@ export type Business = {
 	id: string;
 	owner_id: string;
 	name: string;
+	public_slug: string | null;
 	business_type: string;
 	phone: string | null;
 	address: string | null;
 	logo_url: string | null;
 	primary_color: string;
 	currency_code: CurrencyCode;
+	working_hours: Record<string, { enabled: boolean; open: string; close: string }>;
 	created_at: string;
 };
 
@@ -20,6 +22,7 @@ export type Client = {
 	phone: string | null;
 	email: string | null;
 	notes: string | null;
+	is_frequent: boolean;
 	created_at: string;
 };
 
@@ -65,6 +68,15 @@ export type Appointment = {
 	created_at: string;
 	client?: Pick<Client, "name" | "phone">;
 	service?: Pick<Service, "name" | "duration_minutes" | "price">;
+};
+
+export type AvailabilityBlock = {
+	id: string;
+	business_id: string;
+	starts_at: string;
+	ends_at: string;
+	label: string | null;
+	created_at: string;
 };
 
 export type ProfessionalPosition =

@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate } from "react-router";
 import { Building2, Check, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { createBusinessAccount } from "../../services/admin.service";
+import type { WorkingHours } from "../../services/admin.service";
 import { currencyOptions, type CurrencyCode } from "../../lib/currency";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/AdminCreateUser.module.css";
 
 export default function AdminCreateUser() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.id === import.meta.env.VITE_ADMIN_USER_ID;
   const [email, setEmail] = useState("");
@@ -18,8 +18,17 @@ export default function AdminCreateUser() {
   const [businessType, setBusinessType] = useState("Veterinaria");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#102a43");
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
+  const [workingHours, setWorkingHours] = useState<WorkingHours>(() =>
+    Object.fromEntries(
+      ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"].map(
+        (day) => [day, { enabled: !["sábado", "domingo"].includes(day), open: "09:00", close: "18:00" }],
+      ),
+    ),
+  );
   const [message, setMessage] = useState("");
+  const [createdPublicUrl, setCreatedPublicUrl] = useState("");
   const [loading, setLoading] = useState(false);
 
   if (!isAdmin) return <Navigate to="/dashboard" replace />;
@@ -27,6 +36,7 @@ export default function AdminCreateUser() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
+    setCreatedPublicUrl("");
 
     if (!fullName.trim() || !email.trim() || !password || !businessName.trim()) {
       setMessage("Completá nombre, email, contraseña y los datos del negocio para continuar.");
@@ -49,9 +59,12 @@ export default function AdminCreateUser() {
         phone,
         address,
         currencyCode,
+        primaryColor,
+        workingHours,
       });
-      window.alert(`Usuario creado correctamente para ${created.business.name}.`);
-      navigate("/login", { replace: true });
+      const publicSlug = created.business.public_slug ?? created.business.id;
+      setCreatedPublicUrl(`${window.location.origin}/publicidad/${publicSlug}`);
+      setMessage(`Usuario creado correctamente para ${created.business.name}.`);
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "No se pudo crear el usuario",
@@ -119,7 +132,7 @@ export default function AdminCreateUser() {
             <label className="field">
               Tipo de negocio
               <select value={businessType} onChange={(event) => setBusinessType(event.target.value)}>
-                <option>Veterinaria</option><option>Peluquería</option><option>Centro de belleza</option><option>Consultorio</option><option>Barberia</option><option>Taller</option><option>Academia</option>
+                <option>Veterinaria</option><option>Peluquería</option><option>Centro de belleza</option><option>Consultorio</option><option>Barberia</option><option>Taller</option><option>Academia</option><option>Reparación y accesorios para celulares</option>
               </select>
             </label>
             <label className="field">
@@ -136,8 +149,90 @@ export default function AdminCreateUser() {
               Dirección
               <input type="text" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Escribe la dirección del negocio" required />
             </label>
+            <label className="field">
+              Color de la página pública
+              <div className={styles.colorField}>
+                <input
+                  type="color"
+                  value={primaryColor}
+                  onChange={(event) => setPrimaryColor(event.target.value)}
+                  aria-label="Elegir color de la página pública"
+                />
+                <span>{primaryColor}</span>
+              </div>
+            </label>
+          </div>
+          <div className={styles.sectionTitle}>
+            <Building2 size={18} />
+            <div><strong>Horarios de atención</strong><span>Definí cuándo tus clientes pueden solicitar turnos</span></div>
+          </div>
+          <div className={styles.hoursGrid}>
+            <div className={styles.hoursHeader}>
+              <span>Día</span>
+              <span>Horario de atención</span>
+            </div>
+            {Object.entries(workingHours).map(([day, hours]) => (
+              <div className={`${styles.hoursRow} ${hours.enabled ? styles.hoursRowActive : ""}`} key={day}>
+                <label className={styles.dayToggle}>
+                  <input
+                    type="checkbox"
+                    checked={hours.enabled}
+                    onChange={(event) =>
+                      setWorkingHours((current) => ({
+                        ...current,
+                        [day]: { ...current[day], enabled: event.target.checked },
+                      }))
+                    }
+                  />
+                  <span>{day.charAt(0).toUpperCase() + day.slice(1)}</span>
+                  <small>{hours.enabled ? "Abierto" : "Cerrado"}</small>
+                </label>
+                <div className={styles.timeRange}>
+                  <label>
+                    <span>Desde</span>
+                    <input
+                      type="time"
+                      value={hours.open}
+                      disabled={!hours.enabled}
+                      aria-label={`Apertura ${day}`}
+                      onChange={(event) =>
+                        setWorkingHours((current) => ({
+                          ...current,
+                          [day]: { ...current[day], open: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <span className={styles.hoursSeparator}>a</span>
+                  <label>
+                    <span>Hasta</span>
+                    <input
+                      type="time"
+                      value={hours.close}
+                      disabled={!hours.enabled}
+                      aria-label={`Cierre ${day}`}
+                      onChange={(event) =>
+                        setWorkingHours((current) => ({
+                          ...current,
+                          [day]: { ...current[day], close: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
           </div>
           {message && <p className={styles.formMessage}>{message}</p>}
+          {createdPublicUrl && (
+            <div className={styles.publicUrlMessage}>
+              <strong>Página pública creada</strong>
+              <a href={createdPublicUrl} target="_blank" rel="noreferrer">
+                {createdPublicUrl}
+              </a>
+              <span>Compartí este enlace con los clientes del negocio.</span>
+            </div>
+          )}
           <button className="button-primary" type="submit" disabled={loading}>
             {loading ? <Loading label="Creando cuenta..." inline size="sm" /> : "Crear cuenta completa"}
           </button>

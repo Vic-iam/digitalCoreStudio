@@ -11,15 +11,13 @@ import {
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useParams } from "react-router";
-import { requestPublicAppointment } from "../../services/appointments.service";
-import {
-  getMyBusiness,
-  getPublicBusiness,
-} from "../../services/businesses.service";
+import { getPublicBusyRanges, requestPublicAppointment } from "../../services/appointments.service";
+import { getPublicBusiness } from "../../services/businesses.service";
 import { getPublicProfessionals } from "../../services/professionals.service";
 import { getPublicServices } from "../../services/services.service";
 import type { Business, Professional, Service } from "../../types";
 import { formatCurrency } from "../../lib/currency";
+import { getScheduleForDate } from "../../lib/working-hours";
 import styles from "./PublicBusiness.module.css";
 import { getBusinessPageContent } from "./publicBusiness.config";
 
@@ -27,11 +25,13 @@ type PublicBusinessData = Pick<
   Business,
   | "id"
   | "name"
+  | "public_slug"
   | "business_type"
   | "phone"
   | "address"
   | "primary_color"
   | "currency_code"
+  | "working_hours"
 >;
 type BookingFormValues = {
   name: string;
@@ -44,12 +44,15 @@ type BookingFormValues = {
   notes: string;
 };
 
+type BusyRange = { starts_at: string; ends_at: string; kind: "appointment" | "break" };
+
 const today = new Date().toISOString().slice(0, 10);
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export default function PublicBusiness() {
-  const { businessId } = useParams();
+  const { businessSlug } = useParams();
   const [resolvedBusinessId, setResolvedBusinessId] = useState(
-    businessId ?? "",
+    businessSlug ?? "",
   );
   const [business, setBusiness] = useState<PublicBusinessData | null>(null);
   const [services, setServices] = useState<Service[]>([]);
@@ -59,13 +62,14 @@ export default function PublicBusiness() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [busyRanges, setBusyRanges] = useState<BusyRange[]>([]);
+  const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const {
     register,
     handleSubmit,
     reset,
     setValue,
     watch,
-    getValues,
     formState: { errors },
   } = useForm<BookingFormValues>({
     mode: "onBlur",
@@ -82,13 +86,19 @@ export default function PublicBusiness() {
   });
   const serviceId = watch("serviceId");
   const professionalId = watch("professionalId");
+  const selectedDate = watch("date");
 
   useEffect(() => {
     void (async () => {
       try {
-        const currentBusiness = businessId
-          ? await getPublicBusiness(businessId)
-          : await getMyBusiness();
+        if (!businessSlug) {
+          throw new Error("Falta el identificador público del negocio.");
+        }
+        if (!uuidPattern.test(businessSlug) && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(businessSlug)) {
+          throw new Error("El enlace público no contiene un identificador válido.");
+        }
+
+        const currentBusiness = await getPublicBusiness(businessSlug);
         if (!currentBusiness) {
           throw new Error("No se encontró un negocio seleccionado.");
         }
@@ -102,28 +112,65 @@ export default function PublicBusiness() {
         setServices(serviceData);
         setProfessionals(professionalData);
         setValue("serviceId", serviceData[0]?.id ?? "");
-        setValue("professionalId", professionalData[0]?.id ?? "");
+        setValue("professionalId", "");
       } catch (loadError) {
         const message =
           loadError instanceof Error ? loadError.message.toLowerCase() : "";
         setError(
-          message.includes("row-level security") ||
-            message.includes("permission")
-            ? "La página pública todavía no está habilitada en Supabase. Ejecutá el archivo supabase/public-business.sql en el SQL Editor."
-            : businessId
-              ? "No pudimos cargar la información de este negocio. Verificá que el identificador de la URL sea correcto."
-              : "No hay un negocio seleccionado para mostrar. Abrí esta página desde una cuenta con un negocio creado.",
+          message.includes("row-level security") || message.includes("permission")
+            ? "La página pública todavía no está habilitada en Supabase. Ejecutá supabase/public-business.sql en el SQL Editor."
+            : loadError instanceof Error
+              ? loadError.message
+              : "No pudimos cargar la información de este negocio.",
         );
       } finally {
         setIsLoading(false);
       }
     })();
-  }, [businessId]);
+  }, [businessSlug, setValue]);
 
   const selectedService = useMemo(
     () => services.find((service) => service.id === serviceId),
     [serviceId, services],
   );
+  const publicTimeOptions = useMemo(() => {
+    if (!business || !selectedDate || !selectedService) return [];
+    const schedule = getScheduleForDate(
+      business.working_hours,
+      new Date(`${selectedDate}T12:00:00`),
+    );
+    if (!schedule?.enabled) return [];
+    const options: Array<{ value: string; label: string; disabled: boolean; reason?: string }> = [];
+    const [openHour, openMinute] = schedule.open.split(":").map(Number);
+    const [closeHour, closeMinute] = schedule.close.split(":").map(Number);
+    const opening = openHour * 60 + openMinute;
+    const closing = closeHour * 60 + closeMinute;
+    for (let minutes = opening; minutes + selectedService.duration_minutes <= closing; minutes += 30) {
+      const value = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+      const start = new Date(`${selectedDate}T${value}:00`);
+      const end = new Date(start.getTime() + selectedService.duration_minutes * 60000);
+      const busy = busyRanges.find((range) => new Date(range.starts_at).getTime() < end.getTime() && new Date(range.ends_at).getTime() > start.getTime());
+      options.push({ value, label: busy ? `${value} - ${busy.kind === "break" ? "Pausa" : "Reservado"}` : `${value} - Disponible`, disabled: Boolean(busy), reason: busy?.kind });
+    }
+    return options;
+  }, [business, busyRanges, selectedDate, selectedService]);
+
+  useEffect(() => {
+    if (!business || !selectedDate) return;
+    const from = new Date(`${selectedDate}T00:00:00`).toISOString();
+    const to = new Date(`${selectedDate}T23:59:59`).toISOString();
+    void (async () => {
+      try {
+        setIsLoadingAvailability(true);
+        setBusyRanges(await getPublicBusyRanges(business.id, from, to, professionalId || null));
+      } catch (availabilityError) {
+        setBusyRanges([]);
+        setError(availabilityError instanceof Error ? availabilityError.message : "No se pudo consultar la disponibilidad.");
+      } finally {
+        setIsLoadingAvailability(false);
+      }
+    })();
+  }, [business, professionalId, selectedDate]);
   const content = business
     ? getBusinessPageContent(business)
     : getBusinessPageContent({ id: "", business_type: "", name: "" });
@@ -191,7 +238,7 @@ export default function PublicBusiness() {
     <div
       className={styles.site}
       style={
-        { "--brand": business.primary_color || "#39714d" } as CSSProperties
+        { "--brand": business.primary_color || "#102a43" } as CSSProperties
       }
     >
       <header className={styles.navbar}>
@@ -224,6 +271,14 @@ export default function PublicBusiness() {
             onClick={() => setMenuOpen(false)}
           >
             Pedir turno <ArrowRight size={16} />
+          </a>
+          <a
+            className={styles.navCta}
+            href={`/staff/${business.public_slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Acceso a staff 
           </a>
         </nav>
       </header>
@@ -396,31 +451,44 @@ export default function PublicBusiness() {
                 </small>
               )}
             </label>
-            {professionals.length > 0 && (
-              <label>
-                Profesional
-                <select {...register("professionalId")}>
-                  <option value="">Cualquier profesional</option>
-                  {professionals.map((professional) => (
-                    <option value={professional.id} key={professional.id}>
-                      {professional.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            <label>
+              Profesional <span>(opcional)</span>
+              <select
+                {...register("professionalId")}
+                disabled={professionals.length === 0}
+              >
+                <option value="">
+                  {professionals.length > 0
+                    ? "Cualquier profesional"
+                    : "No hay profesionales disponibles"}
+                </option>
+                {professionals.map((professional) => (
+                  <option value={professional.id} key={professional.id}>
+                    {professional.name}
+                  </option>
+                ))}
+              </select>
+              {professionals.length === 0 && (
+                <small className={styles.fieldError}>
+                  Este negocio todavía no tiene profesionales activos.
+                </small>
+              )}
+            </label>
             <div className={styles.formRow}>
               <label>
                 Fecha
-                <input
-                  type="date"
-                  min={today}
-                  {...register("date", {
-                    required: "Elegí una fecha.",
-                    validate: (value) =>
-                      value >= today || "La fecha debe ser hoy o posterior.",
-                  })}
-                />
+                <span className={styles.dateTimeControl}>
+                  <CalendarDays size={18} aria-hidden="true" />
+                  <input
+                    type="date"
+                    min={today}
+                    {...register("date", {
+                      required: "Elegí una fecha.",
+                      validate: (value) =>
+                        value >= today || "La fecha debe ser hoy o posterior.",
+                    })}
+                  />
+                </span>
                 {errors.date && (
                   <small className={styles.fieldError}>
                     {errors.date.message}
@@ -429,20 +497,28 @@ export default function PublicBusiness() {
               </label>
               <label>
                 Hora
-                <input
-                  type="time"
-                  {...register("time", {
-                    required: "Elegí un horario.",
-                    validate: (value) => {
-                      const selectedDate = getValues("date");
-                      return (
+                <span className={styles.dateTimeControl}>
+                  <Clock3 size={18} aria-hidden="true" />
+                  <select
+                    {...register("time", {
+                      required: "Elegí un horario.",
+                      validate: (value) =>
                         selectedDate !== today ||
                         value >= new Date().toTimeString().slice(0, 5) ||
-                        "Elegí un horario futuro."
-                      );
-                    },
-                  })}
-                />
+                        "Elegí un horario futuro.",
+                    })}
+                    disabled={!selectedDate || isLoadingAvailability || publicTimeOptions.length === 0}
+                  >
+                    <option value="">
+                      {isLoadingAvailability ? "Consultando disponibilidad..." : publicTimeOptions.length === 0 ? "No hay horarios disponibles" : "Elegí un horario"}
+                    </option>
+                    {publicTimeOptions.map((option) => (
+                      <option value={option.value} key={option.value} disabled={option.disabled}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
                 {errors.time && (
                   <small className={styles.fieldError}>
                     {errors.time.message}

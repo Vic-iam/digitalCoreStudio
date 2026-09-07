@@ -13,7 +13,17 @@ export type NewBusinessAccountData = NewUserData & {
   phone?: string;
   address?: string;
   currencyCode?: CurrencyCode;
+  primaryColor?: string;
+  workingHours?: WorkingHours;
 };
+
+export type WorkingHoursDay = {
+  enabled: boolean;
+  open: string;
+  close: string;
+};
+
+export type WorkingHours = Record<string, WorkingHoursDay>;
 
 export async function createBusinessAccount(account: NewBusinessAccountData) {
   const { data, error } = await supabase.functions.invoke("create-business-account", { body: account });
@@ -30,15 +40,9 @@ export async function createBusinessAccount(account: NewBusinessAccountData) {
     throw error;
   }
   if (data?.error) throw new Error(data.error);
-  return data as { user: { id: string; email: string }; business: { id: string; name: string } };
+  return data as {
+    user: { id: string; email: string };
+    business: { id: string; name: string; public_slug?: string | null };
+  };
 }
 
-export async function createManagedUser(userData: NewUserData) {
-  const { data, error } = await supabase.functions.invoke("create-user", {
-    body: userData,
-  });
-
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
-  return data.user as { id: string; email: string };
-}

@@ -163,6 +163,21 @@ button {
 .button-primary:hover {
   background: #f4d779;
 }
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #cdddea;
+  border-radius: 7px;
+  padding: 11px 16px;
+  color: #245273;
+  background: #f3f8fc;
+  font-weight: 700;
+}
+.button-secondary:hover {
+  border-color: #4279a4;
+  background: #e7f0f7;
+}
 
 /* Cards, panels and dashboard metrics */
 .stats-grid {
@@ -1275,11 +1290,30 @@ button:disabled {
   font-weight: 700;
 }
 .free-slot,
-.schedule-appointment {
+.schedule-appointment,
+.closed-slot {
   min-height: 52px;
   margin: 5px;
   border-radius: 5px;
   font-size: 11px;
+}
+.closed-slot {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  border: 1px solid #e2e7eb;
+  color: #9aa6af;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f4f6f8,
+    #f4f6f8 6px,
+    #eef1f4 6px,
+    #eef1f4 12px
+  );
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
 }
 .free-slot {
   border: 1px dashed #c7d9c9;

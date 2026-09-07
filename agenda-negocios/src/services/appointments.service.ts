@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabase";
-import type { Appointment } from "../types";
+import type { Appointment, AvailabilityBlock } from "../types";
 
 
 export async function getAppointments(businessId: string, from?: string, to?: string) {
@@ -17,6 +17,36 @@ export async function getAppointments(businessId: string, from?: string, to?: st
 
 	if (error) throw error;
 	return (data ?? []) as Appointment[];
+}
+
+export async function getAvailabilityBlocks(businessId: string, from?: string, to?: string) {
+	let query = supabase.from("availability_blocks").select("*").eq("business_id", businessId).order("starts_at");
+	if (from && to) query = query.gte("starts_at", from).lt("starts_at", to);
+	const { data, error } = await query;
+	if (error) throw error;
+	return (data ?? []) as AvailabilityBlock[];
+}
+
+export async function createAvailabilityBlock(input: { business_id: string; starts_at: string; ends_at: string; label?: string | null }) {
+	const { data, error } = await supabase.from("availability_blocks").insert({ ...input, label: input.label?.trim() || "Pausa" }).select().single();
+	if (error) throw error;
+	return data as AvailabilityBlock;
+}
+
+export async function deleteAvailabilityBlock(id: string) {
+	const { error } = await supabase.from("availability_blocks").delete().eq("id", id);
+	if (error) throw error;
+}
+
+export async function getPublicBusyRanges(businessId: string, from: string, to: string, professionalId?: string | null) {
+	const { data, error } = await supabase.rpc("get_public_busy_ranges", {
+		p_business_id: businessId,
+		p_from: from,
+		p_to: to,
+		p_professional_id: professionalId ?? null,
+	});
+	if (error) throw error;
+	return (data ?? []) as Array<{ starts_at: string; ends_at: string; kind: "appointment" | "break" }>;
 }
 
 export async function updateAppointmentStatus(id: string, status: Appointment["status"]) {

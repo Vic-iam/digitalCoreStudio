@@ -34,7 +34,9 @@ export async function getClients(businessId: string) {
 	return (data ?? []) as Client[];
 }
 
-export async function createClient(client: Omit<Client, "id" | "created_at">) {
+export async function createClient(
+	client: Omit<Client, "id" | "created_at" | "is_frequent">,
+) {
 	const normalizedName = client.name.trim().toLocaleLowerCase();
 	const { data: existingClients, error: existingClientsError } = await supabase
 		.from("clients")
@@ -54,13 +56,25 @@ export async function createClient(client: Omit<Client, "id" | "created_at">) {
 
 	const { data, error } = await supabase
 		.from("clients")
-		.insert({ ...client, name: client.name.trim() })
+		.insert({ ...client, name: client.name.trim(), is_frequent: false })
 		.select()
 		.single();
 
 	if (error) {
 		throw new Error(getClientErrorMessage(error));
 	}
+	return data as Client;
+}
+
+export async function updateClientFrequency(clientId: string, isFrequent: boolean) {
+	const { data, error } = await supabase
+		.from("clients")
+		.update({ is_frequent: isFrequent })
+		.eq("id", clientId)
+		.select()
+		.single();
+
+	if (error) throw new Error(getClientErrorMessage(error));
 	return data as Client;
 }
 

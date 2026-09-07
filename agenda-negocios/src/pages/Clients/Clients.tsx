@@ -6,6 +6,7 @@ import {
   createClient,
   deleteClient,
   getClients,
+  updateClientFrequency,
 } from "../../services/clients.service";
 import type { Client } from "../../types";
 import Loading from "../../components/Loading/Loading";
@@ -112,6 +113,36 @@ export default function Clients() {
       );
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleFrequencyChange(client: Client) {
+    const nextValue = !client.is_frequent;
+    setError("");
+    setClients((current) =>
+      current.map((item) =>
+        item.id === client.id ? { ...item, is_frequent: nextValue } : item,
+      ),
+    );
+
+    try {
+      await updateClientFrequency(client.id, nextValue);
+      setSuccess(
+        nextValue
+          ? `${client.name} marcado como cliente frecuente.`
+          : `${client.name} quitado de clientes frecuentes.`,
+      );
+    } catch (updateError) {
+      setClients((current) =>
+        current.map((item) =>
+          item.id === client.id ? { ...item, is_frequent: client.is_frequent } : item,
+        ),
+      );
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : "No se pudo actualizar el cliente",
+      );
     }
   }
 
@@ -237,6 +268,7 @@ export default function Clients() {
                   <th>Nombre</th>
                   <th>Teléfono</th>
                   <th>Email</th>
+                  <th>Frecuente</th>
                   <th>Alta</th>
                   <th>Acciones</th>
                 </tr>
@@ -246,6 +278,9 @@ export default function Clients() {
                   <tr key={client.id}>
                     <td>
                       <strong>{client.name}</strong>
+                      {client.is_frequent && (
+                        <span className={styles.frequentBadge}>Cliente frecuente</span>
+                      )}
                       {client.notes && (
                         <small className={styles.clientNotes}>{client.notes}</small>
                       )}
@@ -255,6 +290,17 @@ export default function Clients() {
                     </td>
                     <td>
                       <span className={styles.contactValue}>{client.email ?? "-"}</span>
+                    </td>
+                    <td className={styles.frequencyCell}>
+                      <label className={styles.frequencyToggle}>
+                        <input
+                          type="checkbox"
+                          checked={client.is_frequent}
+                          onChange={() => void handleFrequencyChange(client)}
+                          aria-label={`${client.is_frequent ? "Quitar" : "Marcar"} a ${client.name} como cliente frecuente`}
+                        />
+                        <span>{client.is_frequent ? "Sí" : "No"}</span>
+                      </label>
                     </td>
                     <td className={styles.actionsCell}>
                       {new Date(client.created_at).toLocaleDateString("es-AR")}

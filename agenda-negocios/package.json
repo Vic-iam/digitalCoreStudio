@@ -10,13 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.9.1",
     "@supabase/supabase-js": "^2.112.3",
-    "@tanstack/react-query": "^5.101.4",
-    "date-fns": "^4.4.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.33.0",
     "react": "^19.2.8",
+    "react-datepicker": "^9.1.0",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.85.0",
     "react-loader-spinner": "^8.0.2",
@@ -24,8 +22,7 @@
     "react-select": "^5.10.2",
     "recharts": "^3.10.1",
     "sweetalert2": "^11.26.25",
-    "sweetalert2-react-content": "^5.1.2",
-    "zod": "^4.4.3"
+    "sweetalert2-react-content": "^5.1.2"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

@@ -5,8 +5,12 @@ create table if not exists public.clients (
   phone text null,
   email text null,
   notes text null,
+  is_frequent boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.clients
+  add column if not exists is_frequent boolean not null default false;
 
 create index if not exists clients_business_name_idx
   on public.clients (business_id, name);

@@ -29,7 +29,7 @@ function App() {
           <Route path="/recuperar-contrasena" element={<ForgotPassword />} />
           <Route path="/restablecer-contrasena" element={<ResetPassword />} />
           <Route path="/publicidad" element={<PublicBusiness />} />
-          <Route path="/publicidad/:businessId" element={<PublicBusiness />} />
+          <Route path="/publicidad/:businessSlug" element={<PublicBusiness />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/admin/crear-negocio" element={<AdminCreateUser />} />
@@ -50,6 +50,7 @@ function App() {
               <Route path="/inventario" element={<Inventory />} />
 
               <Route path="/clientes" element={<Clients />} />
+
 
             </Route>
           </Route>

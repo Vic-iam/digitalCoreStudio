@@ -2,17 +2,25 @@ create table if not exists public.businesses (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   name text not null check (char_length(trim(name)) > 0),
+  public_slug text unique,
   business_type text not null,
   phone text null,
   address text null,
   logo_url text null,
   primary_color text not null default '#19352d',
   currency_code text not null default 'ARS',
+  working_hours jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 
 alter table public.businesses
   add column if not exists currency_code text not null default 'ARS';
+
+alter table public.businesses
+  add column if not exists public_slug text;
+
+alter table public.businesses
+  add column if not exists working_hours jsonb not null default '{}'::jsonb;
 
 create index if not exists businesses_owner_id_idx
   on public.businesses (owner_id);
@@ -125,8 +133,12 @@ create table if not exists public.clients (
   phone text null,
   email text null,
   notes text null,
+  is_frequent boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.clients
+  add column if not exists is_frequent boolean not null default false;
 
 create index if not exists clients_business_name_idx
   on public.clients (business_id, name);

@@ -12,6 +12,29 @@ seguridad necesarias para crear turnos.
 Para impedir turnos superpuestos del mismo cliente, ejecuta también
 `supabase/appointment-client-overlap.sql` una vez en el SQL Editor.
 
+## Página pública de cada negocio
+
+Cada negocio tiene una página pública independiente en
+`/publicidad/{public_slug}`. Por ejemplo, `/publicidad/mi-peluqueria`. El enlace se muestra en Configuración y puede
+compartirse con clientes: no requiere iniciar sesión para consultar servicios
+ni solicitar turnos.
+
+Ejecuta `supabase/public-business.sql` una vez en el SQL Editor de Supabase
+para habilitar el acceso público a negocios, servicios, profesionales y
+solicitudes de turnos.
+
+Ejecuta también `supabase/availability-blocks.sql` para habilitar pausas y
+bloqueos de agenda. En la agenda, usá **Bloquear horario** para cerrar una
+franja de comida, descanso u otra indisponibilidad; esas franjas no aparecen
+como disponibles para los clientes.
+
+Para habilitar la marca de cliente frecuente en una base existente, ejecuta
+`supabase/client-frequency.sql`.
+
+Para negocios existentes, ejecuta también `supabase/business-hours.sql`. Si
+actualizaste la función de alta, despliega la función con
+`supabase functions deploy create-business-account`.
+
 ## Crear usuarios como administrador
 
 La creación de usuarios se realiza mediante `supabase/functions/create-user`, nunca desde el navegador con la `service_role`.
@@ -19,6 +42,14 @@ La creación de usuarios se realiza mediante `supabase/functions/create-user`, n
 1. Define `VITE_ADMIN_USER_ID` en el `.env` del frontend con el UUID de tu usuario administrador.
 2. Configura `ADMIN_USER_ID` y `SUPABASE_SERVICE_ROLE_KEY` como secretos de la Edge Function.
 3. Despliega la función con `supabase functions deploy create-user`.
+
+Para `create-business-account`, el secreto debe contener exactamente el mismo
+UUID que `VITE_ADMIN_USER_ID`:
+
+```bash
+supabase secrets set ADMIN_USER_ID=TU_UUID_DE_ADMIN
+supabase functions deploy create-business-account
+```
 
 El formulario de creación solo se muestra a tu UUID y la función vuelve a validar el permiso en servidor.
 
