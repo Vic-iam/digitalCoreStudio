@@ -1,3 +1,179 @@
-.page { width: 100%; }
-.page :global(.inventory-table-panel) { overflow: hidden; }
-.page :global(.stock-input) { text-align: right; }
+.page {
+  width: 100%;
+}
+
+.header {
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.summaryItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1px solid #e1e9e0;
+  border-radius: 7px;
+  background: #fff;
+  color: #39714d;
+}
+
+.summaryItem strong {
+  color: #19352d;
+  font: 700 21px "Space Grotesk", sans-serif;
+}
+
+.summaryItem span {
+  color: #728078;
+  font-size: 12px;
+}
+
+.warning {
+  color: #a04d45;
+  border-color: #f0ceca;
+}
+
+.exportButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #b8d2bf;
+  border-radius: 7px;
+  padding: 11px 15px;
+  background: #fff;
+  color: #39714d;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.exportButton:hover {
+  background: #e5f1e6;
+}
+
+.tabs {
+  width: fit-content;
+  margin-bottom: 20px;
+}
+
+.importPanel,
+.form {
+  margin-bottom: 20px;
+  display: grid;
+  gap: 17px;
+}
+
+.fileDrop {
+  display: grid;
+  gap: 8px;
+  color: #506057;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fileDrop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.fileDrop span {
+  border: 1px dashed #b8d2bf;
+  border-radius: 7px;
+  padding: 17px;
+  background: #f5faf5;
+  color: #39714d;
+  font-weight: 500;
+}
+
+.fileDrop span:hover {
+  border-color: #39714d;
+}
+
+.importOptions {
+  display: grid;
+  gap: 10px;
+  color: #506057;
+  font-size: 13px;
+}
+
+.importOptions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stockInput {
+  width: 74px;
+  border: 1px solid #d4dfd5;
+  border-radius: 5px;
+  padding: 7px;
+  color: #17221d;
+  text-align: right;
+}
+
+.stockLow {
+  background: #fbe8e5;
+  color: #a04d45;
+}
+
+.tablePanel {
+  margin-bottom: 24px;
+}
+
+@media (max-width: 900px) {
+  .summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .exportButton {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 540px) {
+  .header {
+    align-items: stretch;
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .actions button {
+    flex: 1;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .exportButton {
+    grid-column: auto;
+  }
+
+  .tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .tabs button {
+    white-space: nowrap;
+  }
+}

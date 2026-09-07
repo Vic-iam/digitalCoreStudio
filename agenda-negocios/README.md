@@ -2,6 +2,16 @@
 
 SaaS para administrar clientes, servicios y turnos con React, TypeScript y Supabase.
 
+## Configuración de turnos
+
+Si la base de datos ya existía antes de agregar profesionales, ejecuta
+`supabase/appointment-professional.sql` una vez en el SQL Editor de Supabase.
+Ese script agrega la columna `professional_id` y actualiza las políticas de
+seguridad necesarias para crear turnos.
+
+Para impedir turnos superpuestos del mismo cliente, ejecuta también
+`supabase/appointment-client-overlap.sql` una vez en el SQL Editor.
+
 ## Crear usuarios como administrador
 
 La creación de usuarios se realiza mediante `supabase/functions/create-user`, nunca desde el navegador con la `service_role`.

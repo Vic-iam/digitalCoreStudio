@@ -20,6 +20,7 @@ import {
 import type { CashRegisterEntry, PaymentMethod } from "../../types";
 import { getServices } from "../../services/services.service";
 import type { Service } from "../../types";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/CashRegister.module.css";
 import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
@@ -58,6 +59,7 @@ export default function CashRegister() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(new Date()), 1000);
@@ -66,6 +68,7 @@ export default function CashRegister() {
 
   useEffect(() => {
     void (async () => {
+      setIsLoading(true);
       try {
         const business = await getMyBusiness();
         if (!business) return;
@@ -82,6 +85,8 @@ export default function CashRegister() {
             ? loadError.message
             : "No se pudo cargar la caja",
         );
+      } finally {
+        setIsLoading(false);
       }
     })();
   }, [date]);
@@ -176,6 +181,16 @@ export default function CashRegister() {
           : "No se pudo eliminar el movimiento",
       );
     }
+  }
+
+  if (isLoading) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.pageLoader}>
+          <Loading label="Cargando caja..." size="lg" />
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -332,7 +347,7 @@ export default function CashRegister() {
             disabled={isSaving || cart.length === 0}
           >
             <Check size={18} />
-            {isSaving ? "Registrando..." : "Registrar venta"}
+            {isSaving ? <Loading label="Registrando..." inline size="sm" /> : "Registrar venta"}
           </button>
         </form>
         <aside className="panel payment-queue">

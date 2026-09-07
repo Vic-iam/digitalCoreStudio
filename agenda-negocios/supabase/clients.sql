@@ -11,6 +11,9 @@ create table if not exists public.clients (
 create index if not exists clients_business_name_idx
   on public.clients (business_id, name);
 
+create unique index if not exists clients_business_normalized_name_key
+  on public.clients (business_id, lower(trim(name)));
+
 alter table public.clients enable row level security;
 
 create policy "Los miembros del negocio pueden ver clientes"

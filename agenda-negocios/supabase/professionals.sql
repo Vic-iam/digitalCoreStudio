@@ -15,6 +15,11 @@ create index if not exists professionals_business_name_idx
 
 alter table public.professionals enable row level security;
 
+drop policy if exists "Members can view professionals" on public.professionals;
+drop policy if exists "Members can create professionals" on public.professionals;
+drop policy if exists "Members can update professionals" on public.professionals;
+drop policy if exists "Members can delete professionals" on public.professionals;
+
 create policy "Members can view professionals"
   on public.professionals for select
   using (

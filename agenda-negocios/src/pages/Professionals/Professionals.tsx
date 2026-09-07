@@ -10,6 +10,7 @@ import {
   type ProfessionalPosition,
 } from "../../services/professionals.service";
 import type { Professional } from "../../types";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Professionals.module.css";
 
 const ReactSwal = withReactContent(Swal);
@@ -249,7 +250,7 @@ export default function Professionals() {
 
           <div className={`form-actions ${styles.formActions}`}>
             <button className="button-primary" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Guardando..." : "Guardar profesional"}
+              {isSubmitting ? <Loading label="Guardando..." inline size="sm" /> : "Guardar profesional"}
             </button>
           </div>
         </form>

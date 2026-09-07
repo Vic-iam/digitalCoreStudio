@@ -1,2 +1,90 @@
-.page { min-height: 100vh; }
-.page :global(.auth-card) { border-top: 4px solid #edc85b; }
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  width: min(100%, 460px);
+  background: #fff;
+  border: 1px solid #e1e9e0;
+  border-top: 4px solid #405ec0;
+  border-radius: 10px;
+  padding: 40px;
+  box-shadow: 0 18px 60px #19352d14;
+}
+
+.card h1 {
+  font: 700 30px "Space Grotesk";
+  margin: 0 0 8px;
+}
+
+.card > p {
+  color: #728078;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.form button {
+  width: 100%;
+}
+
+.passwordField {
+  position: relative;
+  display: block;
+}
+
+.passwordField input {
+  padding-right: 46px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 32px !important;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 5px;
+  color: #728078;
+  background: transparent;
+  padding: 0;
+}
+
+.passwordToggle:hover {
+  color: #19352d;
+  background: #e5f1e6;
+}
+
+.backLink {
+  display: block;
+  margin-top: 20px;
+  text-align: center;
+}
+
+.submitButton {
+  background-color: #405ec0;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 12px 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.submitButton:disabled {
+  background-color: #a0a0a0;
+  cursor: not-allowed;
+}
+
+.submitButton:hover:not(:disabled) {
+  background-color: #2e4a9c;
+}

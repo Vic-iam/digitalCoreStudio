@@ -3,11 +3,13 @@
   flex-direction: column;
   gap: 1.5rem;
 }
+
 .formPanel {
   align-items: end;
   border-color: #d7e3ef;
   box-shadow: 0 12px 28px #17324d0d;
 }
+
 .formIntro {
   grid-column: 1 / -1;
   display: flex;
@@ -15,11 +17,13 @@
   align-items: flex-start;
   gap: 16px;
 }
+
 .formIntro h2 {
   margin: 0;
   color: #17324d;
   font: 600 19px "Space Grotesk", sans-serif;
 }
+
 .formHint,
 .countBadge {
   border-radius: 999px;
@@ -28,8 +32,15 @@
   font-size: 12px;
   font-weight: 700;
 }
-.formHint { padding: 7px 10px; }
-.formActions { grid-column: 1 / -1; }
+
+.formHint {
+  padding: 7px 10px;
+}
+
+.formActions {
+  grid-column: 1 / -1;
+}
+
 .countBadge {
   display: grid;
   place-items: center;
@@ -39,18 +50,41 @@
   border-radius: 10px;
   font: 700 15px "Space Grotesk", sans-serif;
 }
-.professionalsTable tbody tr { transition: background 160ms ease; }
-.professionalsTable tbody tr:hover { background: #f5f9fd; }
+
+.professionalsTable tbody tr {
+  transition: background 160ms ease;
+}
+
+.professionalsTable tbody tr:hover {
+  background: #f5f9fd;
+}
+
 .professionalName,
-.professionalMeta { display: block; }
-.professionalName { color: #17324d; font-size: 15px; }
+.professionalMeta {
+  display: block;
+}
+
+.professionalName {
+  color: #17324d;
+  font-size: 15px;
+}
+
 .professionalMeta {
   margin-top: 4px;
   color: #7a8791;
   font-size: 12px;
 }
-.positionSelect { min-width: 150px !important; }
-.actionsCell { white-space: nowrap; }
+
+.positionSelect {
+  min-width: 150px !important;
+}
+
+.actionsCell {
+  white-space: nowrap;
+}
+
 @media (max-width: 540px) {
-  .formIntro h2 { font-size: 17px; }
+  .formIntro h2 {
+    font-size: 17px;
+  }
 }

@@ -58,6 +58,34 @@
     background 0.2s ease;
 }
 
+.page :global(.free-slot.past),
+.page :global(.schedule-appointment.past) {
+  cursor: not-allowed;
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.page :global(.free-slot.past:hover) {
+  border-color: #c7d9c9;
+  background: #f7fbf7;
+  color: #729079;
+}
+
+.page :global(.schedule-appointment.past) {
+  border-left-color: #b83b3b;
+  background: #fde8e8;
+  color: #7f2020;
+}
+
+.page :global(.schedule-appointment.past small) {
+  color: #a23b3b;
+}
+
+.pastAppointment {
+  background: #fff1f1;
+  color: #8f2525;
+}
+
 .selectionCard {
   display: grid;
   gap: 10px;

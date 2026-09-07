@@ -7,6 +7,7 @@ import { createBusinessAccount } from "../../services/admin.service";
 import { useAuth } from "../../context/useAuth";
 import type { Business } from "../../types";
 import { currencyOptions, type CurrencyCode } from "../../lib/currency";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Settings.module.css";
 
 export default function Settings() {
@@ -110,6 +111,7 @@ export default function Settings() {
               ))}
             </select>
             {currencyMessage && <small className="form-message">{currencyMessage}</small>}
+            {isSavingCurrency && <Loading label="Guardando moneda..." inline size="sm" />}
           </label>
           <dl>
             <dt>Teléfono</dt>

@@ -10,6 +10,7 @@ import {
 } from "../../services/services.service";
 import type { Service } from "../../types";
 import { formatCurrency, type CurrencyCode } from "../../lib/currency";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Services.module.css";
 
 const ReactSwal = withReactContent(Swal);
@@ -27,8 +28,10 @@ export default function Services() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   useEffect(() => {
     void (async () => {
+      setIsLoading(true);
       try {
         const business = await getMyBusiness();
         if (!business) {
@@ -43,6 +46,8 @@ export default function Services() {
             ? loadError.message
             : "No se pudieron cargar los servicios",
         );
+      } finally {
+        setIsLoading(false);
       }
     })();
   }, []);
@@ -180,6 +185,16 @@ export default function Services() {
     }
   }
 
+  if (isLoading) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.pageLoader}>
+          <Loading label="Cargando servicios..." size="lg" />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <section className={styles.page}>
       <header className={`page-header ${styles.header}`}>
@@ -275,11 +290,13 @@ export default function Services() {
           </label>
           <div className={`form-actions ${styles.formActions}`}>
             <button className="button-primary" type="submit" disabled={isSaving}>
-              {isSaving
-                ? "Guardando..."
-                : editingService
-                  ? "Guardar cambios"
-                  : "Guardar servicio"}
+              {isSaving ? (
+                <Loading label="Guardando..." inline size="sm" />
+              ) : editingService ? (
+                "Guardar cambios"
+              ) : (
+                "Guardar servicio"
+              )}
             </button>
           </div>
         </form>

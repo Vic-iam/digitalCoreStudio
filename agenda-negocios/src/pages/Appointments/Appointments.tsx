@@ -16,6 +16,7 @@ import { createClient, getClients } from "../../services/clients.service";
 import { getProfessionals } from "../../services/professionals.service";
 import { createService, getServices } from "../../services/services.service";
 import type { Appointment, Client, Professional, Service } from "../../types";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Appointments.module.css";
 import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
@@ -37,6 +38,21 @@ const dateKey = (date: Date) => {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
+
+function isPastAppointment(appointment: Appointment) {
+  return new Date(appointment.starts_at).getTime() < Date.now();
+}
+
+function currentTimeKey() {
+  const now = new Date();
+  const roundedMinutes = Math.ceil(now.getMinutes() / 5) * 5;
+  now.setMinutes(roundedMinutes, 0, 0);
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+function isPastSlot(day: Date, slot: string) {
+  return new Date(`${dateKey(day)}T${slot}:00`).getTime() < Date.now();
+}
 
 function startOfWeek(value: string) {
   const date = new Date(`${value}T12:00:00`);
@@ -155,11 +171,7 @@ export default function Appointments() {
         }
         setCurrency(business.currency_code ?? "ARS");
         const [appointmentList, clientList, serviceList, professionalList] = await Promise.all([
-          getAppointments(
-            business.id,
-            weekStart.toISOString(),
-            weekEnd.toISOString(),
-          ),
+          getAppointments(business.id),
           getClients(business.id),
           getServices(business.id),
           getProfessionals(business.id),
@@ -223,10 +235,10 @@ export default function Appointments() {
     setSelectedDate(dateKey(next));
   }
 
-  function openBooking(date = selectedDate, time = "10:00") {
+  function openBooking(date = selectedDate, time?: string) {
     setEditingAppointment(null);
     setFormDate(date);
-    setFormTime(time);
+    setFormTime(time ?? (date === dateKey(new Date()) ? currentTimeKey() : "10:00"));
     setNotes("");
     setShowForm(true);
   }
@@ -377,6 +389,39 @@ export default function Appointments() {
     }
 
     try {
+      const start = new Date(`${formDate}T${formTime}:00`);
+      const end = new Date(
+        start.getTime() + service.duration_minutes * 60 * 1000,
+      );
+      const clientHasConflict = appointments.some((appointment) => {
+        if (appointment.client_id !== clientId || appointment.status === "cancelled") {
+          return false;
+        }
+        if (editingAppointment?.id === appointment.id) return false;
+        if (dateKey(new Date(appointment.starts_at)) === formDate) return true;
+        const appointmentStart = new Date(appointment.starts_at).getTime();
+        const appointmentEnd = new Date(appointment.ends_at).getTime();
+        return start.getTime() < appointmentEnd && end.getTime() > appointmentStart;
+      });
+      if (clientHasConflict) {
+        setError("Este cliente ya tiene un turno agendado para ese día.");
+        return;
+      }
+
+      if (start.getTime() < Date.now()) {
+        const confirmation = await ReactSwal.fire({
+          title: "La hora ya pasó",
+          text: "El turno comenzará en una hora anterior a la actual. ¿Seguro que querés continuar?",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Sí, registrar turno",
+          cancelButtonText: "Cancelar",
+          reverseButtons: true,
+          focusCancel: true,
+        });
+        if (!confirmation.isConfirmed) return;
+      }
+
       setIsSaving(true);
       setError("");
       const business = await getMyBusiness();
@@ -384,10 +429,6 @@ export default function Appointments() {
         setError("No se encontró un negocio activo para este usuario.");
         return;
       }
-      const start = new Date(`${formDate}T${formTime}:00`);
-      const end = new Date(
-        start.getTime() + service.duration_minutes * 60 * 1000,
-      );
       if (editingAppointment) {
         const appointment = await updateAppointment({
           id: editingAppointment.id,
@@ -778,7 +819,7 @@ export default function Appointments() {
                         onClick={() => void handleServiceCreate()}
                         disabled={isCreatingService}
                       >
-                        {isCreatingService ? "Guardando..." : "Guardar servicio"}
+                        {isCreatingService ? <Loading label="Guardando..." inline size="sm" /> : "Guardar servicio"}
                       </button>
                       <button
                         className={styles.cancelLink}
@@ -831,13 +872,13 @@ export default function Appointments() {
                 type="submit"
                 disabled={isSubmitDisabled}
               >
-                {isSaving
-                  ? editingAppointment
-                    ? "Guardando cambios..."
-                    : "Reservando..."
-                  : editingAppointment
-                    ? "Guardar cambios"
-                    : "Reservar turno"}
+                {isSaving ? (
+                  <Loading label={editingAppointment ? "Guardando cambios..." : "Reservando..."} inline size="sm" />
+                ) : editingAppointment ? (
+                  "Guardar cambios"
+                ) : (
+                  "Reservar turno"
+                )}
               </button>
               {editingAppointment && (
                 <button
@@ -915,11 +956,16 @@ export default function Appointments() {
 
                   {days.map((day) => {
                     const appointment = appointmentAt(day, slot);
+                    const pastSlot = isPastSlot(day, slot);
+                    const appointmentPast = appointment
+                      ? isPastAppointment(appointment)
+                      : pastSlot;
 
                     return appointment ? (
                       <button
-                        className={`schedule-appointment ${appointment.status}`}
+                        className={`schedule-appointment ${appointment.status} ${appointmentPast ? "past" : ""}`}
                         type="button"
+                        disabled={appointmentPast}
                         key={`${dateKey(day)}-${slot}`}
                         onClick={() => openAppointmentEditor(appointment)}
                         aria-label={`Editar turno de ${appointment.client?.name ?? "cliente"}`}
@@ -931,8 +977,9 @@ export default function Appointments() {
                       </button>
                     ) : (
                       <button
-                        className="free-slot"
+                        className={`free-slot ${pastSlot ? "past" : ""}`}
                         type="button"
+                        disabled={pastSlot}
                         key={`${dateKey(day)}-${slot}`}
                         onClick={() => openBooking(dateKey(day), slot)}
                       >
@@ -972,7 +1019,10 @@ export default function Appointments() {
                 </thead>
                 <tbody>
                   {appointments.map((appointment) => (
-                    <tr key={appointment.id}>
+                    <tr
+                      className={isPastAppointment(appointment) ? styles.pastAppointment : undefined}
+                      key={appointment.id}
+                    >
                       <td>
                         <strong>
                           {new Date(appointment.starts_at).toLocaleDateString(
@@ -1059,7 +1109,12 @@ export default function Appointments() {
                     !appointmentAt(new Date(`${selectedDate}T12:00:00`), slot),
                 )
                 .map((slot) => (
-                  <button className="free-slot" type="button" key={slot}>
+                  <button
+                    className={`free-slot ${isPastSlot(new Date(`${selectedDate}T12:00:00`), slot) ? "past" : ""}`}
+                    type="button"
+                    disabled={isPastSlot(new Date(`${selectedDate}T12:00:00`), slot)}
+                    key={slot}
+                  >
                     {slot} libre
                   </button>
                 ))}

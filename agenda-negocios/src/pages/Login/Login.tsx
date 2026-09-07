@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { supabase } from "../../lib/supabase";
 import { getMyBusiness } from "../../services/businesses.service";
 import { Eye, EyeOff } from "lucide-react";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Login.module.css";
 
 export default function Login() {
@@ -59,11 +60,11 @@ export default function Login() {
   }
 
   return (
-    <main className={`${styles.page} auth-page`}>
-      <section className="auth-card">
+    <main className={styles.page}>
+      <section className={styles.card}>
         <h1>Iniciar sesión</h1>
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className={styles.form}>
           <label className="field">
             Usuario
 
@@ -79,15 +80,16 @@ export default function Login() {
           <label className="field">
             Contraseña
 
-            <span className="password-field">
+            <span className={styles.passwordField}>
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
+                placeholder="*********"
               />
               <button
-                className="password-toggle"
+                className={styles.passwordToggle}
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
@@ -100,10 +102,10 @@ export default function Login() {
 
           {errorMessage && <p className="error-message">{errorMessage}</p>}
 
-          <button type="submit" disabled={loading}>
-            {loading ? "Ingresando..." : "Ingresar"}
+          <button type="submit" disabled={loading} className={styles.submitButton}>
+            {loading ? <Loading label="Ingresando..." inline size="sm" /> : "Ingresar"}
           </button>
-          <Link className="text-link auth-back" to="/recuperar-contrasena">¿Olvidaste tu contraseña?</Link>
+          <Link className={`${styles.backLink} text-link`} to="/recuperar-contrasena">¿Olvidaste tu contraseña?</Link>
         </form>
 
         <p>El acceso es proporcionado por el administrador.</p>

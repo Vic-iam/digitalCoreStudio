@@ -1,1 +1,26 @@
 .sidebar { flex-shrink: 0; }
+
+.businessSelector {
+	display: grid;
+	gap: 6px;
+	width: 100%;
+	margin: 20px 0 12px;
+	color: #b8c9c0;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.businessSelector select {
+	width: 100%;
+	min-width: 0;
+	padding: 9px 10px;
+	border: 1px solid rgba(237, 200, 91, 0.45);
+	border-radius: 8px;
+	background: #24463c;
+	color: #fff8df;
+	font: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+}

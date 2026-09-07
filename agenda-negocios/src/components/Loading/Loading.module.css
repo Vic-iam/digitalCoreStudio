@@ -1,0 +1,31 @@
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid rgba(237, 200, 91, 0.28);
+  border-radius: 10px;
+  background: rgba(25, 53, 45, 0.06);
+  color: #19352d;
+}
+
+.inline {
+  display: inline-flex;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #19352d;
+  letter-spacing: 0.01em;
+}
+
+.lg .text {
+  font-size: 16px;
+}

@@ -11,7 +11,9 @@ export type CreateBusinessData = {
   currency_code?: CurrencyCode;
 };
 
-export async function getMyBusiness() {
+const selectedBusinessKey = "agenda-selected-business";
+
+export async function getMyBusinesses() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -20,50 +22,50 @@ export async function getMyBusiness() {
     throw new Error("No hay un usuario autenticado");
   }
 
-  const { data: ownedBusiness, error: ownedBusinessError } = await supabase
+  const [{ data: ownedBusinesses, error: ownedError }, { data: memberships, error: membershipsError }] =
+    await Promise.all([
+      supabase.from("businesses").select("*").eq("owner_id", user.id),
+      supabase.from("business_members").select("business_id").eq("user_id", user.id),
+    ]);
+
+  if (ownedError) throw ownedError;
+  if (membershipsError) throw membershipsError;
+
+  const owned = (ownedBusinesses ?? []) as Business[];
+  const ownedIds = new Set(owned.map((business) => business.id));
+  const memberIds = (memberships ?? [])
+    .map((membership) => membership.business_id)
+    .filter((businessId) => !ownedIds.has(businessId));
+
+  if (memberIds.length === 0) return owned;
+
+  const { data: memberBusinesses, error: memberBusinessesError } = await supabase
     .from("businesses")
     .select("*")
-    .eq("owner_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .in("id", memberIds);
 
-  if (ownedBusinessError) {
-    throw ownedBusinessError;
-  }
+  if (memberBusinessesError) throw memberBusinessesError;
+  return [...owned, ...((memberBusinesses ?? []) as Business[])];
+}
 
-  if (ownedBusiness) {
-    return ownedBusiness as Business;
-  }
+export function getSelectedBusinessId() {
+  return localStorage.getItem(selectedBusinessKey);
+}
 
-  const { data: membership, error: membershipError } = await supabase
-    .from("business_members")
-    .select("business_id")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+export function setSelectedBusinessId(businessId: string) {
+  localStorage.setItem(selectedBusinessKey, businessId);
+}
 
-  if (membershipError) {
-    throw membershipError;
-  }
+export async function getMyBusiness() {
+  const businesses = await getMyBusinesses();
+  if (businesses.length === 0) return null;
 
-  if (!membership?.business_id) {
-    return null;
-  }
+  const selectedId = getSelectedBusinessId();
+  const selectedBusiness = businesses.find((business) => business.id === selectedId);
+  const business = selectedBusiness ?? businesses[0];
 
-  const { data, error } = await supabase
-    .from("businesses")
-    .select("*")
-    .eq("id", membership.business_id)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data as Business | null;
+  if (selectedId !== business.id) setSelectedBusinessId(business.id);
+  return business;
 }
 
 export async function createBusiness(

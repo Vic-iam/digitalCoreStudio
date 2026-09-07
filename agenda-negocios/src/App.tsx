@@ -29,7 +29,7 @@ function App() {
           <Route path="/restablecer-contrasena" element={<ResetPassword />} />
 
           <Route element={<ProtectedRoute />}>
-            <Route path="/admin/crear-usuario" element={<AdminCreateUser />} />
+            <Route path="/admin/crear-negocio" element={<AdminCreateUser />} />
 
             <Route element={<DashboardLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />

@@ -24,6 +24,7 @@ import {
   updateProductStock,
 } from "../../services/inventory.service";
 import type { Product, Service } from "../../types";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Inventory.module.css";
 import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
@@ -77,10 +78,15 @@ export default function Inventory() {
   const [duration, setDuration] = useState("30");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void (async () => {
+      setIsLoading(true);
       try {
         const business = await getMyBusiness();
         if (!business) {
@@ -99,6 +105,8 @@ export default function Inventory() {
             ? loadError.message
             : "No se pudo cargar el inventario",
         );
+      } finally {
+        setIsLoading(false);
       }
     })();
   }, []);
@@ -124,6 +132,7 @@ export default function Inventory() {
   async function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setIsSubmitting(true);
     try {
       const business = await getMyBusiness();
       if (!business) return;
@@ -171,6 +180,8 @@ export default function Inventory() {
           ? submitError.message
           : "No se pudo guardar",
       );
+    } finally {
+      setIsSubmitting(false);
     }
   }
   async function changeStock(product: Product, amount: string) {
@@ -190,6 +201,8 @@ export default function Inventory() {
     }
   }
   async function exportExcel() {
+    setIsExporting(true);
+    try {
     const productRows = products.map((product) => ({
       Producto: product.name,
       SKU: product.sku ?? "",
@@ -288,9 +301,13 @@ export default function Inventory() {
     link.click();
     URL.revokeObjectURL(url);
     setMessage("Excel generado con productos, servicios y resumen del inventario.");
+    } finally {
+      setIsExporting(false);
+    }
   }
   async function importCsv() {
     if (!file) return;
+    setIsImporting(true);
     try {
       const business = await getMyBusiness();
       if (!business) return;
@@ -339,21 +356,33 @@ export default function Inventory() {
           ? importError.message
           : "No se pudo importar el CSV",
       );
+    } finally {
+      setIsImporting(false);
     }
   }
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null);
   }
 
+  if (isLoading) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.pageLoader}>
+          <Loading label="Cargando inventario..." size="lg" />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <section className={styles.page}>
-      <header className="page-header inventory-header">
+      <header className={`${styles.header} page-header`}>
         <div>
           <p className="eyebrow">Control de productos</p>
           <h1>Inventario y servicios</h1>
           <p>Productos con stock y servicios sin stock, en un mismo lugar.</p>
         </div>
-        <div className="inventory-actions">
+        <div className={styles.actions}>
           <button
             className="button-secondary"
             type="button"
@@ -376,27 +405,28 @@ export default function Inventory() {
       </header>
       {error && <p className="error-message">{error}</p>}
       {message && <p className="success-message">{message}</p>}
-      <div className="inventory-summary">
-        <div className="inventory-summary-item">
+      <div className={styles.summary}>
+        <div className={styles.summaryItem}>
           <Package size={19} />
           <strong>{products.length}</strong>
           <span>productos</span>
         </div>
-        <div className="inventory-summary-item">
+        <div className={styles.summaryItem}>
           <Wrench size={19} />
           <strong>{services.length}</strong>
           <span>servicios</span>
         </div>
-        <div className={`inventory-summary-item ${lowStock ? "warning" : ""}`}>
+        <div className={`${styles.summaryItem} ${lowStock ? styles.warning : ""}`}>
           <RefreshCw size={19} />
           <strong>{lowStock}</strong>
           <span>stock bajo</span>
         </div>
-        <button className="export-button" type="button" onClick={() => void exportExcel()}>
-          <Download size={17} /> Exportar Excel
+        <button className={styles.exportButton} type="button" onClick={() => void exportExcel()} disabled={isExporting}>
+          <Download size={17} />
+          {isExporting ? <Loading label="Exportando..." inline size="sm" /> : "Exportar Excel"}
         </button>
       </div>
-      <div className="segmented-control inventory-tabs">
+      <div className={`${styles.tabs} segmented-control`}>
         <button
           className={tab === "products" ? "selected" : ""}
           type="button"
@@ -413,7 +443,7 @@ export default function Inventory() {
         </button>
       </div>
       {showImport && (
-        <div className="panel import-panel">
+        <div className={`panel ${styles.importPanel}`}>
           <div className="panel-header">
             <div>
               <h2>Importar productos desde CSV</h2>
@@ -423,7 +453,7 @@ export default function Inventory() {
             </div>
             <FileUp size={20} color="#39714d" />
           </div>
-          <label className="file-drop">
+          <label className={styles.fileDrop}>
             Archivo CSV *
             <input
               ref={fileInput}
@@ -433,7 +463,7 @@ export default function Inventory() {
             />
             <span>{file?.name ?? "Seleccioná un archivo CSV"}</span>
           </label>
-          <div className="import-options">
+          <div className={styles.importOptions}>
             <label>
               <input
                 type="radio"
@@ -454,16 +484,16 @@ export default function Inventory() {
           <button
             className="button-primary"
             type="button"
-            disabled={!file}
+            disabled={!file || isImporting}
             onClick={() => void importCsv()}
           >
-            Importar productos
+            {isImporting ? <Loading label="Importando..." inline size="sm" /> : "Importar productos"}
           </button>
         </div>
       )}
       {showForm && (
         <form
-          className="panel inventory-form"
+          className={`panel ${styles.form}`}
           onSubmit={(event) => void submitForm(event)}
         >
           <div className="panel-header">
@@ -577,13 +607,13 @@ export default function Inventory() {
             >
               Cancelar
             </button>
-            <button className="button-primary" type="submit">
-              Guardar {tab === "products" ? "producto" : "servicio"}
+            <button className="button-primary" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? <Loading label="Guardando..." inline size="sm" /> : `Guardar ${tab === "products" ? "producto" : "servicio"}`}
             </button>
           </div>
         </form>
       )}
-      <div className="panel inventory-table-panel">
+      <div className={`panel ${styles.tablePanel}`}>
         <div className="panel-header">
           <h2>
             {tab === "products"
@@ -616,7 +646,7 @@ export default function Inventory() {
                     <td>{product.category ?? "-"}</td>
                     <td>
                       <input
-                        className="stock-input"
+                        className={styles.stockInput}
                         type="number"
                         min="0"
                         value={product.stock}
@@ -629,7 +659,7 @@ export default function Inventory() {
                     <td>{formatCurrency(product.sale_price, currency)}</td>
                     <td>
                       <span
-                        className={`status ${product.stock <= product.minimum_stock ? "stock-low" : ""}`}
+                        className={`status ${product.stock <= product.minimum_stock ? styles.stockLow : ""}`}
                       >
                         {product.stock <= product.minimum_stock
                           ? "Stock bajo"

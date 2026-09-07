@@ -8,6 +8,7 @@ import {
   getClients,
 } from "../../services/clients.service";
 import type { Client } from "../../types";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Clients.module.css";
 
 const ReactSwal = withReactContent(Swal);
@@ -213,7 +214,7 @@ export default function Clients() {
           </label>
           <div className={`form-actions ${styles.formActions}`}>
             <button className="button-primary" type="submit" disabled={isSaving}>
-              {isSaving ? "Guardando..." : "Guardar cliente"}
+              {isSaving ? <Loading label="Guardando..." inline size="sm" /> : "Guardar cliente"}
             </button>
           </div>
         </form>

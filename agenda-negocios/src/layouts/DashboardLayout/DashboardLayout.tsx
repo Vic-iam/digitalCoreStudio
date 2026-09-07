@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Sidebar from "../../components/Sidebar/sidebar";
+import Loading from "../../components/Loading/Loading";
 import { Outlet, useLocation } from "react-router";
 import styles from "./Style/DashboardLayout.module.css";
 
@@ -26,13 +27,8 @@ export default function DashboardLayout() {
 
       <main className="page-content">
         {isNavigating && (
-          <div
-            className={styles.navigationLoader}
-            role="status"
-            aria-live="polite"
-          >
-            <span className={styles.spinner} aria-hidden="true" />
-            <span>Cargando...</span>
+          <div className={styles.navigationLoader}>
+            <Loading label="Cargando..." />
           </div>
         )}
         <Outlet />

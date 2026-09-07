@@ -1,14 +1,19 @@
 import { supabase } from "../lib/supabase";
 import type { Appointment } from "../types";
 
-export async function getAppointments(businessId: string, from: string, to: string) {
-	const { data, error } = await supabase
+
+export async function getAppointments(businessId: string, from?: string, to?: string) {
+	let query = supabase
 		.from("appointments")
 		.select("*, client:clients(name, phone), service:services(name, duration_minutes, price)")
 		.eq("business_id", businessId)
-		.gte("starts_at", from)
-		.lt("starts_at", to)
-		.order("starts_at");
+		.order("starts_at", { ascending: false });
+
+	if (from && to) {
+		query = query.gte("starts_at", from).lt("starts_at", to);
+	}
+
+	const { data, error } = await query;
 
 	if (error) throw error;
 	return (data ?? []) as Appointment[];
@@ -77,6 +82,16 @@ export async function createAppointment(input: {
 		.select("*, client:clients(name, phone), service:services(name, duration_minutes, price)")
 		.single();
 
-	if (error) throw error;
+	if (error) {
+		if (error.code === "42703" && error.message.includes("professional_id")) {
+			throw new Error(
+				"La base de datos todavía no tiene la columna professional_id. Ejecutá supabase/appointment-professional.sql en el SQL Editor de Supabase.",
+			);
+		}
+		if (error.code === "23P01") {
+			throw new Error("Este cliente ya tiene un turno que se superpone con ese horario.");
+		}
+		throw error;
+	}
 	return data as Appointment;
 }

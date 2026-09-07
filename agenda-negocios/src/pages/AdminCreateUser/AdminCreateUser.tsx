@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
+import { Building2, Check, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { createBusinessAccount } from "../../services/admin.service";
 import { currencyOptions, type CurrencyCode } from "../../lib/currency";
+import Loading from "../../components/Loading/Loading";
 import styles from "./Style/AdminCreateUser.module.css";
 
 export default function AdminCreateUser() {
@@ -60,108 +62,87 @@ export default function AdminCreateUser() {
   }
 
   return (
-    <main className={`${styles.page} auth-page`}>
-      <section className="auth-card admin-create-page">
-        <p className="eyebrow">Gestión interna</p>
-        <h1>Crear usuario y negocio</h1>
-        <p>Esta zona está disponible únicamente para el administrador.</p>
+    <main className={styles.page}>
+      <section className={styles.card}>
+        <aside className={styles.intro}>
+          <div className={styles.introIcon} aria-hidden="true">
+            <ShieldCheck size={24} strokeWidth={1.8} />
+          </div>
+          <p className="eyebrow">Gestión interna</p>
+          <h1>Una nueva cuenta, lista para trabajar.</h1>
+          <p className={styles.introText}>
+            Configurá el acceso y los datos principales del negocio en un solo paso.
+          </p>
+          <ul className={styles.benefits}>
+            <li><Check size={16} /> Acceso seguro para el equipo</li>
+            <li><Check size={16} /> Datos del negocio centralizados</li>
+            <li><Check size={16} /> Moneda definida desde el inicio</li>
+          </ul>
+        </aside>
+        <div className={styles.formArea}>
+          <div className={styles.formHeading}>
+            <span className={styles.step}>01 / Alta inicial</span>
+            <h2>Crear usuario y negocio</h2>
+            <p>Completá la información para habilitar la cuenta.</p>
+          </div>
         <form
-          className="auth-form"
+          className={styles.form}
           onSubmit={(event) => void handleSubmit(event)}
         >
-          <label className="field">
-            Nombre completo
-            <input
-              type="text"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-              placeholder="Ejemplo: Ana García"
-              required
-            />
-          </label>
-          <label className="field">
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="ana@ejemplo.com"
-              required
-            />
-          </label>
-          <label className="field">
-            Contraseña
-            <input
-              type="password"
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Mínimo 8 caracteres"
-              required
-            />
-          </label>
-          <label className="field">
-            Nombre del negocio
-            <input
-              type="text"
-              value={businessName}
-              onChange={(event) => setBusinessName(event.target.value)}
-              placeholder="Ejemplo: Estudio García"
-              required
-            />
-          </label>
-          <label className="field">
-            Tipo de negocio
-            <select
-              value={businessType}
-              onChange={(event) => setBusinessType(event.target.value)}
-            >
-              <option>Veterinaria</option>
-              <option>Peluquería</option>
-              <option>Centro de belleza</option>
-              <option>Consultorio</option>
-              <option>Taller</option>
-              <option>Academia</option>
-            </select>
-          </label>
-          <label className="field">
-            Moneda del negocio
-            <select
-              value={currencyCode}
-              onChange={(event) => setCurrencyCode(event.target.value as CurrencyCode)}
-            >
-              {currencyOptions.map((currency) => (
-                <option value={currency.code} key={currency.code}>
-                  {currency.label} ({currency.code})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Teléfono
-            <input
-              type="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Ejemplo: 11 5555 5555"
-              required
-            />
-          </label>
-          <label className="field">
-            Dirección
-            <input
-              type="text"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              placeholder="Ejemplo: Av. Corrientes 1234"
-              required
-            />
-          </label>
-          {message && <p className="form-message">{message}</p>}
+          <div className={styles.sectionTitle}>
+            <UserRound size={18} />
+            <div><strong>Datos de acceso</strong><span>Quién va a utilizar la cuenta</span></div>
+          </div>
+          <div className={styles.fieldsGrid}>
+            <label className="field">
+              Nombre completo
+              <input type="text" value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Escribe tu nombre completo" required />
+            </label>
+            <label className="field">
+              Email
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Escribe tu email" required />
+            </label>
+            <label className="field fieldWide">
+              Contraseña
+              <input type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mínimo 8 caracteres" required />
+            </label>
+          </div>
+          <div className={styles.sectionTitle}>
+            <Building2 size={18} />
+            <div><strong>Datos del negocio</strong><span>Información que verá tu equipo</span></div>
+          </div>
+          <div className={styles.fieldsGrid}>
+            <label className="field fieldWide">
+              Nombre del negocio
+              <input type="text" value={businessName} onChange={(event) => setBusinessName(event.target.value)} placeholder="Escribe el nombre del negocio" required />
+            </label>
+            <label className="field">
+              Tipo de negocio
+              <select value={businessType} onChange={(event) => setBusinessType(event.target.value)}>
+                <option>Veterinaria</option><option>Peluquería</option><option>Centro de belleza</option><option>Consultorio</option><option>Barberia</option><option>Taller</option><option>Academia</option>
+              </select>
+            </label>
+            <label className="field">
+              Moneda del negocio
+              <select value={currencyCode} onChange={(event) => setCurrencyCode(event.target.value as CurrencyCode)}>
+                {currencyOptions.map((currency) => <option value={currency.code} key={currency.code}>{currency.label} ({currency.code})</option>)}
+              </select>
+            </label>
+            <label className="field">
+              Teléfono
+              <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Escribe un número de teléfono" required />
+            </label>
+            <label className="field">
+              Dirección
+              <input type="text" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Escribe la dirección del negocio" required />
+            </label>
+          </div>
+          {message && <p className={styles.formMessage}>{message}</p>}
           <button className="button-primary" type="submit" disabled={loading}>
-            {loading ? "Creando cuenta..." : "Crear cuenta completa"}
+            {loading ? <Loading label="Creando cuenta..." inline size="sm" /> : "Crear cuenta completa"}
           </button>
         </form>
+        </div>
       </section>
     </main>
   );

@@ -14,6 +14,10 @@ function getClientErrorMessage(error: { code?: string; message?: string } | null
 		return "No tenés permisos para guardar clientes en este negocio.";
 	}
 
+	if (error.code === "23505") {
+		return "Ya existe un cliente con ese nombre en este negocio.";
+	}
+
 	return error.message || "No se pudo guardar el cliente";
 }
 
@@ -31,9 +35,26 @@ export async function getClients(businessId: string) {
 }
 
 export async function createClient(client: Omit<Client, "id" | "created_at">) {
+	const normalizedName = client.name.trim().toLocaleLowerCase();
+	const { data: existingClients, error: existingClientsError } = await supabase
+		.from("clients")
+		.select("name")
+		.eq("business_id", client.business_id);
+
+	if (existingClientsError) {
+		throw new Error(getClientErrorMessage(existingClientsError));
+	}
+
+	const duplicate = existingClients?.some(
+		(existingClient) => existingClient.name.trim().toLocaleLowerCase() === normalizedName,
+	);
+	if (duplicate) {
+		throw new Error("Ya existe un cliente con ese nombre en este negocio.");
+	}
+
 	const { data, error } = await supabase
 		.from("clients")
-		.insert(client)
+		.insert({ ...client, name: client.name.trim() })
 		.select()
 		.single();
 

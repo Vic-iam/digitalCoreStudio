@@ -36,8 +36,8 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className={`${styles.page} auth-page`}>
-      <section className="auth-card">
+    <main className={styles.page}>
+      <section className={styles.card}>
         <p className="eyebrow">Seguridad</p>
         <h1>Nueva contraseña</h1>
         <p>
@@ -46,7 +46,7 @@ export default function ResetPassword() {
             : "Abrí el enlace recibido por email para continuar."}
         </p>
         {ready ? (
-          <form onSubmit={handleSubmit} className="auth-form">
+          <form onSubmit={handleSubmit} className={styles.form}>
             <label className="field">
               Nueva contraseña
               <input
@@ -75,13 +75,13 @@ export default function ResetPassword() {
           </form>
         ) : (
           <Link
-            className="button-primary auth-button-link"
+            className={`${styles.buttonLink} button-primary`}
             to="/recuperar-contrasena"
           >
             Solicitar nuevo enlace
           </Link>
         )}
-        <Link className="text-link auth-back" to="/login">
+        <Link className={`${styles.backLink} text-link`} to="/login">
           Volver al inicio de sesión
         </Link>
       </section>
