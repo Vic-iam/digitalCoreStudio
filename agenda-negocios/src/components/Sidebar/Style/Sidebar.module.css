@@ -1,5 +1,13 @@
 .sidebar { flex-shrink: 0; }
 
+.mobileMenuButton {
+	display: none;
+}
+
+.mobileLogout {
+	margin-top: auto;
+}
+
 .businessSelector {
 	display: grid;
 	gap: 6px;
@@ -16,11 +24,54 @@
 	width: 100%;
 	min-width: 0;
 	padding: 9px 10px;
-	border: 1px solid rgba(237, 200, 91, 0.45);
+	border: 1px solid color-mix(in srgb, var(--sidebar-brand) 55%, transparent);
 	border-radius: 8px;
 	background: #24463c;
-	color: #fff8df;
+	color: var(--sidebar-brand);
 	font: inherit;
 	letter-spacing: normal;
 	text-transform: none;
+}
+
+@media (max-width: 900px) {
+	.mobileMenuButton {
+		position: relative;
+		z-index: 32;
+		display: grid;
+		width: 42px;
+		height: 42px;
+		place-items: center;
+		justify-self: end;
+		border: 1px solid #547569;
+		border-radius: 10px;
+		color: #fff;
+		background: #24463c;
+		cursor: pointer;
+		transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
+	}
+
+	.mobileMenuButton:hover,
+	.mobileMenuButton:focus-visible {
+		border-color: var(--sidebar-brand);
+		background: #285273;
+		outline: none;
+		transform: scale(1.04);
+	}
+
+	.mobileLogoutOpen {
+		display: flex;
+		position: fixed;
+		z-index: 32;
+		bottom: 18px;
+		left: 18px;
+		width: min(284px, calc(100vw - 36px));
+		margin: 0;
+		border: 1px solid #31584c;
+		background: #17324d;
+	}
+
+	.businessSelector {
+		grid-column: 1 / -1;
+		margin-top: 14px;
+	}
 }

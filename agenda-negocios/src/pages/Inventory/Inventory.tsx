@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Wrench,
 } from "lucide-react";
-import ExcelJS from "exceljs";
 import { getMyBusiness } from "../../services/businesses.service";
 import { createService, getServices } from "../../services/services.service";
 import {
@@ -203,6 +202,7 @@ export default function Inventory() {
   async function exportExcel() {
     setIsExporting(true);
     try {
+    const { default: ExcelJS } = await import("exceljs");
     const productRows = products.map((product) => ({
       Producto: product.name,
       SKU: product.sku ?? "",

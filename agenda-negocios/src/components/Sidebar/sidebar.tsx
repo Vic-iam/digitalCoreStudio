@@ -4,18 +4,20 @@ import {
   useNavigate,
 } from "react-router";
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { useAuth } from "../../context/useAuth";
 import { getMyBusinesses, getSelectedBusinessId, setSelectedBusinessId } from "../../services/businesses.service";
 import type { Business } from "../../types";
 import styles from "./Style/Sidebar.module.css";
-import { Banknote, BarChart3, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Users } from "lucide-react";
+import { Banknote, BarChart3, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Menu, Users, X } from "lucide-react";
 
 export default function Sidebar() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [selectedBusinessId, setSelectedBusinessIdState] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const selectedBusiness = businesses.find((business) => business.id === selectedBusinessId);
   const publicBusinessIdentifier = selectedBusiness?.public_slug ?? selectedBusinessId;
 
@@ -54,7 +56,10 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className={`${styles.sidebar} sidebar`}>
+    <aside
+      className={`${styles.sidebar} sidebar`}
+      style={{ "--sidebar-brand": selectedBusiness?.primary_color ?? "#edc85b" } as CSSProperties}
+    >
       {publicBusinessIdentifier ? (
         <Link
           className="brand-link"
@@ -71,6 +76,16 @@ export default function Sidebar() {
           <span className="brand-copy"><strong>Agenda</strong><span>negocios</span></span>
         </div>
       )}
+      <button
+        className={styles.mobileMenuButton}
+        type="button"
+        aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+        aria-expanded={mobileMenuOpen}
+        aria-controls="dashboard-navigation"
+        onClick={() => setMobileMenuOpen((current) => !current)}
+      >
+        {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+      </button>
       {businesses.length > 1 && (
         <label className={styles.businessSelector}>
           <span>Sitio activo</span>
@@ -82,7 +97,11 @@ export default function Sidebar() {
         </label>
       )}
 
-      <nav className="sidebar-nav">
+      <nav
+        id="dashboard-navigation"
+        className={`sidebar-nav ${mobileMenuOpen ? "sidebar-nav-open" : ""}`}
+        onClick={() => setMobileMenuOpen(false)}
+      >
         <NavLink to="/dashboard" className={({ isActive }) => isActive ? "active" : ""}>
           <ChartNoAxesCombined size={18} /> Dashboard
         </NavLink>
@@ -119,7 +138,7 @@ export default function Sidebar() {
 
       </nav>
 
-      <button className="logout-button" type="button" onClick={handleLogout}>
+      <button className={`logout-button ${styles.mobileLogout} ${mobileMenuOpen ? styles.mobileLogoutOpen : ""}`} type="button" onClick={handleLogout}>
         <LogOut size={18} /> Cerrar sesión
       </button>
     </aside>

@@ -9,6 +9,7 @@ export const currencyOptions = [
   { code: "BRL", label: "Real brasileño" },
   { code: "UYU", label: "Peso uruguayo" },
   { code: "PYG", label: "Guaraní paraguayo" },
+  { code: "VES", label: "Bolívar venezolano" },
 ] as const;
 
 export type CurrencyCode = (typeof currencyOptions)[number]["code"];

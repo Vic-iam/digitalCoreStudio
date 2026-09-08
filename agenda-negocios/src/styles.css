@@ -32,6 +32,28 @@ body {
     radial-gradient(circle at 92% 0%, #dce8f4 0, transparent 30%),
     linear-gradient(135deg, #f7faff 0%, var(--color-page) 55%, #e7eef6 100%);
 }
+.route-loading {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #285273;
+  background: #f7faff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.route-loading-spinner {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #dce8f4;
+  border-top-color: #285273;
+  border-radius: 50%;
+  animation: route-loading-spin 700ms linear infinite;
+}
+@keyframes route-loading-spin {
+  to { transform: rotate(360deg); }
+}
 button,
 input,
 select,
@@ -55,6 +77,7 @@ button {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  --sidebar-brand: #edc85b;
 }
 .brand-link {
   display: inline-flex;
@@ -80,7 +103,7 @@ button {
   height: 38px;
   display: grid;
   place-items: center;
-  background: #edc85b;
+  background: var(--sidebar-brand);
   color: #17324d;
   border-radius: 10px;
 }
@@ -96,7 +119,7 @@ button {
   font-size: 23px;
 }
 .brand-copy span {
-  color: #edc85b;
+  color: var(--sidebar-brand);
   font-size: 13px;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -125,7 +148,7 @@ button {
   background: #285273;
 }
 .sidebar-nav a.active {
-  box-shadow: inset 3px 0 #edc85b;
+  box-shadow: inset 3px 0 var(--sidebar-brand);
 }
 .logout-button {
   margin-top: auto;
@@ -142,7 +165,7 @@ button {
   flex: 1;
   min-width: 0;
   width: 100%;
-  padding: 40px var(--space-page);
+  padding: clamp(24px, 4vw, 40px) var(--space-page);
   max-width: 1440px;
 }
 .page-header {
@@ -150,7 +173,9 @@ button {
   justify-content: space-between;
   gap: 20px;
   align-items: flex-start;
-  margin-bottom: 32px;
+  margin-bottom: clamp(24px, 4vw, 32px);
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dce6ee;
 }
 .eyebrow {
   color: #728078;
@@ -201,18 +226,24 @@ button {
 /* Cards, panels and dashboard metrics */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
 .stat-card,
 .panel {
   background: #fff;
-  border: 1px solid #e1e9e0;
+  border: 1px solid #dce6ee;
   border-radius: 8px;
 }
 .stat-card {
   padding: 20px;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.stat-card:hover {
+  border-color: #b8cddd;
+  box-shadow: 0 10px 24px #17324d0d;
+  transform: translateY(-2px);
 }
 .stat-label {
   color: #728078;
@@ -229,6 +260,7 @@ button {
 }
 .panel {
   padding: 24px;
+  box-shadow: 0 8px 22px #17324d08;
 }
 
 /* Tables, forms and feedback */
@@ -236,6 +268,8 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 20px;
 }
 .panel h2 {
@@ -252,6 +286,8 @@ button {
 }
 .table-wrap {
   overflow-x: auto;
+  border: 1px solid #e5edf3;
+  border-radius: 8px;
   -webkit-overflow-scrolling: touch;
 }
 table {
@@ -261,6 +297,9 @@ table {
 .table-wrap table {
   min-width: 560px;
 }
+thead {
+  background: #f5f9fc;
+}
 th {
   color: #728078;
   font-size: 11px;
@@ -269,11 +308,19 @@ th {
   text-align: left;
   padding: 12px 10px;
   border-bottom: 1px solid #e1e9e0;
+  white-space: nowrap;
 }
 td {
   padding: 16px 10px;
   border-bottom: 1px solid #edf1ed;
   font-size: 14px;
+  vertical-align: middle;
+}
+tbody tr {
+  transition: background 160ms ease;
+}
+tbody tr:hover {
+  background: #f8fbfd;
 }
 tr:last-child td {
   border-bottom: 0;
@@ -325,7 +372,7 @@ tr:last-child td {
   background: #fbe8e5;
   color: #a04d45;
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .app-shell {
     display: block;
   }
@@ -340,15 +387,40 @@ tr:last-child td {
     margin: 0 0 0 12px;
   }
   .sidebar-nav {
-    grid-column: 1 / -1;
-    display: flex;
-    overflow-x: auto;
-    margin-top: 16px;
-    padding-bottom: 2px;
-    scrollbar-width: thin;
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    width: min(320px, 88vw);
+    max-height: none;
+    overflow-y: auto;
+    margin: 0;
+    padding: 84px 18px 86px;
+    border: 0;
+    border-right: 1px solid #31584c;
+    visibility: hidden;
+    opacity: 0;
+    background: #17324d;
+    box-shadow: 18px 0 42px #102a4333;
+    transform: translateX(-105%);
+    transition: transform 300ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease, visibility 300ms ease;
+  }
+  .sidebar-nav.sidebar-nav-open {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(0);
   }
   .sidebar-nav a {
-    white-space: nowrap;
+    min-height: 46px;
+    padding: 12px 14px;
+    transition: color 180ms ease, background 180ms ease, transform 180ms ease;
+  }
+  .sidebar-nav a:hover,
+  .sidebar-nav a:focus-visible {
+    transform: translateX(4px);
+    outline: none;
   }
   .logout-button {
     display: none;
@@ -361,9 +433,17 @@ tr:last-child td {
   }
   .page-header {
     margin-bottom: 24px;
+    padding-bottom: 18px;
   }
   .page-header h1 {
     font-size: 29px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav,
+  .mobileMenuButton,
+  .sidebar-nav a {
+    transition: none;
   }
 }
 @media (max-width: 1100px) and (min-width: 801px) {
@@ -397,6 +477,9 @@ tr:last-child td {
   .panel-header {
     align-items: flex-start;
     gap: 12px;
+  }
+  .table-wrap {
+    margin-inline: -2px;
   }
   .form-actions,
   .form-actions .button-primary {
@@ -1460,6 +1543,34 @@ button:disabled {
 }
 .schedule-day-heading.today {
   background: #e5f1e6;
+}
+.day-view-navigation {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.day-navigation-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #cdddea;
+  border-radius: 50%;
+  color: #285273;
+  background: #fff;
+  transition: transform 180ms ease, border-color 180ms ease, color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+.day-navigation-button:hover,
+.day-navigation-button:focus-visible {
+  border-color: #4279a4;
+  color: #17324d;
+  background: #f3f8fc;
+  box-shadow: 0 6px 14px #28527320;
+  outline: none;
+  transform: scale(1.08);
+}
+.day-navigation-button:active {
+  transform: scale(0.96);
 }
 .schedule-time {
   display: flex;

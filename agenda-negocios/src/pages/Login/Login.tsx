@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router";
 import { supabase } from "../../lib/supabase";
 import { getMyBusiness } from "../../services/businesses.service";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Login.module.css";
 
 export default function Login() {
   const navigate = useNavigate();
+  const publicBusinessPath =
+    sessionStorage.getItem("agenda-public-business-path") ?? "/publicidad";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -106,7 +108,10 @@ export default function Login() {
           </button>
         </form>
 
-        <Link to="/publicidad"> Volver</Link>
+        <Link className={styles.backLink} to={publicBusinessPath}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Volver a la página pública
+        </Link>
       </section>
     </main>
   );

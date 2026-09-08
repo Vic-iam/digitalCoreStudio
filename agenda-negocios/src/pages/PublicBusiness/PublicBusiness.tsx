@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarDays,
   Clock3,
+  Home,
   MapPin,
   MessageCircle,
   Menu,
@@ -51,7 +52,8 @@ const today = new Date().toISOString().slice(0, 10);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function buildWhatsappUrl(phone: string | null, message: string) {
-  const digits = phone?.replace(/\D/g, "") ?? "";
+  const normalizedPhone = phone?.trim().replace(/^00/, "+") ?? "";
+  const digits = normalizedPhone.replace(/\D/g, "");
   if (!digits) return "";
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
@@ -72,6 +74,11 @@ export default function PublicBusiness() {
   const [whatsappUrl, setWhatsappUrl] = useState("");
   const [busyRanges, setBusyRanges] = useState<BusyRange[]>([]);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
+  const [bookingStep, setBookingStep] = useState<1 | 2 | 3>(1);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const date = new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  });
   const {
     register,
     handleSubmit,
@@ -96,6 +103,26 @@ export default function PublicBusiness() {
   const professionalId = watch("professionalId");
   const selectedDate = watch("date");
 
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+    const lastDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0);
+    const leadingDays = (firstDay.getDay() + 6) % 7;
+    return Array.from({ length: leadingDays + lastDay.getDate() }, (_, index) => {
+      if (index < leadingDays) return null;
+      return new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), index - leadingDays + 1);
+    });
+  }, [calendarMonth]);
+
+  function dateKey(value: Date) {
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  }
+
+  function chooseDate(value: Date) {
+    setValue("date", dateKey(value), { shouldValidate: true });
+    setValue("time", "", { shouldValidate: false });
+    setBookingStep(2);
+  }
+
   useEffect(() => {
     void (async () => {
       try {
@@ -110,6 +137,10 @@ export default function PublicBusiness() {
         if (!currentBusiness) {
           throw new Error("No se encontró un negocio seleccionado.");
         }
+        sessionStorage.setItem(
+          "agenda-public-business-path",
+          `/publicidad/${currentBusiness.public_slug ?? currentBusiness.id}`,
+        );
         const currentBusinessId = currentBusiness.id;
         const [serviceData, professionalData] = await Promise.all([
           getPublicServices(currentBusinessId),
@@ -279,12 +310,17 @@ export default function PublicBusiness() {
         <button
           className={styles.menuButton}
           type="button"
-          aria-label="Abrir menú"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={menuOpen}
+          aria-controls="public-navigation"
           onClick={() => setMenuOpen((current) => !current)}
         >
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
-        <nav className={`${styles.navLinks} ${menuOpen ? styles.navOpen : ""}`}>
+        <nav id="public-navigation" className={`${styles.navLinks} ${menuOpen ? styles.navOpen : ""}`}>
+          <a href="#inicio" onClick={() => setMenuOpen(false)}>
+            <Home size={15} /> Inicio
+          </a>
           <a href="#servicios" onClick={() => setMenuOpen(false)}>
             Servicios
           </a>
@@ -292,17 +328,16 @@ export default function PublicBusiness() {
             Quiénes somos
           </a>
           <a
+            href="/login"
+          >
+            Acceso al staff
+          </a>
+          <a
             className={styles.navCta}
             href="#turno"
             onClick={() => setMenuOpen(false)}
           >
             Pedir turno <ArrowRight size={16} />
-          </a>
-          <a
-            className={styles.navCta}
-            href="/login"
-          >
-            Acceso al equipo
           </a>
         </nav>
       </header>
@@ -315,9 +350,14 @@ export default function PublicBusiness() {
             </p>
             <h1>{content.heroTitle}</h1>
             <p className={styles.heroText}>{content.heroDescription}</p>
-            <a className={styles.primaryButton} href="#turno">
-              Reservar mi turno <ArrowRight size={17} />
-            </a>
+            <div className={styles.heroActions}>
+              <a className={styles.primaryButton} href="#turno">
+                Reservar mi turno <ArrowRight size={17} />
+              </a>
+              <a className={styles.secondaryButton} href="#servicios">
+                Ver servicios
+              </a>
+            </div>
             <div className={styles.heroDetails}>
               {business.address && (
                 <span>
@@ -331,8 +371,13 @@ export default function PublicBusiness() {
               )}
             </div>
           </div>
-          <div className={styles.heroVisual} aria-hidden="true">
-            <div className={styles.heroOrb} />
+          <div className={styles.heroVisual}>
+            <div
+              className={styles.heroImage}
+              role="img"
+              aria-label={`Imagen de ${business.name}`}
+              style={{ backgroundImage: `linear-gradient(135deg, #102a4366, #102a4310), url("${content.heroImageUrl}")` }}
+            />
             <span className={styles.heroStamp}>
               {content.heroStampTop}
               <br />
@@ -345,6 +390,9 @@ export default function PublicBusiness() {
           <div className={styles.sectionHeading}>
             <p className={styles.kicker}>{content.servicesKicker}</p>
             <h2>{content.servicesTitle}</h2>
+            <p className={styles.servicesIntro}>
+              Todo lo que necesitás, con atención clara y profesionales que se ocupan de cada detalle.
+            </p>
           </div>
           <div className={styles.serviceGrid}>
             {services.map((service, index) => (
@@ -377,6 +425,14 @@ export default function PublicBusiness() {
               <p className={styles.kicker}>{content.aboutKicker}</p>
               <h2>{content.aboutTitle}</h2>
               <p>{content.aboutDescription}</p>
+              <div className={styles.aboutDetails}>
+                <span><strong>{business.name}</strong><small>{business.business_type || "Atención profesional"}</small></span>
+                {business.address && <span><MapPin size={16} /><small>{business.address}</small></span>}
+                {business.phone && <span><Phone size={16} /><small>{business.phone}</small></span>}
+              </div>
+              <a className={styles.aboutLink} href="#turno" onClick={() => setMenuOpen(false)}>
+                Conocé nuestros turnos <ArrowRight size={16} />
+              </a>
             </div>
           </section>
         )}
@@ -406,7 +462,7 @@ export default function PublicBusiness() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <MessageCircle size={17} /> Avisar por WhatsApp
+                    <MessageCircle size={17} /> Enviar solicitud por WhatsApp
                   </a>
                 ) : (
                   <p className={styles.whatsappHint}>
@@ -415,181 +471,114 @@ export default function PublicBusiness() {
                 )}
               </div>
             )}
-            <div className={styles.formRow}>
+            <div className={styles.bookingChoices}>
               <label>
-                Nombre completo
-                <input
-                  {...register("name", {
-                    required: "Ingresá tu nombre.",
-                    minLength: {
-                      value: 2,
-                      message: "Ingresá al menos 2 caracteres.",
-                    },
-                    maxLength: {
-                      value: 80,
-                      message: "El nombre es demasiado largo.",
-                    },
-                  })}
-                  placeholder="Tu nombre"
-                />
-                {errors.name && (
-                  <small className={styles.fieldError}>
-                    {errors.name.message}
-                  </small>
-                )}
-              </label>
-              <label>
-                Teléfono
-                <input
-                  {...register("phone", {
-                    required: "Ingresá tu teléfono.",
-                    pattern: {
-                      value: /^[0-9+()\s-]{7,20}$/,
-                      message: "Ingresá un teléfono válido.",
-                    },
-                  })}
-                  placeholder="11 5555 4444"
-                />
-                {errors.phone && (
-                  <small className={styles.fieldError}>
-                    {errors.phone.message}
-                  </small>
-                )}
-              </label>
-            </div>
-            <label>
-              Email <span>(opcional)</span>
-              <input
-                type="email"
-                {...register("email", {
-                  pattern: {
-                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                    message: "Ingresá un email válido.",
-                  },
-                })}
-                placeholder="tu@email.com"
-              />
-              {errors.email && (
-                <small className={styles.fieldError}>
-                  {errors.email.message}
-                </small>
-              )}
-            </label>
-            <label>
-              Servicio
-              <select
-                {...register("serviceId", { required: "Elegí un servicio." })}
-              >
-                <option value="">Elegí un servicio</option>
-                {services.map((service) => (
-                  <option value={service.id} key={service.id}>
-                    {service.name} · {service.duration_minutes} min
-                  </option>
-                ))}
-              </select>
-              {errors.serviceId && (
-                <small className={styles.fieldError}>
-                  {errors.serviceId.message}
-                </small>
-              )}
-            </label>
-            <label>
-              Profesional <span>(opcional)</span>
-              <select
-                {...register("professionalId")}
-                disabled={professionals.length === 0}
-              >
-                <option value="">
-                  {professionals.length > 0
-                    ? "Cualquier profesional"
-                    : "No hay profesionales disponibles"}
-                </option>
-                {professionals.map((professional) => (
-                  <option value={professional.id} key={professional.id}>
-                    {professional.name}
-                  </option>
-                ))}
-              </select>
-              {professionals.length === 0 && (
-                <small className={styles.fieldError}>
-                  Este negocio todavía no tiene profesionales activos.
-                </small>
-              )}
-            </label>
-            <div className={styles.formRow}>
-              <label>
-                Fecha
-                <span className={styles.dateTimeControl}>
-                  <CalendarDays size={18} aria-hidden="true" />
-                  <input
-                    type="date"
-                    min={today}
-                    {...register("date", {
-                      required: "Elegí una fecha.",
-                      validate: (value) =>
-                        value >= today || "La fecha debe ser hoy o posterior.",
-                    })}
-                  />
-                </span>
-                {errors.date && (
-                  <small className={styles.fieldError}>
-                    {errors.date.message}
-                  </small>
-                )}
-              </label>
-              <label>
-                Hora
-                <span className={styles.dateTimeControl}>
-                  <Clock3 size={18} aria-hidden="true" />
-                  <select
-                    {...register("time", {
-                      required: "Elegí un horario.",
-                      validate: (value) =>
-                        selectedDate !== today ||
-                        value >= new Date().toTimeString().slice(0, 5) ||
-                        "Elegí un horario futuro.",
-                    })}
-                    disabled={!selectedDate || isLoadingAvailability || publicTimeOptions.length === 0}
-                  >
-                    <option value="">
-                      {isLoadingAvailability ? "Consultando disponibilidad..." : publicTimeOptions.length === 0 ? "No hay horarios disponibles" : "Elegí un horario"}
+                Servicio
+                <select {...register("serviceId", { required: "Elegí un servicio." })}>
+                  <option value="">Elegí un servicio</option>
+                  {services.map((service) => (
+                    <option value={service.id} key={service.id}>
+                      {service.name} · {service.duration_minutes} min
                     </option>
-                    {publicTimeOptions.map((option) => (
-                      <option value={option.value} key={option.value} disabled={option.disabled}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-                {errors.time && (
-                  <small className={styles.fieldError}>
-                    {errors.time.message}
-                  </small>
-                )}
+                  ))}
+                </select>
+              </label>
+              <label>
+                Profesional <span>(opcional)</span>
+                <select {...register("professionalId")} disabled={professionals.length === 0}>
+                  <option value="">
+                    {professionals.length > 0 ? "Cualquier profesional" : "No hay profesionales disponibles"}
+                  </option>
+                  {professionals.map((professional) => (
+                    <option value={professional.id} key={professional.id}>{professional.name}</option>
+                  ))}
+                </select>
               </label>
             </div>
-            <label>
-              Mensaje <span>(opcional)</span>
-              <textarea
-                rows={3}
-                {...register("notes", {
-                  maxLength: {
-                    value: 500,
-                    message: "El mensaje no puede superar 500 caracteres.",
-                  },
-                })}
-                placeholder="¿Hay algo que quieras contarnos?"
-              />
-              {errors.notes && (
-                <small className={styles.fieldError}>
-                  {errors.notes.message}
-                </small>
-              )}
-            </label>
+            <div className={styles.bookingSteps} aria-label="Pasos para solicitar un turno">
+              {["Fecha", "Horario", "Tus datos"].map((label, index) => (
+                <div className={bookingStep === index + 1 ? styles.bookingStepActive : styles.bookingStep} key={label}>
+                  <span>{index + 1}</span>{label}
+                </div>
+              ))}
+            </div>
+            {bookingStep === 1 && (
+              <div className={styles.bookingStepPanel} key="booking-date-step">
+                <div className={styles.calendarHeader}>
+                  <button type="button" className={styles.calendarArrow} onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))} aria-label="Mes anterior">‹</button>
+                  <strong>{calendarMonth.toLocaleDateString("es-AR", { month: "long", year: "numeric" })}</strong>
+                  <button type="button" className={styles.calendarArrow} onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))} aria-label="Mes siguiente">›</button>
+                </div>
+                <div className={styles.calendarWeekdays}>
+                  {['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map((day) => <span key={day}>{day}</span>)}
+                </div>
+                <div className={styles.calendarGrid}>
+                  {calendarDays.map((day, index) => day ? (
+                    <button
+                      type="button"
+                      key={dateKey(day)}
+                      className={selectedDate === dateKey(day) ? styles.calendarDaySelected : styles.calendarDay}
+                      disabled={dateKey(day) < today}
+                      onClick={() => chooseDate(day)}
+                    >
+                      {day.getDate()}
+                    </button>
+                  ) : <span className={styles.calendarEmpty} key={`empty-${index}`} />)}
+                </div>
+                <p className={styles.calendarHint}>Elegí un día para consultar los horarios disponibles.</p>
+              </div>
+            )}
+            {bookingStep === 2 && (
+              <div className={styles.bookingStepPanel} key="booking-time-step">
+                <div className={styles.selectedBookingSummary}>
+                  <span><CalendarDays size={16} /> {new Date(`${selectedDate}T12:00:00`).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}</span>
+                  <button type="button" onClick={() => setBookingStep(1)}>Cambiar fecha</button>
+                </div>
+                {isLoadingAvailability ? <p className={styles.calendarHint}>Consultando disponibilidad...</p> : publicTimeOptions.filter((option) => !option.disabled).length > 0 ? (
+                  <div className={styles.timeGrid}>
+                    {publicTimeOptions.filter((option) => !option.disabled).map((option) => (
+                      <button type="button" key={option.value} className={styles.timeOption} onClick={() => { setValue("time", option.value, { shouldValidate: true }); setBookingStep(3); }}>
+                        <Clock3 size={15} /> {option.value}
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className={styles.calendarHint}>No hay horarios disponibles para este día. Probá con otra fecha.</p>}
+              </div>
+            )}
+            {bookingStep === 3 && (
+              <div className={styles.bookingStepPanel} key="booking-details-step">
+                <div className={styles.selectedBookingSummary}>
+                  <span><CalendarDays size={16} /> {selectedDate} · <Clock3 size={16} /> {watch("time")}</span>
+                  <button type="button" onClick={() => setBookingStep(2)}>Cambiar horario</button>
+                </div>
+                <div className={styles.formRow}>
+                  <label>
+                    Nombre completo
+                    <input {...register("name", { required: "Ingresá tu nombre.", minLength: { value: 2, message: "Ingresá al menos 2 caracteres." }, maxLength: { value: 80, message: "El nombre es demasiado largo." } })} placeholder="Tu nombre" />
+                    {errors.name && <small className={styles.fieldError}>{errors.name.message}</small>}
+                  </label>
+                  <label>
+                    Teléfono
+                    <input {...register("phone", { required: "Ingresá tu teléfono.", pattern: { value: /^[0-9+()\s-]{7,20}$/, message: "Ingresá un teléfono válido." } })} placeholder="11 5555 4444" />
+                    {errors.phone && <small className={styles.fieldError}>{errors.phone.message}</small>}
+                  </label>
+                </div>
+                <label>
+                  Email <span>(opcional)</span>
+                  <input type="email" {...register("email", { pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Ingresá un email válido." } })} placeholder="tu@email.com" />
+                  {errors.email && <small className={styles.fieldError}>{errors.email.message}</small>}
+                </label>
+                <label>
+                  Mensaje <span>(opcional)</span>
+                  <textarea rows={3} {...register("notes", { maxLength: { value: 500, message: "El mensaje no puede superar 500 caracteres." } })} placeholder="¿Hay algo que quieras contarnos?" />
+                  {errors.notes && <small className={styles.fieldError}>{errors.notes.message}</small>}
+                </label>
+              </div>
+            )}
             <button
               className={styles.submitButton}
               type="submit"
-              disabled={isSaving || services.length === 0}
+              disabled={isSaving || services.length === 0 || bookingStep !== 3}
             >
               {isSaving ? "Enviando solicitud..." : "Solicitar turno"}{" "}
               <ArrowRight size={17} />

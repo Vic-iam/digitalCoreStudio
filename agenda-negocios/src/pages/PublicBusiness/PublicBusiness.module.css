@@ -8,6 +8,7 @@
   color: var(--ink);
   background: #f2f6fa;
   font-family: "DM Sans", sans-serif;
+  scroll-behavior: smooth;
 }
 .navbar,
 .hero,
@@ -51,13 +52,35 @@
   gap: 32px;
 }
 .navLinks a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+  transition: color 180ms ease, transform 180ms ease;
 }
 .navLinks a:hover {
   color: var(--ink);
+  transform: translateY(-1px);
+}
+.navLinks a:not(.navCta)::after {
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 2px;
+  background: var(--brand);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+.navLinks a:not(.navCta):hover::after,
+.navLinks a:not(.navCta):focus-visible::after {
+  transform: scaleX(1);
 }
 .navLinks .navCta {
   display: inline-flex;
@@ -67,12 +90,37 @@
   color: #fff;
   border-radius: 6px;
   background: var(--deep-blue);
+  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.navLinks .navCta:hover {
+  color: #fff;
+  background: var(--brand);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--brand) 20%, transparent);
+  transform: translateY(-2px);
+}
+.navLinks a:focus-visible,
+.aboutLink:focus-visible,
+.logo:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  outline-offset: 4px;
 }
 .menuButton {
   display: none;
-  border: 0;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   color: var(--ink);
   background: transparent;
+  transition: color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+.menuButton:hover,
+.menuButton:focus-visible {
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, #fff);
+  outline: none;
+  transform: scale(1.04);
 }
 .hero {
   display: grid;
@@ -111,6 +159,12 @@
   font-size: 18px;
   line-height: 1.65;
 }
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
 .primaryButton,
 .submitButton {
   display: inline-flex;
@@ -129,6 +183,33 @@
 .primaryButton:hover,
 .submitButton:hover {
   filter: brightness(0.9);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--brand) 20%, transparent);
+}
+.primaryButton,
+.submitButton {
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+.secondaryButton {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  padding: 13px 18px;
+  color: var(--brand);
+  background: transparent;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.secondaryButton:hover,
+.secondaryButton:focus-visible {
+  color: #fff;
+  background: var(--brand);
+  outline: none;
+  transform: translateY(-2px);
 }
 .heroDetails {
   display: flex;
@@ -143,38 +224,38 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .heroVisual {
   position: relative;
   min-height: 420px;
   overflow: hidden;
   background: color-mix(in srgb, var(--brand) 12%, #f2f6fa);
+  isolation: isolate;
+}
+.heroImage {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: saturate(0.85);
+  opacity: 0.82;
+  transition: transform 700ms cubic-bezier(.22, 1, .36, 1), filter 300ms ease;
+}
+.heroVisual:hover .heroImage {
+  filter: saturate(1);
+  transform: scale(1.04);
 }
 .heroVisual::before {
+  z-index: 1;
   position: absolute;
   inset: 30px;
   border: 1px solid #fff8;
   content: "";
 }
-.heroOrb {
-  position: absolute;
-  width: 360px;
-  height: 360px;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(--brand);
-  opacity: 0.9;
-}
-.heroOrb::after {
-  position: absolute;
-  inset: 35px;
-  border: 1px solid #ffffff8a;
-  border-radius: 50%;
-  content: "";
-}
 .heroStamp {
+  z-index: 2;
   position: absolute;
   right: 42px;
   bottom: 42px;
@@ -213,16 +294,29 @@
     sans-serif;
   letter-spacing: -1px;
 }
+.servicesIntro {
+  max-width: 520px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
 .serviceGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
 }
 .serviceCard {
+  position: relative;
   min-height: 245px;
   padding: 25px;
   border: 1px solid var(--line);
   background: #fff;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.serviceCard:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--brand) 11%, transparent);
+  transform: translateY(-4px);
 }
 .serviceNumber {
   color: var(--brand);
@@ -288,11 +382,56 @@
   font-size: 17px;
   line-height: 1.7;
 }
+.aboutDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.aboutDetails span {
+  display: inline-flex;
+  min-width: 145px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  color: var(--brand);
+  background: #ffffffb8;
+}
+.aboutDetails span:not(:first-child) {
+  flex-direction: row;
+  align-items: center;
+}
+.aboutDetails strong {
+  font-size: 13px;
+}
+.aboutDetails small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.aboutLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 26px;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: gap 180ms ease, color 180ms ease;
+}
+.aboutLink:hover {
+  gap: 12px;
+  color: var(--ink);
+}
 .bookingSection {
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   gap: 75px;
   padding: 110px 0;
+}
+.bookingIntro {
+  animation: booking-copy-enter 700ms cubic-bezier(.22, 1, .36, 1) both;
 }
 .bookingIntro > p:not(.kicker) {
   max-width: 350px;
@@ -313,9 +452,218 @@
 .bookingForm {
   display: grid;
   gap: 15px;
-  padding: 28px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  animation: booking-form-enter 700ms 100ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.bookingChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  padding-bottom: 8px;
+}
+.bookingChoices label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.bookingSteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 6px 0 12px;
+}
+.bookingStep,
+.bookingStepActive {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  transition: color 240ms ease, transform 240ms ease;
+}
+.bookingStep span,
+.bookingStepActive span {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #b9c5bd;
+  font-size: 11px;
+}
+.bookingStepActive {
+  color: var(--brand);
+  transform: translateY(-2px);
+}
+.bookingStepActive span {
+  background: var(--brand);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 12%, transparent);
+  animation: step-pulse 1.8s ease-in-out infinite;
+}
+.bookingStepPanel {
+  min-height: 275px;
+  padding: 8px 2px;
+  animation: step-enter 360ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.calendarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  color: var(--ink);
+  text-transform: capitalize;
+}
+.calendarArrow {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
   border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--brand);
   background: #fff;
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.calendarArrow:hover {
+  transform: scale(1.08);
+}
+.calendarArrow:hover,
+.calendarArrow:focus-visible {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 8%, #fff);
+}
+.calendarWeekdays,
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  text-align: center;
+}
+.calendarWeekdays {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+.calendarDay,
+.calendarDaySelected,
+.calendarEmpty {
+  display: grid;
+  min-height: 38px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--ink);
+  background: transparent;
+  font-weight: 700;
+  transition: transform 180ms ease, border-color 180ms ease, color 180ms ease, background 180ms ease;
+}
+.calendarDay {
+  cursor: pointer;
+}
+.calendarDay:hover,
+.calendarDay:focus-visible {
+  border-color: var(--brand);
+  color: var(--brand);
+  transform: translateY(-2px);
+  outline: none;
+}
+.calendarDay:disabled {
+  color: #bec8c2;
+  cursor: not-allowed;
+}
+.calendarDaySelected {
+  color: #fff;
+  background: var(--brand);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--brand) 25%, transparent);
+  transform: scale(1.06);
+}
+.calendarHint {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.selectedBookingSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 9%, #fff);
+  font-size: 13px;
+  font-weight: 800;
+  animation: summary-enter 300ms ease-out both;
+}
+.selectedBookingSummary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: capitalize;
+}
+.selectedBookingSummary button {
+  border: 0;
+  padding: 0;
+  color: var(--brand);
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  transition: color 180ms ease, transform 180ms ease;
+}
+.selectedBookingSummary button:hover {
+  color: var(--ink);
+  transform: translateX(-2px);
+}
+.timeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.timeOption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--brand);
+  background: #fff;
+  cursor: pointer;
+  font-weight: 800;
+  transition: transform 180ms ease, border-color 180ms ease, color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+  animation: time-option-enter 360ms both;
+}
+.timeOption:nth-child(2) { animation-delay: 35ms; }
+.timeOption:nth-child(3) { animation-delay: 70ms; }
+.timeOption:nth-child(4) { animation-delay: 105ms; }
+.timeOption:nth-child(5) { animation-delay: 140ms; }
+.timeOption:nth-child(6) { animation-delay: 175ms; }
+.timeOption:hover,
+.timeOption:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 18px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+.timeOption:hover,
+.timeOption:focus-visible {
+  border-color: var(--brand);
+  color: #fff;
+  background: var(--brand);
+  outline: none;
 }
 .formRow {
   display: grid;
@@ -403,10 +751,14 @@
   padding: 11px 13px;
   font-size: 13px;
 }
+.formError {
+  animation: notice-enter 260ms ease-out both;
+}
 
 .formSuccessGroup {
   display: grid;
   gap: 10px;
+  animation: notice-enter 360ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .whatsappButton {
@@ -425,6 +777,8 @@
 .whatsappButton:hover,
 .whatsappButton:focus-visible {
   background: #116b49;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px #16835b33;
 }
 
 .whatsappHint {
@@ -447,6 +801,54 @@
 .submitButton:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+@keyframes booking-copy-enter {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes booking-form-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes step-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes step-pulse {
+  0%, 100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 12%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--brand) 4%, transparent); }
+}
+@keyframes summary-enter {
+  from { opacity: 0; transform: scale(.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes time-option-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes notice-enter {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookingIntro,
+  .bookingForm,
+  .bookingStepPanel,
+  .formError,
+  .formSuccessGroup,
+  .timeOption,
+  .bookingStepActive span {
+    animation: none;
+  }
+  .calendarArrow,
+  .calendarDay,
+  .selectedBookingSummary button,
+  .timeOption,
+  .whatsappButton {
+    transition: none;
+  }
 }
 .footer {
   display: grid;
@@ -543,7 +945,7 @@
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 980px) {
   .navbar,
   .hero,
   .section,
@@ -556,7 +958,7 @@
     min-height: 72px;
   }
   .menuButton {
-    display: block;
+    display: grid;
   }
   .navLinks {
     position: absolute;
@@ -564,20 +966,48 @@
     top: calc(100% + 1px);
     right: 16px;
     left: 16px;
-    display: none;
+    display: flex;
     align-items: stretch;
     flex-direction: column;
     gap: 0;
-    padding: 10px;
+    max-height: 0;
+    overflow: hidden;
     border: 1px solid var(--line);
+    border-top: 0;
+    padding: 0 10px;
+    visibility: hidden;
+    opacity: 0;
     background: #fff;
     box-shadow: 0 14px 30px #17324d18;
+    transform: translateY(-8px) scaleY(0.96);
+    transform-origin: top;
+    transition: max-height 260ms ease, opacity 220ms ease, transform 260ms ease, padding 260ms ease, visibility 260ms ease;
   }
   .navLinks.navOpen {
-    display: flex;
+    max-height: 300px;
+    padding: 10px;
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
   }
   .navLinks a {
-    padding: 12px;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 12px 13px;
+    border-radius: 7px;
+    transition: color 180ms ease, background 180ms ease, transform 180ms ease;
+  }
+  .navLinks a:hover,
+  .navLinks a:focus-visible {
+    background: color-mix(in srgb, var(--brand) 9%, #fff);
+    transform: translateX(4px);
+  }
+  .navLinks a:not(.navCta)::after {
+    display: none;
+  }
+  .navLinks .navCta {
+    margin-top: 4px;
+    justify-content: space-between;
   }
   .hero {
     grid-template-columns: 1fr;
@@ -592,10 +1022,6 @@
   .heroVisual {
     min-height: clamp(260px, 65vw, 340px);
   }
-  .heroOrb {
-    width: 245px;
-    height: 245px;
-  }
   .section {
     padding: 75px 0;
   }
@@ -606,6 +1032,9 @@
   .about h2,
   .bookingIntro h2 {
     font-size: 35px;
+  }
+  .servicesIntro {
+    margin-top: 12px;
   }
   .serviceGrid,
   .about,
@@ -622,9 +1051,18 @@
   .bookingForm {
     padding: 20px;
   }
+  .bookingChoices,
+  .timeGrid {
+    grid-template-columns: 1fr 1fr;
+  }
   .primaryButton,
-  .submitButton {
+  .submitButton,
+  .secondaryButton {
     width: 100%;
+  }
+  .heroActions {
+    align-items: stretch;
+    flex-direction: column;
   }
   .about {
     gap: 35px;
@@ -644,6 +1082,19 @@
     align-items: start;
     gap: 24px;
   }
+  .heroDetails,
+  .aboutDetails,
+  .footerContact {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .heroDetails span,
+  .footerContact span,
+  .aboutDetails span {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 @media (max-width: 420px) {
   .navbar,
@@ -656,6 +1107,25 @@
   }
   .formRow {
     grid-template-columns: 1fr;
+  }
+  .bookingChoices,
+  .timeGrid {
+    grid-template-columns: 1fr;
+  }
+  .bookingSteps {
+    gap: 3px;
+  }
+  .bookingStep,
+  .bookingStepActive {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 9px;
+  }
+  .heroDetails span,
+  .footerContact span,
+  .aboutDetails span {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .hero h1 {
     font-size: 42px;

@@ -1,58 +1,68 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense } from "react";
 
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 
-import Login from "./pages/Login/Login";
-import Dashboard from "./pages/Dashboard/Dashboard";
-import Services from "./pages/Services/Services";
-import Clients from "./pages/Clients/Clients";
-import DashboardLayout from "./layouts/DashboardLayout/DashboardLayout";
-import CashRegister from "./pages/CashRegister/CashRegister";
-import Reports from "./pages/Reports/Reports";
-import AdminCreateUser from "./pages/AdminCreateUser/AdminCreateUser";
-import Inventory from "./pages/Inventory/Inventory";
-import Appointments from "./pages/Appointments/Appointments";
-import Professionals from "./pages/Professionals/Professionals.tsx";
-import PublicBusiness from "./pages/PublicBusiness/PublicBusiness";
+const Login = lazy(() => import("./pages/Login/Login"));
+const PublicBusiness = lazy(() => import("./pages/PublicBusiness/PublicBusiness"));
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+const Services = lazy(() => import("./pages/Services/Services"));
+const Clients = lazy(() => import("./pages/Clients/Clients"));
+const DashboardLayout = lazy(() => import("./layouts/DashboardLayout/DashboardLayout"));
+const CashRegister = lazy(() => import("./pages/CashRegister/CashRegister"));
+const Reports = lazy(() => import("./pages/Reports/Reports"));
+const AdminCreateUser = lazy(() => import("./pages/AdminCreateUser/AdminCreateUser"));
+const Inventory = lazy(() => import("./pages/Inventory/Inventory"));
+const Appointments = lazy(() => import("./pages/Appointments/Appointments"));
+const Professionals = lazy(() => import("./pages/Professionals/Professionals"));
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Suspense
+          fallback={
+            <main className="route-loading" aria-live="polite">
+              <span className="route-loading-spinner" aria-hidden="true" />
+              Cargando sección...
+            </main>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-          <Route path="/login" element={<Login />} />
-          <Route path="/publicidad" element={<PublicBusiness />} />
-          <Route path="/publicidad/:businessSlug" element={<PublicBusiness />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/publicidad" element={<PublicBusiness />} />
+            <Route path="/publicidad/:businessSlug" element={<PublicBusiness />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/admin/crear-negocio" element={<AdminCreateUser />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/admin/crear-negocio" element={<AdminCreateUser />} />
 
-            <Route element={<DashboardLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route element={<DashboardLayout />}>
+                <Route path="/dashboard" element={<Dashboard />} />
 
-              <Route path="/turnos" element={<Appointments />} />
+                <Route path="/turnos" element={<Appointments />} />
 
-              <Route path="/caja" element={<CashRegister />} />
+                <Route path="/caja" element={<CashRegister />} />
 
-              <Route path="/reportes" element={<Reports />} />
-            
-              <Route path="/profesionales" element={<Professionals />} />
+                <Route path="/reportes" element={<Reports />} />
+              
+                <Route path="/profesionales" element={<Professionals />} />
 
-              <Route path="/servicios" element={<Services />} />
+                <Route path="/servicios" element={<Services />} />
 
-              <Route path="/inventario" element={<Inventory />} />
+                <Route path="/inventario" element={<Inventory />} />
 
-              <Route path="/clientes" element={<Clients />} />
+                <Route path="/clientes" element={<Clients />} />
 
 
+              </Route>
             </Route>
-          </Route>
 
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

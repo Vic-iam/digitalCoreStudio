@@ -40,6 +40,12 @@ const statusLabels: Record<Appointment["status"], string> = {
   cancelled: "Cancelado",
 };
 
+function statusSelectorClass(status: Appointment["status"]) {
+  if (status === "pending") return "statusPending";
+  if (status === "cancelled") return "statusCancelled";
+  return "statusConfirmed";
+}
+
 const dateKey = (date: Date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -205,6 +211,19 @@ export default function Appointments() {
   const timeSlots = useMemo(
     () => getBusinessTimeSlots(business?.working_hours ?? {}),
     [business],
+  );
+  const visibleTimeSlots = useMemo(
+    () => {
+      const shouldHidePastSlots = view === "day" || view === "slots";
+      if (!shouldHidePastSlots) return timeSlots;
+      const scheduleDate = view === "day"
+        ? displayedDays[0]
+        : dateFromKey(selectedDate) ?? new Date();
+      return timeSlots.filter(
+        (slot) => !isPastSlot(scheduleDate, slot) || Boolean(appointmentAt(scheduleDate, slot)),
+      );
+    },
+    [displayedDays, selectedDate, timeSlots, view],
   );
   const formSchedule = business
     ? getScheduleForDate(business.working_hours, dateFromKey(formDate) ?? new Date())
@@ -675,6 +694,10 @@ export default function Appointments() {
       setAppointments((current) =>
         current.map((item) => (item.id === id ? { ...item, status } : item)),
       );
+      setEditingAppointment((current) =>
+        current?.id === id ? { ...current, status } : current,
+      );
+      setSuccessMessage(`Turno marcado como ${statusLabels[status].toLowerCase()}.`);
     } catch (updateError) {
       setError(
         updateError instanceof Error
@@ -1057,7 +1080,18 @@ export default function Appointments() {
               <section className={styles.appointmentDetails} aria-label="Detalle del turno recibido">
                 <div className={styles.appointmentDetailsHeading}>
                   <strong>Datos del turno</strong>
-                  <span>{statusLabels[editingAppointment.status]}</span>
+                  <label className={`${styles.statusSelector} ${styles[editingAppointment.status === "pending" ? "statusPending" : editingAppointment.status === "cancelled" ? "statusCancelled" : "statusConfirmed"]}`}>
+                    <span className={styles.statusDot} aria-hidden="true" />
+                    <select
+                      value={editingAppointment.status === "completed" ? "confirmed" : editingAppointment.status}
+                      onChange={(event) => void changeStatus(editingAppointment.id, event.target.value as Appointment["status"])}
+                      aria-label="Estado del turno"
+                    >
+                      <option value="pending">Pendiente</option>
+                      <option value="confirmed">Confirmado</option>
+                      <option value="cancelled">Cancelado</option>
+                    </select>
+                  </label>
                 </div>
                 <dl className={styles.appointmentDetailsGrid}>
                   <div>
@@ -1415,14 +1449,34 @@ export default function Appointments() {
                 : `Semana del ${formatDay(weekStart)} al ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
             </h2>
             {view === "day" && (
-              <label className="schedule-date-picker">
-                <span>Elegir día</span>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(event) => setSelectedDate(event.target.value)}
-                />
-              </label>
+              <div className="day-view-navigation" aria-label="Cambiar día">
+                <button
+                  className="day-navigation-button"
+                  type="button"
+                  title="Día anterior"
+                  aria-label="Día anterior"
+                  onClick={() => shiftCalendar(-1)}
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <label className="schedule-date-picker">
+                  <span>Elegir día</span>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(event) => setSelectedDate(event.target.value)}
+                  />
+                </label>
+                <button
+                  className="day-navigation-button"
+                  type="button"
+                  title="Día siguiente"
+                  aria-label="Día siguiente"
+                  onClick={() => shiftCalendar(1)}
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
             )}
             <span>
               <Clock3 size={16} /> Horarios configurados del negocio
@@ -1433,7 +1487,7 @@ export default function Appointments() {
               <div className="schedule-time-column" />
               {displayedDays.map((day) => {
                 const dayAppointments = appointmentsForDay(day);
-                const freeCount = timeSlots.filter(
+                const freeCount = visibleTimeSlots.filter(
                   (slot) => isWithinBusinessHours(day, slot) && !appointmentAt(day, slot) && !blockAt(day, slot),
                 ).length;
                 return (
@@ -1451,7 +1505,7 @@ export default function Appointments() {
                   </div>
                 );
               })}
-              {timeSlots.map((slot) => (
+              {visibleTimeSlots.map((slot) => (
                 <Fragment key={`slot-${slot}`}>
                   <div className="schedule-time">{slot}</div>
 
@@ -1556,9 +1610,14 @@ export default function Appointments() {
         </>
       )}
       {view === "list" && (
-        <div className="panel">
-          <div className="panel-header">
-            <h2>{appointments.length} turnos de la semana</h2>
+        <div className={`panel ${styles.listPanel}`}>
+          <div className={styles.listHeader}>
+            <div>
+              <p className="eyebrow">Vista general</p>
+              <h2>{appointments.length} turnos registrados</h2>
+              <p className={styles.listSubtitle}>Revisá fechas, clientes y estado de cada reserva.</p>
+            </div>
+            <span className={styles.listCount}>{appointments.length}</span>
           </div>
           {appointments.length === 0 ? (
             <p className="empty-state">
@@ -1582,54 +1641,55 @@ export default function Appointments() {
                 <tbody>
                   {appointments.map((appointment) => (
                     <tr
-                      className={isPastAppointment(appointment) ? styles.pastAppointment : undefined}
+                      className={`${styles.listRow} ${isPastAppointment(appointment) ? styles.pastAppointment : ""}`}
                       key={appointment.id}
                     >
-                      <td>
+                      <td className={styles.listDateCell}>
                         <strong>
                           {new Date(appointment.starts_at).toLocaleDateString(
                             "es-AR",
                             { weekday: "short", day: "numeric" },
                           )}
                         </strong>
-                        <br />
-                        <small className="muted">
+                        <small>
                           {formatTime(appointment.starts_at)}
                         </small>
                       </td>
-                      <td>{appointment.client?.name ?? "Cliente"}</td>
+                      <td className={styles.listClientCell}>
+                        <strong>{appointment.client?.name ?? "Cliente"}</strong>
+                        <small>{appointment.client?.phone || appointment.client?.email || "Sin contacto"}</small>
+                      </td>
                       <td>{appointment.service?.name ?? "Servicio"}</td>
                       <td>{professionalName(appointment.professional_id)}</td>
-                      <td>{formatCurrency(appointment.price, currency)}</td>
-                      <td>
+                      <td className={styles.listPriceCell}>{formatCurrency(appointment.price, currency)}</td>
+                      <td className={styles.listStatusCell}>
+                        <label className={`${styles.statusSelector} ${styles[statusSelectorClass(appointment.status)]}`}>
+                          <span className={styles.statusDot} aria-hidden="true" />
+                          <select
+                            value={appointment.status === "completed" ? "confirmed" : appointment.status}
+                            onChange={(event) =>
+                              void changeStatus(
+                                appointment.id,
+                                event.target.value as Appointment["status"],
+                              )
+                            }
+                            aria-label={`Estado del turno de ${appointment.client?.name ?? "cliente"}`}
+                          >
+                            <option value="pending">Pendiente</option>
+                            <option value="confirmed">Confirmado</option>
+                            <option value="cancelled">Cancelado</option>
+                          </select>
+                        </label>
+                      </td>
+                      <td className={styles.listActionsCell}>
                         <button
-                          className="icon-button"
+                          className={styles.listEditButton}
                           type="button"
                           onClick={() => openAppointmentEditor(appointment)}
                           title="Editar turno"
                         >
                           Editar
                         </button>
-                        <select
-                          className="inline-select"
-                          value={appointment.status}
-                          onChange={(event) =>
-                            void changeStatus(
-                              appointment.id,
-                              event.target.value as Appointment["status"],
-                            )
-                          }
-                        >
-                          {Object.entries(statusLabels).map(
-                            ([status, label]) => (
-                              <option value={status} key={status}>
-                                {label}
-                              </option>
-                            ),
-                          )}
-                        </select>
-                      </td>
-                      <td>
                         <button
                           className="icon-button"
                           type="button"
@@ -1665,7 +1725,7 @@ export default function Appointments() {
               onChange={(event) => setSelectedDate(event.target.value)}
             />
             <div className="available-slots-list">
-              {timeSlots
+              {visibleTimeSlots
                 .filter(
                   (slot) =>
                     isWithinBusinessHours(new Date(`${selectedDate}T12:00:00`), slot) &&

@@ -1,6 +1,7 @@
 import type { Business } from "../../types";
 
 type BusinessPageContent = {
+  heroImageUrl?: string;
   heroKicker?: string;
   heroTitle?: string;
   heroDescription?: string;
@@ -20,6 +21,8 @@ type BusinessPageContent = {
 };
 
 const defaultContent: Required<BusinessPageContent> = {
+  heroImageUrl:
+    "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1100&q=82",
   heroKicker: "Atención profesional",
   heroTitle: "Elegí el servicio que necesitás.",
   heroDescription:
@@ -133,10 +136,9 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
 };
 
 const businessOverrides: Record<string, BusinessPageContent> = {
-  // Agregá acá un bloque por negocio usando su UUID:
+  // Agrega aca un bloque por negocio usando su UUID:
   // "uuid-del-negocio": {
-  //   heroTitle: "Tu título personalizado",
-  //   aboutVisible: false,
+  //   heroImageUrl: "https://tu-dominio.com/imagen-del-negocio.jpg",
   // },
 };
 
