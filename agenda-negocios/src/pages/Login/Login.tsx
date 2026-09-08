@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { supabase } from "../../lib/supabase";
 import { getMyBusiness } from "../../services/businesses.service";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Link } from "lucide-react";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Login.module.css";
 
@@ -106,7 +106,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p>El acceso es proporcionado por el administrador.</p>
+        <Link to="/" className={`${styles.backLink} text-link`}>Volver al inicio</Link>
       </section>
     </main>
   );
