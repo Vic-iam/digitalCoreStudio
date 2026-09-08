@@ -8,8 +8,6 @@ import Dashboard from "./pages/Dashboard/Dashboard";
 import Services from "./pages/Services/Services";
 import Clients from "./pages/Clients/Clients";
 import DashboardLayout from "./layouts/DashboardLayout/DashboardLayout";
-import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword/ResetPassword";
 import CashRegister from "./pages/CashRegister/CashRegister";
 import Reports from "./pages/Reports/Reports";
 import AdminCreateUser from "./pages/AdminCreateUser/AdminCreateUser";
@@ -26,8 +24,6 @@ function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
           <Route path="/login" element={<Login />} />
-          <Route path="/recuperar-contrasena" element={<ForgotPassword />} />
-          <Route path="/restablecer-contrasena" element={<ResetPassword />} />
           <Route path="/publicidad" element={<PublicBusiness />} />
           <Route path="/publicidad/:businessSlug" element={<PublicBusiness />} />
 

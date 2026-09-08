@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { Link } from "react-router";
 import { supabase } from "../../lib/supabase";
 import { getMyBusiness } from "../../services/businesses.service";
 import { Eye, EyeOff } from "lucide-react";
@@ -105,7 +104,6 @@ export default function Login() {
           <button type="submit" disabled={loading} className={styles.submitButton}>
             {loading ? <Loading label="Ingresando..." inline size="sm" /> : "Ingresar"}
           </button>
-          <Link className={`${styles.backLink} text-link`} to="/recuperar-contrasena">¿Olvidaste tu contraseña?</Link>
         </form>
 
         <p>El acceso es proporcionado por el administrador.</p>
