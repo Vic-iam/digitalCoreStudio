@@ -18,6 +18,7 @@
 .card h1 {
   font: 700 30px "Space Grotesk";
   margin: 0 0 8px;
+  text-align: center;
 }
 
 .card > p {
