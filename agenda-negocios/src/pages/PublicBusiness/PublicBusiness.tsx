@@ -279,11 +279,9 @@ export default function PublicBusiness() {
           </a>
           <a
             className={styles.navCta}
-            href={`/staff/${business.public_slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/login"
           >
-            Acceso a staff 
+            Acceso al equipo
           </a>
         </nav>
       </header>
