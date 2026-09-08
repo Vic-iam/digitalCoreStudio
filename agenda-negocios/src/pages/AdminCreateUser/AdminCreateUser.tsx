@@ -1,12 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { Building2, Check, ShieldCheck, UserRound } from "lucide-react";
+import { Building2, Check, Copy, ShieldCheck, UserRound, Zap } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { createBusinessAccount } from "../../services/admin.service";
 import type { WorkingHours } from "../../services/admin.service";
 import { currencyOptions, type CurrencyCode } from "../../lib/currency";
+import { minutesToTime } from "../../lib/working-hours";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/AdminCreateUser.module.css";
+
+const WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes"];
+const WEEKEND = ["sábado", "domingo"];
+const ALL_DAYS = [...WEEKDAYS, ...WEEKEND];
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => minutesToTime(index * 30));
+
+function buildSchedule(activeDays: string[], open: string, close: string): WorkingHours {
+  return Object.fromEntries(
+    ALL_DAYS.map((day) => [day, { enabled: activeDays.includes(day), open, close }]),
+  );
+}
 
 export default function AdminCreateUser() {
   const { user, logout } = useAuth();
@@ -22,17 +34,32 @@ export default function AdminCreateUser() {
   const [primaryColor, setPrimaryColor] = useState("#102a43");
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
   const [workingHours, setWorkingHours] = useState<WorkingHours>(() =>
-    Object.fromEntries(
-      ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"].map(
-        (day) => [day, { enabled: !["sábado", "domingo"].includes(day), open: "09:00", close: "18:00" }],
-      ),
-    ),
+    buildSchedule(WEEKDAYS, "09:00", "18:00"),
   );
   const [message, setMessage] = useState("");
   const [createdPublicUrl, setCreatedPublicUrl] = useState("");
   const [loading, setLoading] = useState(false);
 
   if (!isAdmin) return <Navigate to="/dashboard" replace />;
+
+  const invalidDays = Object.entries(workingHours)
+    .filter(([, hours]) => hours.enabled && hours.open >= hours.close)
+    .map(([day]) => day);
+
+  function applyPreset(activeDays: string[], open = "09:00", close = "18:00") {
+    setWorkingHours(buildSchedule(activeDays, open, close));
+  }
+
+  function copyDayToAll(day: string) {
+    setWorkingHours((current) => {
+      const source = current[day];
+      return Object.fromEntries(
+        Object.entries(current).map(([key, hours]) =>
+          hours.enabled ? [key, { ...hours, open: source.open, close: source.close }] : [key, hours],
+        ),
+      );
+    });
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,6 +73,11 @@ export default function AdminCreateUser() {
 
     if (password.length < 8) {
       setMessage("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+
+    if (invalidDays.length > 0) {
+      setMessage("Revisá los horarios: la hora de cierre debe ser posterior a la de apertura.");
       return;
     }
 
@@ -169,12 +201,22 @@ export default function AdminCreateUser() {
             <Building2 size={18} />
             <div><strong>Horarios de atención</strong><span>Definí cuándo tus clientes pueden solicitar turnos</span></div>
           </div>
+          <div className={styles.quickActions}>
+            <button type="button" onClick={() => applyPreset(WEEKDAYS)}>
+              <Zap size={13} /> Lunes a viernes 9 a 18
+            </button>
+            <button type="button" onClick={() => applyPreset(ALL_DAYS)}>
+              <Zap size={13} /> Todos los días 9 a 18
+            </button>
+          </div>
           <div className={styles.hoursGrid}>
             <div className={styles.hoursHeader}>
               <span>Día</span>
               <span>Horario de atención</span>
             </div>
-            {Object.entries(workingHours).map(([day, hours]) => (
+            {Object.entries(workingHours).map(([day, hours]) => {
+              const isInvalid = hours.enabled && hours.open >= hours.close;
+              return (
               <div className={`${styles.hoursRow} ${hours.enabled ? styles.hoursRowActive : ""}`} key={day}>
                 <label className={styles.dayToggle}>
                   <input
@@ -193,8 +235,8 @@ export default function AdminCreateUser() {
                 <div className={styles.timeRange}>
                   <label>
                     <span>Desde</span>
-                    <input
-                      type="time"
+                    <select
+                      className={styles.timeSelect}
                       value={hours.open}
                       disabled={!hours.enabled}
                       aria-label={`Apertura ${day}`}
@@ -204,13 +246,17 @@ export default function AdminCreateUser() {
                           [day]: { ...current[day], open: event.target.value },
                         }))
                       }
-                    />
+                    >
+                      {TIME_OPTIONS.map((time) => (
+                        <option key={time} value={time}>{time}</option>
+                      ))}
+                    </select>
                   </label>
                   <span className={styles.hoursSeparator}>a</span>
                   <label>
                     <span>Hasta</span>
-                    <input
-                      type="time"
+                    <select
+                      className={styles.timeSelect}
                       value={hours.close}
                       disabled={!hours.enabled}
                       aria-label={`Cierre ${day}`}
@@ -220,11 +266,27 @@ export default function AdminCreateUser() {
                           [day]: { ...current[day], close: event.target.value },
                         }))
                       }
-                    />
+                    >
+                      {TIME_OPTIONS.map((time) => (
+                        <option key={time} value={time}>{time}</option>
+                      ))}
+                    </select>
                   </label>
+                  <button
+                    type="button"
+                    className={styles.copyButton}
+                    disabled={!hours.enabled}
+                    title="Aplicar este horario a los demás días abiertos"
+                    aria-label={`Copiar horario de ${day} a los demás días abiertos`}
+                    onClick={() => copyDayToAll(day)}
+                  >
+                    <Copy size={14} />
+                  </button>
                 </div>
+                {isInvalid && <small className={styles.hoursError}>El cierre debe ser posterior a la apertura.</small>}
               </div>
-            ))}
+              );
+            })}
           </div>
           {message && <p className={styles.formMessage}>{message}</p>}
           {createdPublicUrl && (
@@ -236,7 +298,7 @@ export default function AdminCreateUser() {
               <span>Compartí este enlace con los clientes del negocio.</span>
             </div>
           )}
-          <button className="button-primary" type="submit" disabled={loading}>
+          <button className="button-primary" type="submit" disabled={loading || invalidDays.length > 0}>
             {loading ? <Loading label="Creando cuenta..." inline size="sm" /> : "Crear cuenta completa"}
           </button>
         </form>

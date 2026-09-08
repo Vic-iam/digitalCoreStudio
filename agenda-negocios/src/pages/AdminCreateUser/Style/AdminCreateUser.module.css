@@ -116,11 +116,35 @@
   cursor: pointer;
 }
 .colorField span { color: #526579; font: 600 13px "Space Grotesk", sans-serif; }
+.quickActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 1px solid #e0e8f0;
+  border-top: 0;
+  background: #f7fafc;
+}
+.quickActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #d7e1e9;
+  border-radius: 999px;
+  background: #fff;
+  color: #245273;
+  font: 600 12px "Space Grotesk", sans-serif;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.quickActions button:hover { background: #eaf2f8; border-color: #b9cbdc; }
 .hoursGrid {
   display: grid;
   gap: 0;
   padding: 0 18px;
   border: 1px solid #e0e8f0;
+  border-top: 0;
   border-radius: 0 0 10px 10px;
   background: #fff;
 }
@@ -163,11 +187,45 @@
   letter-spacing: 0.5px;
 }
 .hoursRowActive .dayToggle small { color: #39714d; }
-.timeRange { display: grid; grid-template-columns: 1fr 18px 1fr; align-items: end; gap: 9px; }
+.timeRange { display: grid; grid-template-columns: 1fr 18px 1fr auto; align-items: end; gap: 9px; }
 .timeRange label { display: grid; gap: 5px; }
 .timeRange label > span { color: #8291a0; font-size: 10px; font-weight: 700; }
-.timeRange input { min-width: 0; }
+.timeSelect {
+  min-width: 0;
+  appearance: none;
+  padding: 8px 26px 8px 10px;
+  border: 1px solid #d7e1e9;
+  border-radius: 7px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238291a0' stroke-width='1.5' fill='none' fill-rule='evenodd'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: #16324a;
+  font: 600 13px "Space Grotesk", sans-serif;
+  cursor: pointer;
+}
+.timeSelect:disabled { background-color: #f3f6f8; color: #a7b3bd; cursor: not-allowed; }
+.timeSelect:focus-visible { outline: 2px solid #245273; outline-offset: 1px; }
 .hoursSeparator { padding-bottom: 11px; color: #728078; text-align: center; font-size: 13px; }
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d7e1e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #245273;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.copyButton:hover:not(:disabled) { background: #eaf2f8; border-color: #b9cbdc; }
+.copyButton:disabled { opacity: 0.4; cursor: not-allowed; }
+.hoursError {
+  grid-column: 1 / -1;
+  color: #a04d45;
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: -4px;
+}
 .form button { width: 100%; margin-top: 4px; }
 .formMessage { color: #a04d45; background: #fbe8e5; border: 1px solid #f2d1cc; border-radius: 6px; padding: 11px 13px; margin: 0; font-size: 13px; }
 .publicUrlMessage {
@@ -197,11 +255,12 @@
   .fieldWide { grid-column: auto; }
   .fieldsGrid { gap: 12px; padding: 14px; }
   .hoursGrid { padding: 0 14px; }
+  .quickActions { padding: 12px 14px; }
   .hoursHeader { display: none; }
   .hoursRow {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 14px 0;
   }
-  .timeRange { grid-template-columns: 1fr 16px 1fr; }
+  .timeRange { grid-template-columns: 1fr 16px 1fr auto; }
 }
