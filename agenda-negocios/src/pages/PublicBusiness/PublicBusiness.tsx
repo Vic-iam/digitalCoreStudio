@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Clock3,
   MapPin,
+  MessageCircle,
   Menu,
   Phone,
   Sparkles,
@@ -49,6 +50,12 @@ type BusyRange = { starts_at: string; ends_at: string; kind: "appointment" | "br
 const today = new Date().toISOString().slice(0, 10);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function buildWhatsappUrl(phone: string | null, message: string) {
+  const digits = phone?.replace(/\D/g, "") ?? "";
+  if (!digits) return "";
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
 export default function PublicBusiness() {
   const { businessSlug } = useParams();
   const [resolvedBusinessId, setResolvedBusinessId] = useState(
@@ -62,6 +69,7 @@ export default function PublicBusiness() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const [busyRanges, setBusyRanges] = useState<BusyRange[]>([]);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const {
@@ -182,6 +190,7 @@ export default function PublicBusiness() {
       setIsSaving(true);
       setError("");
       setSuccess("");
+      setWhatsappUrl("");
       const start = new Date(`${values.date}T${values.time}:00`);
       const end = new Date(
         start.getTime() + selectedService.duration_minutes * 60 * 1000,
@@ -202,6 +211,18 @@ export default function PublicBusiness() {
         price: selectedService.price,
         notes: values.notes,
       });
+      const whatsappMessage = [
+        `Nuevo pedido de turno para ${business.name}`,
+        `Cliente: ${values.name}`,
+        `Teléfono: ${values.phone}`,
+        `Correo: ${values.email || "No informado"}`,
+        `Servicio: ${selectedService.name}`,
+        `Profesional: ${professionals.find((professional) => professional.id === professionalId)?.name ?? "Sin profesional"}`,
+        `Fecha y hora: ${new Date(start).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}`,
+        `Descripción del servicio: ${selectedService.description || "Sin descripción"}`,
+        `Pedido del cliente: ${values.notes || "Sin detalles adicionales"}`,
+      ].join("\n");
+      setWhatsappUrl(buildWhatsappUrl(business.phone, whatsappMessage));
       setSuccess(
         "Recibimos tu solicitud. El negocio se pondrá en contacto para confirmarla.",
       );
@@ -375,7 +396,25 @@ export default function PublicBusiness() {
             onSubmit={(event) => void handleSubmit(handleBooking)(event)}
           >
             {error && <p className={styles.formError}>{error}</p>}
-            {success && <p className={styles.formSuccess}>{success}</p>}
+            {success && (
+              <div className={styles.formSuccessGroup}>
+                <p className={styles.formSuccess}>{success}</p>
+                {whatsappUrl ? (
+                  <a
+                    className={styles.whatsappButton}
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageCircle size={17} /> Avisar por WhatsApp
+                  </a>
+                ) : (
+                  <p className={styles.whatsappHint}>
+                    El negocio todavía no tiene un teléfono configurado para WhatsApp.
+                  </p>
+                )}
+              </div>
+            )}
             <div className={styles.formRow}>
               <label>
                 Nombre completo

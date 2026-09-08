@@ -66,8 +66,8 @@ export type Appointment = {
 	price: number;
 	notes: string | null;
 	created_at: string;
-	client?: Pick<Client, "name" | "phone">;
-	service?: Pick<Service, "name" | "duration_minutes" | "price">;
+	client?: Pick<Client, "name" | "phone" | "email">;
+	service?: Pick<Service, "name" | "description" | "duration_minutes" | "price">;
 };
 
 export type AvailabilityBlock = {

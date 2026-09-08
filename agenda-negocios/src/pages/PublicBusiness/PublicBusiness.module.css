@@ -403,6 +403,35 @@
   padding: 11px 13px;
   font-size: 13px;
 }
+
+.formSuccessGroup {
+  display: grid;
+  gap: 10px;
+}
+
+.whatsappButton {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 11px 15px;
+  color: #fff;
+  background: #16835b;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.whatsappButton:hover,
+.whatsappButton:focus-visible {
+  background: #116b49;
+}
+
+.whatsappHint {
+  margin: 0;
+  color: #6e6254;
+  font-size: 13px;
+}
 .formError {
   color: #9a3730;
   background: #fff0ed;

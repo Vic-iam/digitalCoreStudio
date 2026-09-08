@@ -5,7 +5,7 @@ import type { Appointment, AvailabilityBlock } from "../types";
 export async function getAppointments(businessId: string, from?: string, to?: string) {
 	let query = supabase
 		.from("appointments")
-		.select("*, client:clients(name, phone), service:services(name, duration_minutes, price)")
+		.select("*, client:clients(name, phone, email), service:services(name, description, duration_minutes, price)")
 		.eq("business_id", businessId)
 		.order("starts_at", { ascending: false });
 
@@ -83,7 +83,7 @@ export async function updateAppointment(input: {
 			notes: input.notes ?? null,
 		})
 		.eq("id", input.id)
-		.select("*, client:clients(name, phone), service:services(name, duration_minutes, price)")
+		.select("*, client:clients(name, phone, email), service:services(name, description, duration_minutes, price)")
 		.single();
 
 	if (error) throw error;
@@ -109,7 +109,7 @@ export async function createAppointment(input: {
 	const { data, error } = await supabase
 		.from("appointments")
 		.insert({ ...input, status: "pending" })
-		.select("*, client:clients(name, phone), service:services(name, duration_minutes, price)")
+		.select("*, client:clients(name, phone, email), service:services(name, description, duration_minutes, price)")
 		.single();
 
 	if (error) {

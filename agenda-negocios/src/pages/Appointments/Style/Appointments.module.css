@@ -82,6 +82,58 @@
   font-size: 13px;
 }
 
+.appointmentDetails {
+  margin: 18px 0 4px;
+  border: 1px solid #d7e3ef;
+  border-radius: 10px;
+  padding: 14px;
+  background: #f5f9fc;
+}
+
+.appointmentDetailsHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #17324d;
+  font-size: 14px;
+}
+
+.appointmentDetailsHeading span {
+  color: #39714d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.appointmentDetailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 16px;
+  margin: 0;
+}
+
+.appointmentDetailsGrid div {
+  min-width: 0;
+}
+
+.appointmentDetailsGrid dt {
+  color: #597084;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.appointmentDetailsGrid dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  color: #17324d;
+  font-size: 13px;
+}
+
+.appointmentDetailsWide {
+  grid-column: 1 / -1;
+}
+
 .notificationItem {
   display: grid;
   width: 100%;
@@ -108,6 +160,80 @@
 .notificationItem small {
   color: #597084;
   font-size: 12px;
+}
+
+.notificationDetailsModal {
+  width: min(620px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 32px));
+  overflow-y: auto;
+  border: 1px solid #d7e3ef;
+  border-radius: 16px;
+  padding: 24px;
+  background: #fff;
+  box-shadow: 0 22px 60px #17324d2e;
+}
+
+.notificationDetailsHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e7eef5;
+}
+
+.notificationDetailsHeader h2 {
+  margin: 4px 0 0;
+  color: #17324d;
+  font-size: 23px;
+}
+
+.notificationDetailsDate {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 18px 0;
+  color: #285273;
+}
+
+.notificationDetailsDate strong {
+  text-transform: capitalize;
+}
+
+.notificationDetailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.notificationDetailsGrid div {
+  min-width: 0;
+}
+
+.notificationDetailsGrid dt {
+  color: #597084;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.notificationDetailsGrid dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  color: #17324d;
+  font-size: 14px;
+}
+
+.notificationDetailsWide {
+  grid-column: 1 / -1;
+}
+
+.notificationDetailsActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
 }
 
 .page :global(.booking-modal) {
@@ -216,6 +342,34 @@
   color: #17324d;
 }
 @media (max-width: 540px) {
+  .notificationDetailsModal {
+    padding: 18px;
+  }
+
+  .notificationDetailsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .notificationDetailsWide {
+    grid-column: auto;
+  }
+
+  .notificationDetailsActions {
+    flex-direction: column;
+  }
+
+  .notificationDetailsActions button {
+    width: 100%;
+  }
+
+  .appointmentDetailsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .appointmentDetailsWide {
+    grid-column: auto;
+  }
+
   :global(.react-datepicker__portal .react-datepicker) {
     width: min(320px, calc(100vw - 24px));
   }
