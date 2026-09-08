@@ -21,7 +21,6 @@ export default function Services() {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [kind, setKind] = useState<"service" | "product">("service");
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [duration, setDuration] = useState("30");
   const [price, setPrice] = useState("");
@@ -39,7 +38,8 @@ export default function Services() {
           return;
         }
         setCurrency(business.currency_code ?? "ARS");
-        setServices(await getServices(business.id));
+        const serviceList = await getServices(business.id);
+        setServices(serviceList.filter((service) => service.kind === "service"));
       } catch (loadError) {
         setError(
           loadError instanceof Error
@@ -65,7 +65,7 @@ export default function Services() {
       return;
     }
 
-    if (kind === "service" && (!Number.isInteger(durationMinutes) || durationMinutes < 5)) {
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 5) {
       setError("La duración debe ser un número entero de al menos 5 minutos.");
       return;
     }
@@ -96,8 +96,8 @@ export default function Services() {
       const input = {
         name: serviceName,
         description: description.trim() || null,
-        kind,
-        duration_minutes: kind === "product" ? 0 : durationMinutes,
+        kind: "service" as const,
+        duration_minutes: durationMinutes,
         price: Number(priceValue.toFixed(2)),
         active: editingService?.active ?? true,
       };
@@ -114,7 +114,6 @@ export default function Services() {
       setDescription("");
       setDuration("30");
       setPrice("");
-      setKind("service");
       setShowForm(false);
       setSuccess(
         editingService
@@ -137,7 +136,6 @@ export default function Services() {
     setEditingService(service);
     setName(service.name);
     setDescription(service.description ?? "");
-    setKind(service.kind ?? "service");
     setDuration(String(service.duration_minutes || 30));
     setPrice(String(service.price));
     setError("");
@@ -150,7 +148,6 @@ export default function Services() {
     setEditingService(null);
     setName("");
     setDescription("");
-    setKind("service");
     setDuration("30");
     setPrice("");
   }
@@ -231,6 +228,9 @@ export default function Services() {
                   ? "Actualizá los datos del catálogo"
                   : "Sumá una prestación a tu catálogo"}
               </h2>
+              <p className={styles.formNote}>
+                Solo se usa en servicios por turnos. Nada de productos para entregar; para eso usá Inventario.
+              </p>
             </div>
             <span className={styles.currencyBadge}>{currency}</span>
           </div>
@@ -252,16 +252,6 @@ export default function Services() {
             />
           </label>
           <label className="field">
-            Tipo de oferta
-            <select
-              value={kind}
-              onChange={(event) => setKind(event.target.value as "service" | "product")}
-            >
-              <option value="service">Servicio con turno</option>
-              <option value="product">Producto listo para entregar</option>
-            </select>
-          </label>
-          <label className="field">
             Duración (minutos)
             <input
               type="number"
@@ -269,12 +259,8 @@ export default function Services() {
               step="5"
               value={duration}
               onChange={(event) => setDuration(event.target.value)}
-              disabled={kind === "product"}
-              required={kind === "service"}
+              required
             />
-            {kind === "product" && (
-              <small className="muted">No requiere turno: está listo para entregar.</small>
-            )}
           </label>
           <label className="field">
             Precio ({currency})
@@ -333,16 +319,14 @@ export default function Services() {
                       </small>
                     </td>
                     <td>
-                      {service.kind === "product"
-                        ? "Listo para entregar"
-                        : `${service.duration_minutes} min`}
+                      {service.duration_minutes} min
                     </td>
                     <td className={styles.priceCell}>
                       {formatCurrency(service.price, currency)}
                     </td>
                     <td>
-                      <span className={`${styles.kindBadge} ${service.kind === "product" ? styles.productBadge : styles.serviceBadge}`}>
-                        {service.kind === "product" ? "Producto" : "Servicio"}
+                      <span className={`${styles.kindBadge} ${styles.serviceBadge}`}>
+                        Servicio por turnos
                       </span>
                     </td>
                     <td className={styles.actionsCell}>

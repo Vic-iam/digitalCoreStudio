@@ -62,7 +62,7 @@ export default function Login() {
   return (
     <main className={styles.page}>
       <section className={styles.card}>
-        <h1>Iniciar sesión</h1>
+        <h1>Staff</h1>
 
         <form onSubmit={handleSubmit} className={styles.form}>
           <label className="field">

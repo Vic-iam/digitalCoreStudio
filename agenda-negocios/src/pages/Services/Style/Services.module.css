@@ -20,6 +20,13 @@
 	font: 600 19px "Space Grotesk", sans-serif;
 	color: #17324d;
 }
+.formNote {
+	max-width: 560px;
+	margin: 6px 0 0;
+	color: #597084;
+	font-size: 12px;
+	line-height: 1.45;
+}
 .currencyBadge {
 	flex-shrink: 0;
 	padding: 7px 10px;

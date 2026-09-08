@@ -1,4 +1,5 @@
 import {
+  Link,
   NavLink,
   useNavigate,
 } from "react-router";
@@ -15,6 +16,8 @@ export default function Sidebar() {
   const { logout } = useAuth();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [selectedBusinessId, setSelectedBusinessIdState] = useState("");
+  const selectedBusiness = businesses.find((business) => business.id === selectedBusinessId);
+  const publicBusinessIdentifier = selectedBusiness?.public_slug ?? selectedBusinessId;
 
   useEffect(() => {
     void getMyBusinesses().then((availableBusinesses) => {
@@ -52,8 +55,22 @@ export default function Sidebar() {
 
   return (
     <aside className={`${styles.sidebar} sidebar`}>
-      <div className="brand-mark"><CalendarDays size={20} /></div>
-      <div className="brand-copy"><strong>Agenda</strong><span>negocios</span></div>
+      {publicBusinessIdentifier ? (
+        <Link
+          className="brand-link"
+          to={`/publicidad/${publicBusinessIdentifier}`}
+          aria-label="Ir a la publicidad del negocio"
+          title="Ver publicidad del negocio"
+        >
+          <span className="brand-mark"><CalendarDays size={20} /></span>
+          <span className="brand-copy"><strong>Agenda</strong><span>negocios</span></span>
+        </Link>
+      ) : (
+        <div className="brand-link">
+          <span className="brand-mark"><CalendarDays size={20} /></span>
+          <span className="brand-copy"><strong>Agenda</strong><span>negocios</span></span>
+        </div>
+      )}
       {businesses.length > 1 && (
         <label className={styles.businessSelector}>
           <span>Sitio activo</span>

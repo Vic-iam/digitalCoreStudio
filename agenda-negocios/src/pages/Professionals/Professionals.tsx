@@ -6,7 +6,6 @@ import {
   createProfessional,
   deleteProfessional,
   getProfessionals,
-  updateProfessional,
   type ProfessionalPosition,
 } from "../../services/professionals.service";
 import type { Professional } from "../../types";
@@ -17,11 +16,25 @@ const ReactSwal = withReactContent(Swal);
 
 const POSITIONS: Array<{ value: ProfessionalPosition; label: string }> = [
   { value: "owner", label: "Dueño" },
-  { value: "manager", label: "Manager" },
   { value: "professional", label: "Profesional" },
-  { value: "assistant", label: "Asistente" },
-  { value: "receptionist", label: "Recepcionista" },
 ];
+
+const POSITION_DESCRIPTIONS: Partial<Record<ProfessionalPosition, string>> = {
+  owner: "Administra el negocio y supervisa el equipo.",
+  professional: "Atiende a los clientes y realiza los servicios.",
+  manager: "Coordina la operación diaria del negocio.",
+  assistant: "Colabora con la atención y las tareas del equipo.",
+  receptionist: "Gestiona la recepción y la agenda de clientes.",
+};
+
+function positionLabel(position: ProfessionalPosition) {
+  return POSITIONS.find((option) => option.value === position)?.label ??
+    position.charAt(0).toUpperCase() + position.slice(1);
+}
+
+function positionDescription(position: ProfessionalPosition) {
+  return POSITION_DESCRIPTIONS[position] ?? "Rol asignado dentro del equipo.";
+}
 
 export default function Professionals() {
   const [professionals, setProfessionals] = useState<Professional[]>([]);
@@ -155,23 +168,6 @@ export default function Professionals() {
     }
   }
 
-  async function handlePositionChange(id: string, nextPosition: ProfessionalPosition) {
-    try {
-      const updated = await updateProfessional(id, { position: nextPosition });
-      setProfessionals((current) =>
-        current.map((professional) =>
-          professional.id === id ? updated : professional,
-        ),
-      );
-    } catch (updateError) {
-      setError(
-        updateError instanceof Error
-          ? updateError.message
-          : "No se pudo actualizar la posición",
-      );
-    }
-  }
-
   return (
     <section className={styles.page}>
       <header className="page-header">
@@ -289,24 +285,12 @@ export default function Professionals() {
                       </small>
                     </td>
                     <td>
-                      <select
-                        className={styles.positionSelect}
-                        value={professional.position}
-                        onChange={(event) =>
-                          handlePositionChange(
-                            professional.id,
-                            event.target.value as ProfessionalPosition,
-                          )
-                        }
-                        aria-label={`Cambiar posición de ${professional.name}`}
-                        style={{ minWidth: "140px" }}
-                      >
-                        {POSITIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
+                      <strong className={styles.positionLabel}>
+                        {positionLabel(professional.position)}
+                      </strong>
+                      <small className={styles.positionDescription}>
+                        {positionDescription(professional.position)}
+                      </small>
                     </td>
                     <td>{professional.email ?? "-"}</td>
                     <td>{professional.phone ?? "-"}</td>

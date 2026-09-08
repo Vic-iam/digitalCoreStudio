@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { Building2, Check, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { createBusinessAccount } from "../../services/admin.service";
@@ -9,7 +9,8 @@ import Loading from "../../components/Loading/Loading";
 import styles from "./Style/AdminCreateUser.module.css";
 
 export default function AdminCreateUser() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const isAdmin = user?.id === import.meta.env.VITE_ADMIN_USER_ID;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,6 +66,8 @@ export default function AdminCreateUser() {
       const publicSlug = created.business.public_slug ?? created.business.id;
       setCreatedPublicUrl(`${window.location.origin}/publicidad/${publicSlug}`);
       setMessage(`Usuario creado correctamente para ${created.business.name}.`);
+      await logout();
+      navigate("/login", { replace: true });
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "No se pudo crear el usuario",

@@ -75,8 +75,22 @@
   font-size: 12px;
 }
 
-.positionSelect {
-  min-width: 150px !important;
+.positionLabel,
+.positionDescription {
+  display: block;
+}
+
+.positionLabel {
+  color: #285273;
+  font-size: 14px;
+}
+
+.positionDescription {
+  max-width: 240px;
+  margin-top: 4px;
+  color: #7a8791;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .actionsCell {

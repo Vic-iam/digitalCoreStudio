@@ -28,7 +28,7 @@ import { getBusinessTimeSlots, getScheduleForDate, minutesToTime, timeToMinutes 
 import type { Business } from "../../types";
 import { supabase } from "../../lib/supabase";
 
-type ViewMode = "week" | "list" | "slots";
+type ViewMode = "week" | "day" | "list" | "slots";
 type SelectOption = { value: string; label: string };
 
 const ReactSwal = withReactContent(Swal);
@@ -174,6 +174,33 @@ export default function Appointments() {
       }),
     [weekStart],
   );
+  const displayedDays = view === "day"
+    ? [dateFromKey(selectedDate) ?? new Date()]
+    : days;
+  const selectedDayAppointments = useMemo(
+    () => appointments.filter(
+      (appointment) => dateKey(new Date(appointment.starts_at)) === selectedDate,
+    )
+      .filter((appointment) => appointment.status !== "cancelled")
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+    [appointments, selectedDate],
+  );
+  const professionalWorkload = useMemo(() => {
+    const groups = professionals.map((professional) => ({
+      id: professional.id,
+      name: professional.name,
+      appointments: selectedDayAppointments.filter(
+        (appointment) => appointment.professional_id === professional.id,
+      ),
+    }));
+    const unassigned = selectedDayAppointments.filter(
+      (appointment) => !appointment.professional_id,
+    );
+    if (unassigned.length > 0) {
+      groups.push({ id: "unassigned", name: "Sin profesional asignado", appointments: unassigned });
+    }
+    return groups;
+  }, [professionals, selectedDayAppointments]);
   const timeSlots = useMemo(
     () => getBusinessTimeSlots(business?.working_hours ?? {}),
     [business],
@@ -365,9 +392,9 @@ export default function Appointments() {
     return professionals.find((professional) => professional.id === id)?.name ?? "Sin profesional";
   }
 
-  function shiftWeek(amount: number) {
-    const next = new Date(weekStart);
-    next.setDate(next.getDate() + amount * 7);
+  function shiftCalendar(amount: number) {
+    const next = new Date(view === "day" ? `${selectedDate}T12:00:00` : weekStart);
+    next.setDate(next.getDate() + amount * (view === "day" ? 1 : 7));
     setSelectedDate(dateKey(next));
   }
 
@@ -766,20 +793,21 @@ export default function Appointments() {
               type="button"
               title="Semana anterior"
               aria-label="Semana anterior"
-              onClick={() => shiftWeek(-1)}
+              onClick={() => shiftCalendar(-1)}
             >
               <ChevronLeft size={19} />
             </button>
             <strong>
-              {formatDay(weekStart)} -{" "}
-              {formatDay(new Date(weekEnd.getTime() - 86400000))}
+              {view === "day"
+                ? formatDay(displayedDays[0])
+                : `${formatDay(weekStart)} - ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
             </strong>
             <button
               className="icon-button"
               type="button"
               title="Semana siguiente"
               aria-label="Semana siguiente"
-              onClick={() => shiftWeek(1)}
+              onClick={() => shiftCalendar(1)}
             >
               <ChevronRight size={19} />
             </button>
@@ -1212,6 +1240,13 @@ export default function Appointments() {
           Semana
         </button>
         <button
+          className={view === "day" ? "active" : ""}
+          type="button"
+          onClick={() => setView("day")}
+        >
+          Día
+        </button>
+        <button
           className={view === "list" ? "active" : ""}
           type="button"
           onClick={() => setView("list")}
@@ -1226,21 +1261,33 @@ export default function Appointments() {
           Horarios disponibles
         </button>
       </div>
-      {view === "week" && (
+      {(view === "week" || view === "day") && (
+        <>
         <div className="panel schedule-panel">
           <div className="schedule-summary">
             <h2>
-              Semana del {formatDay(weekStart)} al{" "}
-              {formatDay(new Date(weekEnd.getTime() - 86400000))}
+              {view === "day"
+                ? `Día ${formatDay(displayedDays[0])}`
+                : `Semana del ${formatDay(weekStart)} al ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
             </h2>
+            {view === "day" && (
+              <label className="schedule-date-picker">
+                <span>Elegir día</span>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(event) => setSelectedDate(event.target.value)}
+                />
+              </label>
+            )}
             <span>
               <Clock3 size={16} /> Horarios configurados del negocio
             </span>
           </div>
-          <div className="schedule-scroll">
-            <div className="schedule-grid">
+          <div className={`schedule-scroll ${view === "day" ? "day-scroll" : ""}`}>
+            <div className={`schedule-grid ${view === "day" ? "day-view" : ""}`}>
               <div className="schedule-time-column" />
-              {days.map((day) => {
+              {displayedDays.map((day) => {
                 const dayAppointments = appointmentsForDay(day);
                 const freeCount = timeSlots.filter(
                   (slot) => isWithinBusinessHours(day, slot) && !appointmentAt(day, slot) && !blockAt(day, slot),
@@ -1264,7 +1311,7 @@ export default function Appointments() {
                 <Fragment key={`slot-${slot}`}>
                   <div className="schedule-time">{slot}</div>
 
-                  {days.map((day) => {
+                  {displayedDays.map((day) => {
                     const appointment = appointmentAt(day, slot);
                     const block = blockAt(day, slot);
                     const withinBusinessHours = isWithinBusinessHours(day, slot);
@@ -1314,6 +1361,55 @@ export default function Appointments() {
             </div>
           </div>
         </div>
+        {view === "day" && (
+          <section className="professional-workload" aria-labelledby="professional-workload-title">
+            <div className="professional-workload-header">
+              <div>
+                <p className="eyebrow">Distribución del día</p>
+                <h2 id="professional-workload-title">Profesionales y clientes</h2>
+              </div>
+              <strong>
+                {selectedDayAppointments.length} {selectedDayAppointments.length === 1 ? "cliente" : "clientes"}
+              </strong>
+            </div>
+            <div className="professional-workload-grid">
+              {professionalWorkload.length === 0 ? (
+                <p className="empty-state">No hay profesionales activos cargados.</p>
+              ) : professionalWorkload.map((group) => (
+                <article className="professional-workload-card" key={group.id}>
+                  <div className="professional-workload-card-header">
+                    <h3>{group.name}</h3>
+                    <span>{group.appointments.length} {group.appointments.length === 1 ? "cliente" : "clientes"}</span>
+                  </div>
+                  {group.appointments.length === 0 ? (
+                    <p className="professional-workload-empty">Sin turnos asignados</p>
+                  ) : (
+                    <div className="professional-client-list">
+                      {group.appointments.map((appointment) => (
+                        <button
+                          className="professional-client-item"
+                          type="button"
+                          key={appointment.id}
+                          onClick={() => openAppointmentEditor(appointment)}
+                        >
+                          <span>
+                            <strong>{appointment.client?.name ?? "Cliente"}</strong>
+                            <small>{appointment.service?.name ?? "Servicio"}</small>
+                          </span>
+                          <span className="professional-client-time">
+                            <strong>{formatTime(appointment.starts_at)}</strong>
+                            <small>{statusLabels[appointment.status]}</small>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+        </>
       )}
       {view === "list" && (
         <div className="panel">

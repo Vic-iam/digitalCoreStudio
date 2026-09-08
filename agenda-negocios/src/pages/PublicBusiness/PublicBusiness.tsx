@@ -227,7 +227,12 @@ export default function PublicBusiness() {
 
   if (isLoading)
     return (
-      <main className={styles.state}>Cargando la página del negocio...</main>
+      <main className={styles.loadingState}>
+        <div className={styles.loadingContent} role="status" aria-label="Cargando">
+          <span className={styles.loadingSpinner} aria-hidden="true" />
+          <span>Cargando...</span>
+        </div>
+      </main>
     );
   if (!business)
     return (
