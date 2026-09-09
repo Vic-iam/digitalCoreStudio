@@ -44,8 +44,8 @@
 		justify-self: end;
 		border: 1px solid #547569;
 		border-radius: 10px;
-		color: #fff;
-		background: #24463c;
+		color: var(--sidebar-title, #fff);
+		background: color-mix(in srgb, var(--sidebar-secondary, #285273) 55%, var(--sidebar-background, #17324d));
 		cursor: pointer;
 		transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
 	}
@@ -53,7 +53,7 @@
 	.mobileMenuButton:hover,
 	.mobileMenuButton:focus-visible {
 		border-color: var(--sidebar-brand);
-		background: #285273;
+		background: var(--sidebar-secondary, #285273);
 		outline: none;
 		transform: scale(1.04);
 	}
@@ -66,8 +66,12 @@
 		left: 18px;
 		width: min(284px, calc(100vw - 36px));
 		margin: 0;
-		border: 1px solid #31584c;
-		background: #17324d;
+		border: 1px solid color-mix(in srgb, var(--sidebar-brand) 48%, var(--sidebar-background));
+		border-radius: 12px;
+		padding: 12px 14px;
+		color: var(--sidebar-title, #fff);
+		background: color-mix(in srgb, var(--sidebar-secondary, #285273) 42%, var(--sidebar-background, #17324d));
+		box-shadow: 0 12px 30px color-mix(in srgb, var(--sidebar-background, #17324d) 42%, transparent);
 	}
 
 	.businessSelector {

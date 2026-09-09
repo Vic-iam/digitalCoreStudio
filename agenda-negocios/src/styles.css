@@ -205,7 +205,7 @@ button {
   border: 0;
   border-radius: 8px;
   padding: 12px 14px;
-  color: #aac0b2;
+  color: var(--sidebar-text, #aac0b2);
   text-decoration: none;
   background: transparent;
   text-align: left;
@@ -213,7 +213,7 @@ button {
 }
 .sidebar-nav a:hover,
 .sidebar-nav a.active {
-  color: #fff;
+  color: var(--sidebar-title, #fff);
   background: var(--sidebar-secondary, #285273);
 }
 .sidebar-nav a.active {
@@ -221,11 +221,11 @@ button {
 }
 .logout-button {
   margin-top: auto;
-  color: #aac0b2;
+  color: var(--sidebar-text, #aac0b2);
   width: 100%;
 }
 .logout-button:hover {
-  color: #fff;
+  color: var(--sidebar-title, #fff);
   background: var(--sidebar-secondary, #285273);
 }
 
@@ -467,13 +467,14 @@ tr:last-child td {
     max-height: none;
     overflow-y: auto;
     margin: 0;
-    padding: 84px 18px 86px;
+    padding: 84px 18px 106px;
     border: 0;
-    border-right: 1px solid #31584c;
+    border-right: 1px solid color-mix(in srgb, var(--sidebar-brand) 42%, var(--sidebar-background));
+    border-bottom-right-radius: 18px;
     visibility: hidden;
     opacity: 0;
-    background: #17324d;
-    box-shadow: 18px 0 42px #102a4333;
+    background: var(--sidebar-background, #17324d);
+    box-shadow: 18px 0 42px color-mix(in srgb, var(--sidebar-background, #17324d) 35%, transparent);
     transform: translateX(-105%);
     transition: transform 300ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease, visibility 300ms ease;
   }
@@ -1383,6 +1384,17 @@ button:disabled {
 .schedule-panel {
   padding: 0;
   overflow: hidden;
+  position: relative;
+  border-color: color-mix(in srgb, var(--business-primary, #39714d) 24%, #dce6ee);
+  box-shadow: 0 18px 42px #19352d12;
+  animation: schedule-panel-enter 520ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.schedule-panel::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--business-primary, #39714d), var(--business-secondary, #285273), var(--business-primary, #39714d));
+  content: "";
 }
 .schedule-summary {
   display: flex;
@@ -1595,7 +1607,15 @@ button:disabled {
   border-bottom: 1px solid #e1e9e0;
   background: #fbfcfa;
   color: #506057;
+  animation: schedule-day-enter 480ms cubic-bezier(.22, 1, .36, 1) both;
 }
+.schedule-grid > .schedule-day-heading:nth-child(2) { animation-delay: 60ms; }
+.schedule-grid > .schedule-day-heading:nth-child(3) { animation-delay: 100ms; }
+.schedule-grid > .schedule-day-heading:nth-child(4) { animation-delay: 140ms; }
+.schedule-grid > .schedule-day-heading:nth-child(5) { animation-delay: 180ms; }
+.schedule-grid > .schedule-day-heading:nth-child(6) { animation-delay: 220ms; }
+.schedule-grid > .schedule-day-heading:nth-child(7) { animation-delay: 260ms; }
+.schedule-grid > .schedule-day-heading:nth-child(8) { animation-delay: 300ms; }
 .schedule-day-heading span {
   font-size: 11px;
   text-transform: uppercase;
@@ -1612,7 +1632,8 @@ button:disabled {
   white-space: nowrap;
 }
 .schedule-day-heading.today {
-  background: #e5f1e6;
+  background: linear-gradient(180deg, #e5f1e6 0%, #f7fbf7 100%);
+  box-shadow: inset 0 -3px var(--business-primary, #39714d);
 }
 .day-view-navigation {
   display: inline-flex;
@@ -1698,6 +1719,16 @@ button:disabled {
   background: #e8f3e9;
   color: #19352d;
   text-align: left;
+  box-shadow: 0 3px 8px #19352d0a;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  animation: appointment-enter 420ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.schedule-appointment:hover:not(:disabled),
+.schedule-appointment:focus-visible:not(:disabled) {
+  z-index: 1;
+  box-shadow: 0 8px 16px #19352d1c;
+  outline: 0;
+  transform: translateY(-2px) scale(1.015);
 }
 .schedule-appointment span {
   overflow: hidden;
@@ -1868,5 +1899,44 @@ button:disabled {
   }
   .booking-modal {
     max-height: 94vh;
+  }
+}
+
+@keyframes schedule-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes schedule-day-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes appointment-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schedule-panel,
+  .schedule-day-heading,
+  .schedule-appointment {
+    animation: none;
+    transition: none;
   }
 }

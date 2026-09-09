@@ -574,7 +574,6 @@
   min-height: 38px;
   place-items: center;
   border: 1px solid transparent;
-  border-radius: 50%;
   color: var(--ink);
   background: transparent;
   font-weight: 700;
