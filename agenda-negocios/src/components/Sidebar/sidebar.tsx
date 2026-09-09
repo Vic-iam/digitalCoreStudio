@@ -71,6 +71,7 @@ export default function Sidebar() {
         "--sidebar-secondary": selectedBusiness?.secondary_color ?? "#285273",
         "--sidebar-background": selectedBusiness?.background_color ?? "#17324d",
         "--sidebar-text": selectedBusiness?.text_color ?? "#dce9df",
+        "--sidebar-title": selectedBusiness?.title_color ?? "#ffffff",
       } as CSSProperties}
     >
       {publicBusinessIdentifier ? (

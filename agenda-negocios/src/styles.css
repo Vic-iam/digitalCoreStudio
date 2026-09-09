@@ -184,11 +184,11 @@ button {
   line-height: 0.95;
 }
 .brand-copy strong {
-  color: #fff;
+  color: var(--sidebar-title, #fff);
   font-size: 23px;
 }
 .brand-copy span {
-  color: #fff;
+  color: var(--sidebar-title, #fff);
   font-size: 13px;
   letter-spacing: 2px;
   text-transform: uppercase;
