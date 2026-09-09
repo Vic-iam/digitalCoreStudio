@@ -190,39 +190,17 @@ export default function AdminCreateUser() {
               Dirección
               <input type="text" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Escribe la dirección del negocio" required />
             </label>
-            <label className="field">
-              Color principal
-              <div className={styles.colorField}>
-                <input
-                  type="color"
-                  value={primaryColor}
-                  onChange={(event) => setPrimaryColor(event.target.value)}
-                  aria-label="Elegir color de la página pública"
-                />
-                <span>{primaryColor}</span>
-              </div>
-            </label>
-            <label className="field">
-              Color secundario
-              <div className={styles.colorField}>
-                <input type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value)} aria-label="Elegir color secundario" />
-                <span>{secondaryColor}</span>
-              </div>
-            </label>
-            <label className="field">
-              Fondo
-              <div className={styles.colorField}>
-                <input type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} aria-label="Elegir color de fondo" />
-                <span>{backgroundColor}</span>
-              </div>
-            </label>
-            <label className="field">
-              Color de texto
-              <div className={styles.colorField}>
-                <input type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} aria-label="Elegir color de texto" />
-                <span>{textColor}</span>
-              </div>
-            </label>
+          </div>
+          <div className={styles.sectionTitle}>
+            <Building2 size={18} />
+            <div><strong>Identidad visual</strong><span>Colores del panel de administración y de la página pública</span></div>
+          </div>
+          <div className={`${styles.fieldsGrid} ${styles.paletteGrid}`}>
+            <div className={styles.paletteIntro}>Elegí una paleta coherente. Los cambios se aplican automáticamente a botones, navegación, fondos y textos.</div>
+            <label className="field">Color de marca<span className={styles.fieldHint}>Botones y elementos destacados</span><div className={styles.colorField}><input type="color" value={primaryColor} onChange={(event) => setPrimaryColor(event.target.value)} aria-label="Elegir color de marca" /><span>{primaryColor}</span></div></label>
+            <label className="field">Color secundario<span className={styles.fieldHint}>Navegación y acciones secundarias</span><div className={styles.colorField}><input type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value)} aria-label="Elegir color secundario" /><span>{secondaryColor}</span></div></label>
+            <label className="field">Color de fondo<span className={styles.fieldHint}>Superficie principal de la aplicación</span><div className={styles.colorField}><input type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} aria-label="Elegir color de fondo" /><span>{backgroundColor}</span></div></label>
+            <label className="field">Color de texto<span className={styles.fieldHint}>Títulos y contenido principal</span><div className={styles.colorField}><input type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} aria-label="Elegir color de texto" /><span>{textColor}</span></div></label>
           </div>
           <div className={styles.sectionTitle}>
             <Building2 size={18} />

@@ -105,6 +105,9 @@
   background: #fff;
 }
 .fieldWide { grid-column: 1 / -1; }
+.paletteGrid { margin-top: 0; }
+.paletteIntro { grid-column: 1 / -1; color: #526579; font-size: 12px; line-height: 1.5; }
+.fieldHint { display: block; margin-top: -3px; color: #8291a0; font-size: 11px; font-weight: 400; }
 .colorField { display: flex; align-items: center; gap: 10px; }
 .colorField input[type="color"] {
   width: 44px;

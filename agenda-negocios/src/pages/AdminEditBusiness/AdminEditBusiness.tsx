@@ -78,7 +78,12 @@ export default function AdminEditBusiness() {
           <label className="field">Teléfono<input value={form.phone} onChange={(event) => updateField("phone", event.target.value)} /></label>
           <label className="field">Dirección<input value={form.address} onChange={(event) => updateField("address", event.target.value)} /></label>
           <label className="field">Moneda<select value={form.currencyCode} onChange={(event) => updateField("currencyCode", event.target.value as CurrencyCode)}>{currencyOptions.map((currency) => <option value={currency.code} key={currency.code}>{currency.label} ({currency.code})</option>)}</select></label>
-          {(["primaryColor", "secondaryColor", "backgroundColor", "textColor"] as const).map((key) => <label className="field" key={key}>{key === "primaryColor" ? "Color principal" : key === "secondaryColor" ? "Color secundario" : key === "backgroundColor" ? "Color de fondo" : "Color de texto"}<span className={styles.colorField}><input type="color" value={form[key]} onChange={(event) => updateField(key, event.target.value)} /><span>{form[key]}</span></span></label>)}
+          
+          <div className={styles.sectionTitle}><Building2 size={18} /><div><strong>Identidad visual</strong><span>Colores del panel y de la página pública</span></div></div>
+          <div className={`${styles.fieldsGrid} ${styles.paletteGrid}`}>
+            <div className={styles.paletteIntro}>Editá cada área de color sin afectar los datos operativos del negocio.</div>
+            {(["primaryColor", "secondaryColor", "backgroundColor", "textColor"] as const).map((key) => <label className="field" key={key}>{key === "primaryColor" ? "Color de marca" : key === "secondaryColor" ? "Color secundario" : key === "backgroundColor" ? "Color de fondo" : "Color de texto"}<span className={styles.fieldHint}>{key === "primaryColor" ? "Botones y destacados" : key === "secondaryColor" ? "Navegación y acciones" : key === "backgroundColor" ? "Superficie principal" : "Títulos y contenido"}</span><span className={styles.colorField}><input type="color" value={form[key]} onChange={(event) => updateField(key, event.target.value)} /><span>{form[key]}</span></span></label>)}
+          </div>
           <div className="form-actions"><button className="button-primary" type="submit" disabled={saving}><Save size={17} /> {saving ? "Guardando..." : "Guardar cambios"}</button></div>
         </form>
         )}
