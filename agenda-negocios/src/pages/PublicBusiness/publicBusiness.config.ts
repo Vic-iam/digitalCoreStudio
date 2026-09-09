@@ -142,7 +142,7 @@ const businessOverrides: Record<string, BusinessPageContent> = {
   // },
 
   "4563ff7c-3237-454a-955b-ef91b5112f29": {
-    heroImageUrl: "/publicidad/kotitas/kotitas.png",
+    heroImageUrl: "https://digital-core-studio-ylp6.vercel.app/publicidad/kotitas.png",
   },
 };
 
