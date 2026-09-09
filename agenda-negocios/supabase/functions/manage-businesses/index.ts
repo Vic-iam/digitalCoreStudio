@@ -5,6 +5,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+type BusinessRow = {
+  owner_id: string;
+  [key: string]: unknown;
+};
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -26,7 +31,7 @@ Deno.serve(async (request) => {
     if (body.action === "list") {
       const { data, error } = await admin.from("businesses").select("*").order("name");
       if (error) throw error;
-      const businesses = await Promise.all((data ?? []).map(async (business) => {
+      const businesses = await Promise.all((data as BusinessRow[] ?? []).map(async (business: BusinessRow) => {
         const { data: ownerData } = await admin.auth.admin.getUserById(business.owner_id);
         return { ...business, owner_email: ownerData.user?.email ?? "" };
       }));
