@@ -36,35 +36,64 @@ body {
   color: var(--business-text, var(--color-ink));
   background: var(--business-background, var(--color-page));
 }
+.business-theme .page-content,
+.business-theme .page-content > section,
+.business-theme .page-content > main {
+  color: var(--business-text, var(--color-ink));
+  background-color: var(--business-background, var(--color-page));
+}
 .business-theme .page-content {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--business-background) 82%, #fff), var(--business-background));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--business-background) 88%, #fff), var(--business-background));
 }
 .business-theme .page-header {
-  border-bottom-color: color-mix(in srgb, var(--business-primary) 20%, #dce6ee);
+  border-bottom-color: color-mix(in srgb, var(--business-primary) 42%, var(--business-background));
 }
 .business-theme .page-header h1,
 .business-theme .panel h2,
 .business-theme .stat-value,
 .business-theme h2,
 .business-theme h3 {
-  color: var(--business-title, var(--business-text));
+  color: var(--business-title, var(--business-text)) !important;
 }
 .business-theme .panel,
 .business-theme .stat-card {
-  border-color: color-mix(in srgb, var(--business-primary) 24%, #dce6ee);
-  background: color-mix(in srgb, var(--business-background) 82%, #fff);
+  border-color: color-mix(in srgb, var(--business-primary) 42%, var(--business-background));
+  background: color-mix(in srgb, var(--business-background) 88%, #fff);
 }
 .business-theme thead {
-  background: color-mix(in srgb, var(--business-secondary) 10%, var(--business-background));
+  background: color-mix(in srgb, var(--business-secondary) 14%, var(--business-background));
 }
 .business-theme .button-primary {
-  background: var(--business-primary);
+  border-color: var(--business-primary);
+  background: var(--business-primary) !important;
   color: #fff;
 }
 .business-theme .button-secondary {
-  border-color: color-mix(in srgb, var(--business-secondary) 42%, #cdddea);
-  color: var(--business-secondary);
-  background: color-mix(in srgb, var(--business-secondary) 8%, var(--business-background));
+  border-color: var(--business-secondary) !important;
+  color: var(--business-secondary) !important;
+  background: color-mix(in srgb, var(--business-secondary) 12%, var(--business-background)) !important;
+}
+.business-theme .button-primary:hover,
+.business-theme .button-secondary:hover {
+  border-color: var(--business-title);
+  filter: brightness(0.94);
+}
+.business-theme .eyebrow,
+.business-theme .page-header p,
+.business-theme .panel-subtitle,
+.business-theme .muted {
+  color: color-mix(in srgb, var(--business-text) 66%, #fff) !important;
+}
+.business-theme .field input,
+.business-theme .field select,
+.business-theme .field textarea,
+.business-theme .table-wrap {
+  border-color: color-mix(in srgb, var(--business-primary) 38%, var(--business-background));
+  background-color: color-mix(in srgb, var(--business-background) 92%, #fff);
+}
+.business-theme td,
+.business-theme th {
+  border-color: color-mix(in srgb, var(--business-primary) 22%, var(--business-background));
 }
 .route-loading {
   display: flex;

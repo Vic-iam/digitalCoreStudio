@@ -16,12 +16,12 @@
   gap: 20px;
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e7eef5;
+  border-bottom: 1px solid color-mix(in srgb, var(--business-primary, #39714d) 30%, var(--business-background, #eef3f8));
 }
 
 .listHeader h2 {
   margin: 3px 0 0;
-  color: var(--business-text, #17324d);
+  color: var(--business-title, #17324d);
   font: 700 21px "Space Grotesk", sans-serif;
 }
 
@@ -38,9 +38,9 @@
   place-items: center;
   border-radius: 50%;
   color: #fff;
-  background: #285273;
+  background: var(--business-secondary, #285273);
   font-weight: 800;
-  box-shadow: 0 7px 15px #28527325;
+  box-shadow: 0 7px 15px color-mix(in srgb, var(--business-secondary, #285273) 25%, transparent);
 }
 
 .listRow {
@@ -48,7 +48,7 @@
 }
 
 .listRow:hover {
-  background: #f5f9fc;
+  background: color-mix(in srgb, var(--business-secondary, #285273) 8%, var(--business-background, #eef3f8));
 }
 
 .listDateCell,
@@ -60,7 +60,7 @@
 .listClientCell strong {
   display: block;
   margin-bottom: 4px;
-  color: #17324d;
+  color: var(--business-title, #17324d);
 }
 
 .listDateCell small,
@@ -70,7 +70,7 @@
 }
 
 .listPriceCell {
-  color: #285273;
+  color: var(--business-secondary, #285273);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -81,11 +81,11 @@
 
 .listEditButton {
   margin-right: 8px;
-  border: 1px solid #cdddea;
+  border: 1px solid color-mix(in srgb, var(--business-secondary, #285273) 50%, var(--business-background, #eef3f8));
   border-radius: 7px;
   padding: 7px 10px;
-  color: #285273;
-  background: #f5f9fc;
+  color: var(--business-secondary, #285273);
+  background: color-mix(in srgb, var(--business-secondary, #285273) 8%, var(--business-background, #eef3f8));
   cursor: pointer;
   font-size: 12px;
   font-weight: 800;
@@ -94,8 +94,8 @@
 
 .listEditButton:hover,
 .listEditButton:focus-visible {
-  border-color: #4279a4;
-  background: #e7f0f7;
+  border-color: var(--business-primary, #39714d);
+  background: color-mix(in srgb, var(--business-primary, #39714d) 14%, var(--business-background, #eef3f8));
   outline: none;
   transform: translateY(-1px);
 }

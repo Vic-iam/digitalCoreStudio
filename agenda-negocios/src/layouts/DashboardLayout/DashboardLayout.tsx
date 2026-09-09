@@ -20,7 +20,12 @@ export default function DashboardLayout() {
   });
 
   useEffect(() => {
-    void getMyBusiness().then(setBusiness).catch(() => setBusiness(null));
+    void getMyBusiness().then((currentBusiness) => {
+      setBusiness(currentBusiness);
+      if (currentBusiness) {
+        localStorage.setItem("agenda-active-business-palette", JSON.stringify(currentBusiness));
+      }
+    }).catch(() => setBusiness(null));
   }, []);
 
   useEffect(() => {
