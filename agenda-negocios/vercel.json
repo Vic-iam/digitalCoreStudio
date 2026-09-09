@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|favicon\.svg$|publicidad/.+\.(?:png|jpe?g|webp|gif)$).*)",
       "destination": "/index.html"
     }
   ]
