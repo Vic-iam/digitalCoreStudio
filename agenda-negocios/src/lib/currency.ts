@@ -15,10 +15,16 @@ export const currencyOptions = [
 export type CurrencyCode = (typeof currencyOptions)[number]["code"];
 
 export function formatCurrency(amount: number, currency: CurrencyCode = "ARS") {
+  if (currency === "ARS") {
+    return `${amount.toLocaleString("es-AR", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })}$`;
+  }
+
   return amount.toLocaleString("es-AR", {
     style: "currency",
     currency,
-    currencyDisplay: currency === "ARS" ? "code" : "symbol",
     maximumFractionDigits: currency === "PYG" || currency === "CLP" ? 0 : 2,
   });
 }
