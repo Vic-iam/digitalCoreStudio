@@ -69,7 +69,7 @@ export default function Dashboard() {
       <header className="page-header">
         <div>
           <p className="eyebrow">Resumen de actividad</p>
-          <h1>Hola, {business?.name ?? "tu negocio"}</h1>
+          <h1>{business?.name ?? "tu negocio"}</h1>
           <p>Todo lo importante de hoy, en un solo lugar.</p>
         </div>
         <Link className="button-primary" to="/turnos">

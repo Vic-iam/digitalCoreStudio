@@ -114,6 +114,30 @@ body {
   border-radius: 50%;
   animation: route-loading-spin 700ms linear infinite;
 }
+.navigation-loader {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--business-primary, #39714d), var(--business-secondary, #285273), var(--business-primary, #39714d));
+  background-size: 200% 100%;
+  animation: navigation-loader-enter 180ms ease-out, navigation-loader-progress 900ms ease-in-out infinite;
+}
+@keyframes navigation-loader-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes navigation-loader-progress {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-loader {
+    animation: none;
+  }
+}
 @keyframes route-loading-spin {
   to { transform: rotate(360deg); }
 }
@@ -641,7 +665,7 @@ tr:last-child td {
   border-radius: 6px;
 }
 button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
 }
 @media (max-width: 1000px) {

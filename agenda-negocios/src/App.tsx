@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
@@ -18,6 +19,26 @@ const Inventory = lazy(() => import("./pages/Inventory/Inventory"));
 const Appointments = lazy(() => import("./pages/Appointments/Appointments"));
 const Professionals = lazy(() => import("./pages/Professionals/Professionals"));
 
+function NavigationLoader() {
+  const location = useLocation();
+  const previousLocationKey = useRef(location.key);
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  useEffect(() => {
+    if (previousLocationKey.current === location.key) return;
+
+    previousLocationKey.current = location.key;
+    setIsNavigating(true);
+    const timeoutId = window.setTimeout(() => setIsNavigating(false), 700);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [location.key]);
+
+  return isNavigating ? (
+    <div className="navigation-loader" role="status" aria-label="Cargando sesión" />
+  ) : null;
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -30,6 +51,7 @@ function App() {
             </main>
           }
         >
+          <NavigationLoader />
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
