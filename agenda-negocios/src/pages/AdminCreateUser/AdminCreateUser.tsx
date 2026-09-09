@@ -35,6 +35,7 @@ export default function AdminCreateUser() {
   const [secondaryColor, setSecondaryColor] = useState("#285273");
   const [backgroundColor, setBackgroundColor] = useState("#f2f6fa");
   const [textColor, setTextColor] = useState("#17324d");
+  const [titleColor, setTitleColor] = useState("#102a43");
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
   const [workingHours, setWorkingHours] = useState<WorkingHours>(() =>
     buildSchedule(WEEKDAYS, "09:00", "18:00"),
@@ -99,6 +100,7 @@ export default function AdminCreateUser() {
         secondaryColor,
         backgroundColor,
         textColor,
+        titleColor,
         workingHours,
       });
       const publicSlug = created.business.public_slug ?? created.business.id;
@@ -201,6 +203,7 @@ export default function AdminCreateUser() {
             <label className="field">Color secundario<span className={styles.fieldHint}>Navegación y acciones secundarias</span><div className={styles.colorField}><input type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value)} aria-label="Elegir color secundario" /><span>{secondaryColor}</span></div></label>
             <label className="field">Color de fondo<span className={styles.fieldHint}>Superficie principal de la aplicación</span><div className={styles.colorField}><input type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} aria-label="Elegir color de fondo" /><span>{backgroundColor}</span></div></label>
             <label className="field">Color de texto<span className={styles.fieldHint}>Títulos y contenido principal</span><div className={styles.colorField}><input type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} aria-label="Elegir color de texto" /><span>{textColor}</span></div></label>
+            <label className="field">Color de títulos<span className={styles.fieldHint}>Títulos de páginas y secciones</span><div className={styles.colorField}><input type="color" value={titleColor} onChange={(event) => setTitleColor(event.target.value)} aria-label="Elegir color de títulos" /><span>{titleColor}</span></div></label>
           </div>
           <div className={styles.sectionTitle}>
             <Building2 size={18} />

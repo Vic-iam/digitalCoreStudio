@@ -32,7 +32,9 @@ export default function Sidebar() {
         : availableBusinesses[0]?.id ?? "";
       const activeBusinessId = selected ?? "";
       setSelectedBusinessIdState(activeBusinessId);
+      const activeBusiness = availableBusinesses.find((business) => business.id === activeBusinessId);
       if (activeBusinessId) setSelectedBusinessId(activeBusinessId);
+      if (activeBusiness) localStorage.setItem("agenda-active-business-palette", JSON.stringify(activeBusiness));
     });
   }, []);
 

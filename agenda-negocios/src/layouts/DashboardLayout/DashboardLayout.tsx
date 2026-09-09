@@ -11,7 +11,13 @@ export default function DashboardLayout() {
   const location = useLocation();
   const previousPath = useRef(location.pathname);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [business, setBusiness] = useState<Business | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("agenda-active-business-palette") ?? "null") as Business | null;
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     void getMyBusiness().then(setBusiness).catch(() => setBusiness(null));
@@ -37,6 +43,7 @@ export default function DashboardLayout() {
         "--business-secondary": business?.secondary_color ?? "#285273",
         "--business-background": business?.background_color ?? "#eef3f8",
         "--business-text": business?.text_color ?? "#17221d",
+        "--business-title": business?.title_color ?? "#102a43",
       } as CSSProperties}
     >
       <Sidebar />

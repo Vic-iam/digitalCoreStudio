@@ -13,6 +13,7 @@ export type Business = {
 	secondary_color?: string;
 	background_color?: string;
 	text_color?: string;
+	title_color?: string;
 	currency_code: CurrencyCode;
 	working_hours: Record<string, { enabled: boolean; open: string; close: string }>;
 	created_at: string;

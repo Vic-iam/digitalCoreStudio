@@ -17,6 +17,7 @@ export type NewBusinessAccountData = NewUserData & {
   secondaryColor?: string;
   backgroundColor?: string;
   textColor?: string;
+  titleColor?: string;
   workingHours?: WorkingHours;
 };
 
@@ -57,6 +58,7 @@ export async function getAdminBusinesses() {
   if (data?.error) throw new Error(data.error);
   return data.businesses as Array<{
     id: string;
+    owner_email: string;
     name: string;
     business_type: string;
     phone: string | null;
@@ -66,11 +68,13 @@ export async function getAdminBusinesses() {
     secondary_color?: string;
     background_color?: string;
     text_color?: string;
+    title_color?: string;
   }>;
 }
 
 export async function updateAdminBusiness(input: {
   id: string;
+  email: string;
   name: string;
   businessType: string;
   phone: string;
@@ -80,6 +84,7 @@ export async function updateAdminBusiness(input: {
   secondaryColor: string;
   backgroundColor: string;
   textColor: string;
+  titleColor: string;
 }) {
   const { data, error } = await supabase.functions.invoke("manage-businesses", {
     body: { ...input },

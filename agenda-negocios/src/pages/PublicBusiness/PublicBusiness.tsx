@@ -37,6 +37,7 @@ type PublicBusinessData = Pick<
   | "secondary_color"
   | "background_color"
   | "text_color"
+  | "title_color"
   | "currency_code"
   | "working_hours"
 >;
@@ -311,6 +312,7 @@ export default function PublicBusiness() {
           "--secondary": business.secondary_color || "#285273",
           "--page-background": business.background_color || "#f2f6fa",
           "--text": business.text_color || "#17324d",
+          "--title": business.title_color || business.primary_color || "#102a43",
         } as CSSProperties
       }
     >

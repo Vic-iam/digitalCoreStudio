@@ -6,7 +6,7 @@
 
 .formPanel {
   align-items: end;
-  border-color: #d7e3ef;
+  border-color: color-mix(in srgb, var(--business-primary, #39714d) 24%, #d7e3ef);
   box-shadow: 0 12px 28px #17324d0d;
 }
 
@@ -20,15 +20,15 @@
 
 .formIntro h2 {
   margin: 0;
-  color: #17324d;
+  color: var(--business-title, #17324d);
   font: 600 19px "Space Grotesk", sans-serif;
 }
 
 .formHint,
 .countBadge {
   border-radius: 999px;
-  background: #edf4fb;
-  color: #285273;
+  background: color-mix(in srgb, var(--business-secondary, #285273) 10%, var(--business-background, #eef3f8));
+  color: var(--business-secondary, #285273);
   font-size: 12px;
   font-weight: 700;
 }
@@ -65,7 +65,7 @@
 }
 
 .professionalName {
-  color: #17324d;
+  color: var(--business-title, #17324d);
   font-size: 15px;
 }
 
@@ -81,7 +81,7 @@
 }
 
 .positionLabel {
-  color: #285273;
+  color: var(--business-secondary, #285273);
   font-size: 14px;
 }
 

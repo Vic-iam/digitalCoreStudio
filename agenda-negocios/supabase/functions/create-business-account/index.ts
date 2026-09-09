@@ -45,6 +45,7 @@ Deno.serve(async (request) => {
     const secondaryColor = String(body.secondaryColor ?? "#285273").trim();
     const backgroundColor = String(body.backgroundColor ?? "#f2f6fa").trim();
     const textColor = String(body.textColor ?? "#17324d").trim();
+    const titleColor = String(body.titleColor ?? "#102a43").trim();
     const workingHours = body.workingHours ?? {};
     const supportedCurrencies = [
       "ARS", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "BRL", "UYU", "PYG",
@@ -104,6 +105,7 @@ Deno.serve(async (request) => {
         secondary_color: validColor(secondaryColor) ? secondaryColor : "#285273",
         background_color: validColor(backgroundColor) ? backgroundColor : "#f2f6fa",
         text_color: validColor(textColor) ? textColor : "#17324d",
+        title_color: validColor(titleColor) ? titleColor : "#102a43",
         currency_code: currencyCode,
         working_hours: workingHours,
       })

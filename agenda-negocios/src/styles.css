@@ -44,8 +44,10 @@ body {
 }
 .business-theme .page-header h1,
 .business-theme .panel h2,
-.business-theme .stat-value {
-  color: var(--business-text);
+.business-theme .stat-value,
+.business-theme h2,
+.business-theme h3 {
+  color: var(--business-title, var(--business-text));
 }
 .business-theme .panel,
 .business-theme .stat-card {

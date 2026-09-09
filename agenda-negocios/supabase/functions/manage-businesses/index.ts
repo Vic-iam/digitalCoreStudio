@@ -26,18 +26,36 @@ Deno.serve(async (request) => {
     if (body.action === "list") {
       const { data, error } = await admin.from("businesses").select("*").order("name");
       if (error) throw error;
-      return json({ businesses: data ?? [] });
+      const businesses = await Promise.all((data ?? []).map(async (business) => {
+        const { data: ownerData } = await admin.auth.admin.getUserById(business.owner_id);
+        return { ...business, owner_email: ownerData.user?.email ?? "" };
+      }));
+      return json({ businesses });
     }
 
     const id = String(body.id ?? "");
     const name = String(body.name ?? "").trim();
+    const email = String(body.email ?? "").trim().toLowerCase();
     const businessType = String(body.businessType ?? "").trim();
     const currencyCode = String(body.currencyCode ?? "ARS").toUpperCase();
-    const colors = [body.primaryColor, body.secondaryColor, body.backgroundColor, body.textColor].map((value) => String(value ?? "").trim());
+    const colors = [body.primaryColor, body.secondaryColor, body.backgroundColor, body.textColor, body.titleColor].map((value) => String(value ?? "").trim());
     const supportedCurrencies = ["ARS", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "BRL", "UYU", "PYG"];
-    if (!id || !name || !businessType || !supportedCurrencies.includes(currencyCode) || colors.some((color) => !/^#[0-9a-f]{6}$/i.test(color))) {
-      return json({ error: "Revisá nombre, tipo, moneda y colores" }, 400);
+    if (!id || !name || !businessType || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !supportedCurrencies.includes(currencyCode) || colors.some((color) => !/^#[0-9a-f]{6}$/i.test(color))) {
+      return json({ error: "Revisá nombre, correo, tipo, moneda y colores" }, 400);
     }
+
+    const { data: currentBusiness, error: currentBusinessError } = await admin
+      .from("businesses")
+      .select("owner_id")
+      .eq("id", id)
+      .single();
+    if (currentBusinessError) throw currentBusinessError;
+
+    const { error: emailError } = await admin.auth.admin.updateUserById(currentBusiness.owner_id, {
+      email,
+      email_confirm: true,
+    });
+    if (emailError) return json({ error: emailError.message }, 400);
 
     const { data, error } = await admin.from("businesses").update({
       name,
@@ -49,6 +67,7 @@ Deno.serve(async (request) => {
       secondary_color: colors[1],
       background_color: colors[2],
       text_color: colors[3],
+      title_color: colors[4],
     }).eq("id", id).select().single();
     if (error) throw error;
     return json({ business: data });
