@@ -140,6 +140,10 @@ const businessOverrides: Record<string, BusinessPageContent> = {
   // "uuid-del-negocio": {
   //   heroImageUrl: "https://tu-dominio.com/imagen-del-negocio.jpg",
   // },
+
+   "4563ff7c-3237-454a-955b-ef91b5112f29": {
+    heroImageUrl: "https://digital-core-studio-ylp6.vercel.app/publicidad/kotitas/kotitas.jpg",
+   }
 };
 
 export function getBusinessPageContent(
