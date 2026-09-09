@@ -13,12 +13,23 @@ import styles from "./Style/Sidebar.module.css";
 import { applyBusinessBranding } from "../../lib/branding";
 import { Banknote, BarChart3, Building2, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Menu, Users, X } from "lucide-react";
 
+function getCachedBusiness(): Business | null {
+  try {
+    return JSON.parse(localStorage.getItem("agenda-active-business-palette") ?? "null") as Business | null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Sidebar() {
   const navigate = useNavigate();
   const { logout, user } = useAuth();
   const isAdmin = user?.id === import.meta.env.VITE_ADMIN_USER_ID;
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [selectedBusinessId, setSelectedBusinessIdState] = useState("");
+  const [businesses, setBusinesses] = useState<Business[]>(() => {
+    const cachedBusiness = getCachedBusiness();
+    return cachedBusiness ? [cachedBusiness] : [];
+  });
+  const [selectedBusinessId, setSelectedBusinessIdState] = useState(() => getCachedBusiness()?.id ?? "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const selectedBusiness = businesses.find((business) => business.id === selectedBusinessId);
   const publicBusinessIdentifier = selectedBusiness?.public_slug ?? selectedBusinessId;
