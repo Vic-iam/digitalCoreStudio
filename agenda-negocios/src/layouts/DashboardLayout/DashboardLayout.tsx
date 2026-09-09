@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Sidebar from "../../components/Sidebar/sidebar";
 import Loading from "../../components/Loading/Loading";
+import NotificationBell from "../../components/NotificationBell/NotificationBell";
+import { getMyBusiness } from "../../services/businesses.service";
+import type { Business } from "../../types";
 import { Outlet, useLocation } from "react-router";
 import styles from "./Style/DashboardLayout.module.css";
 
@@ -8,6 +11,11 @@ export default function DashboardLayout() {
   const location = useLocation();
   const previousPath = useRef(location.pathname);
   const [isNavigating, setIsNavigating] = useState(false);
+  const [business, setBusiness] = useState<Business | null>(null);
+
+  useEffect(() => {
+    void getMyBusiness().then(setBusiness).catch(() => setBusiness(null));
+  }, []);
 
   useEffect(() => {
     if (previousPath.current === location.pathname) {
@@ -22,10 +30,21 @@ export default function DashboardLayout() {
   }, [location.pathname]);
 
   return (
-    <div className={`${styles.shell} app-shell`}>
+    <div
+      className={`${styles.shell} app-shell business-theme`}
+      style={{
+        "--business-primary": business?.primary_color ?? "#39714d",
+        "--business-secondary": business?.secondary_color ?? "#285273",
+        "--business-background": business?.background_color ?? "#eef3f8",
+        "--business-text": business?.text_color ?? "#17221d",
+      } as CSSProperties}
+    >
       <Sidebar />
 
       <main className="page-content">
+        <div className={styles.globalActions}>
+          <NotificationBell />
+        </div>
         {isNavigating && (
           <div className={styles.navigationLoader}>
             <Loading label="Cargando..." />

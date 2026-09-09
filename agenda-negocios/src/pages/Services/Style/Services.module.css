@@ -85,6 +85,7 @@
 .productBadge { background: #fff5d8; color: #866918; }
 .actionsCell { white-space: nowrap; }
 .actionsCell :global(.icon-button) { margin-left: 6px; }
+.checkboxField { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 540px) {
 	.formIntro { align-items: flex-start; }
 	.formIntro h2 { font-size: 17px; }

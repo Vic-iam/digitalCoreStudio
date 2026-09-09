@@ -13,6 +13,7 @@ const DashboardLayout = lazy(() => import("./layouts/DashboardLayout/DashboardLa
 const CashRegister = lazy(() => import("./pages/CashRegister/CashRegister"));
 const Reports = lazy(() => import("./pages/Reports/Reports"));
 const AdminCreateUser = lazy(() => import("./pages/AdminCreateUser/AdminCreateUser"));
+const AdminEditBusiness = lazy(() => import("./pages/AdminEditBusiness/AdminEditBusiness"));
 const Inventory = lazy(() => import("./pages/Inventory/Inventory"));
 const Appointments = lazy(() => import("./pages/Appointments/Appointments"));
 const Professionals = lazy(() => import("./pages/Professionals/Professionals"));
@@ -25,7 +26,7 @@ function App() {
           fallback={
             <main className="route-loading" aria-live="polite">
               <span className="route-loading-spinner" aria-hidden="true" />
-              Cargando sección...
+              Cargando...
             </main>
           }
         >
@@ -38,6 +39,7 @@ function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="/admin/crear-negocio" element={<AdminCreateUser />} />
+              <Route path="/admin/editar-negocio" element={<AdminEditBusiness />} />
 
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />

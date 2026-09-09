@@ -20,6 +20,7 @@ import { getPublicServices } from "../../services/services.service";
 import type { Business, Professional, Service } from "../../types";
 import { formatCurrency } from "../../lib/currency";
 import { getScheduleForDate } from "../../lib/working-hours";
+import { applyBusinessBranding } from "../../lib/branding";
 import styles from "./PublicBusiness.module.css";
 import { getBusinessPageContent } from "./publicBusiness.config";
 
@@ -31,7 +32,11 @@ type PublicBusinessData = Pick<
   | "business_type"
   | "phone"
   | "address"
+  | "logo_url"
   | "primary_color"
+  | "secondary_color"
+  | "background_color"
+  | "text_color"
   | "currency_code"
   | "working_hours"
 >;
@@ -124,6 +129,10 @@ export default function PublicBusiness() {
   }
 
   useEffect(() => {
+    applyBusinessBranding(business);
+  }, [business]);
+
+  useEffect(() => {
     void (async () => {
       try {
         if (!businessSlug) {
@@ -184,10 +193,11 @@ export default function PublicBusiness() {
     const [closeHour, closeMinute] = schedule.close.split(":").map(Number);
     const opening = openHour * 60 + openMinute;
     const closing = closeHour * 60 + closeMinute;
-    for (let minutes = opening; minutes + selectedService.duration_minutes <= closing; minutes += 30) {
+    const bookingDuration = selectedService.duration_minutes > 0 ? selectedService.duration_minutes : 30;
+    for (let minutes = opening; minutes + bookingDuration <= closing; minutes += 30) {
       const value = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
       const start = new Date(`${selectedDate}T${value}:00`);
-      const end = new Date(start.getTime() + selectedService.duration_minutes * 60000);
+      const end = new Date(start.getTime() + bookingDuration * 60000);
       const busy = busyRanges.find((range) => new Date(range.starts_at).getTime() < end.getTime() && new Date(range.ends_at).getTime() > start.getTime());
       options.push({ value, label: busy ? `${value} - ${busy.kind === "break" ? "Pausa" : "Reservado"}` : `${value} - Disponible`, disabled: Boolean(busy), reason: busy?.kind });
     }
@@ -223,8 +233,9 @@ export default function PublicBusiness() {
       setSuccess("");
       setWhatsappUrl("");
       const start = new Date(`${values.date}T${values.time}:00`);
+      const bookingDuration = selectedService.duration_minutes > 0 ? selectedService.duration_minutes : 30;
       const end = new Date(
-        start.getTime() + selectedService.duration_minutes * 60 * 1000,
+        start.getTime() + bookingDuration * 60 * 1000,
       );
       if (start.getTime() < Date.now()) {
         setError("Elegí un horario futuro para solicitar el turno.");
@@ -295,7 +306,12 @@ export default function PublicBusiness() {
     <div
       className={styles.site}
       style={
-        { "--brand": business.primary_color || "#102a43" } as CSSProperties
+        {
+          "--brand": business.primary_color || "#102a43",
+          "--secondary": business.secondary_color || "#285273",
+          "--page-background": business.background_color || "#f2f6fa",
+          "--text": business.text_color || "#17324d",
+        } as CSSProperties
       }
     >
       <header className={styles.navbar}>
@@ -304,7 +320,13 @@ export default function PublicBusiness() {
           href="#inicio"
           onClick={() => setMenuOpen(false)}
         >
-          <span>{business.name.charAt(0).toUpperCase()}</span>
+          <span>
+            {business.logo_url ? (
+              <img src={business.logo_url} alt="" />
+            ) : (
+              business.name.charAt(0).toUpperCase()
+            )}
+          </span>
           {business.name}
         </a>
         <button
@@ -405,7 +427,7 @@ export default function PublicBusiness() {
                 </p>
                 <div className={styles.serviceMeta}>
                   <span>
-                    <Clock3 size={15} /> {service.duration_minutes} min
+                    <Clock3 size={15} /> {service.duration_minutes > 0 ? `${service.duration_minutes} min` : "Sin tiempo estimado"}
                   </span>
                   <strong>
                     {formatCurrency(service.price, business.currency_code)}
@@ -478,7 +500,7 @@ export default function PublicBusiness() {
                   <option value="">Elegí un servicio</option>
                   {services.map((service) => (
                     <option value={service.id} key={service.id}>
-                      {service.name} · {service.duration_minutes} min
+                      {service.name} · {service.duration_minutes > 0 ? `${service.duration_minutes} min` : "Sin tiempo estimado"}
                     </option>
                   ))}
                 </select>
@@ -590,7 +612,13 @@ export default function PublicBusiness() {
       <footer className={styles.footer}>
         <div>
           <a className={styles.logo} href="#inicio">
-            <span>{business.name.charAt(0).toUpperCase()}</span>
+            <span>
+              {business.logo_url ? (
+                <img src={business.logo_url} alt="" />
+              ) : (
+                business.name.charAt(0).toUpperCase()
+              )}
+            </span>
             {business.name}
           </a>
           <p>{content.footerTagline}</p>

@@ -62,10 +62,10 @@ export async function getPublicBusiness(businessSlug: string) {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessSlug);
   const { data, error } = await supabase
     .from("businesses")
-    .select("id, name, public_slug, business_type, phone, address, primary_color, currency_code, working_hours")
+    .select("id, name, public_slug, business_type, phone, address, logo_url, primary_color, secondary_color, background_color, text_color, currency_code, working_hours")
     .eq(isUuid ? "id" : "public_slug", businessSlug)
     .single();
 
   if (error) throw error;
-  return data as Pick<Business, "id" | "name" | "public_slug" | "business_type" | "phone" | "address" | "primary_color" | "currency_code" | "working_hours">;
+  return data as Pick<Business, "id" | "name" | "public_slug" | "business_type" | "phone" | "address" | "logo_url" | "primary_color" | "secondary_color" | "background_color" | "text_color" | "currency_code" | "working_hours">;
 }

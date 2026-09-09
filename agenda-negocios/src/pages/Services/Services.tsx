@@ -23,6 +23,7 @@ export default function Services() {
   const [description, setDescription] = useState("");
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [duration, setDuration] = useState("30");
+  const [noEstimatedDuration, setNoEstimatedDuration] = useState(false);
   const [price, setPrice] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -54,7 +55,7 @@ export default function Services() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const serviceName = name.trim();
-    const durationMinutes = Number(duration);
+    const durationMinutes = noEstimatedDuration ? 0 : Number(duration);
     const priceValue = Number(price);
 
     setError("");
@@ -65,7 +66,7 @@ export default function Services() {
       return;
     }
 
-    if (!Number.isInteger(durationMinutes) || durationMinutes < 5) {
+    if (!noEstimatedDuration && (!Number.isInteger(durationMinutes) || durationMinutes < 5)) {
       setError("La duración debe ser un número entero de al menos 5 minutos.");
       return;
     }
@@ -113,6 +114,7 @@ export default function Services() {
       setName("");
       setDescription("");
       setDuration("30");
+      setNoEstimatedDuration(false);
       setPrice("");
       setShowForm(false);
       setSuccess(
@@ -136,6 +138,7 @@ export default function Services() {
     setEditingService(service);
     setName(service.name);
     setDescription(service.description ?? "");
+    setNoEstimatedDuration(service.duration_minutes === 0);
     setDuration(String(service.duration_minutes || 30));
     setPrice(String(service.price));
     setError("");
@@ -149,6 +152,7 @@ export default function Services() {
     setName("");
     setDescription("");
     setDuration("30");
+    setNoEstimatedDuration(false);
     setPrice("");
   }
 
@@ -259,8 +263,20 @@ export default function Services() {
               step="5"
               value={duration}
               onChange={(event) => setDuration(event.target.value)}
-              required
+              disabled={noEstimatedDuration}
+              required={!noEstimatedDuration}
             />
+          </label>
+          <label className="field">
+            <span>Tiempo estimado</span>
+            <span className={styles.checkboxField}>
+              <input
+                type="checkbox"
+                checked={noEstimatedDuration}
+                onChange={(event) => setNoEstimatedDuration(event.target.checked)}
+              />
+              Sin tiempo estimado
+            </span>
           </label>
           <label className="field">
             Precio ({currency})
@@ -319,7 +335,7 @@ export default function Services() {
                       </small>
                     </td>
                     <td>
-                      {service.duration_minutes} min
+                      {service.duration_minutes > 0 ? `${service.duration_minutes} min` : "Sin tiempo estimado"}
                     </td>
                     <td className={styles.priceCell}>
                       {formatCurrency(service.price, currency)}

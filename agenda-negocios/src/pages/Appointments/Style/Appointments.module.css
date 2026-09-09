@@ -3,9 +3,9 @@
 }
 
 .listPanel {
-  border: 1px solid #d7e3ef;
+  border: 1px solid color-mix(in srgb, var(--business-primary, #39714d) 24%, #d7e3ef);
   border-radius: 14px;
-  background: #fff;
+  background: color-mix(in srgb, var(--business-background, #eef3f8) 82%, #fff);
   box-shadow: 0 10px 28px #17324d0b;
 }
 
@@ -21,7 +21,7 @@
 
 .listHeader h2 {
   margin: 3px 0 0;
-  color: #17324d;
+  color: var(--business-text, #17324d);
   font: 700 21px "Space Grotesk", sans-serif;
 }
 

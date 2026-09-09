@@ -32,6 +32,38 @@ body {
     radial-gradient(circle at 92% 0%, #dce8f4 0, transparent 30%),
     linear-gradient(135deg, #f7faff 0%, var(--color-page) 55%, #e7eef6 100%);
 }
+.business-theme {
+  color: var(--business-text, var(--color-ink));
+  background: var(--business-background, var(--color-page));
+}
+.business-theme .page-content {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--business-background) 82%, #fff), var(--business-background));
+}
+.business-theme .page-header {
+  border-bottom-color: color-mix(in srgb, var(--business-primary) 20%, #dce6ee);
+}
+.business-theme .page-header h1,
+.business-theme .panel h2,
+.business-theme .stat-value {
+  color: var(--business-text);
+}
+.business-theme .panel,
+.business-theme .stat-card {
+  border-color: color-mix(in srgb, var(--business-primary) 24%, #dce6ee);
+  background: color-mix(in srgb, var(--business-background) 82%, #fff);
+}
+.business-theme thead {
+  background: color-mix(in srgb, var(--business-secondary) 10%, var(--business-background));
+}
+.business-theme .button-primary {
+  background: var(--business-primary);
+  color: #fff;
+}
+.business-theme .button-secondary {
+  border-color: color-mix(in srgb, var(--business-secondary) 42%, #cdddea);
+  color: var(--business-secondary);
+  background: color-mix(in srgb, var(--business-secondary) 8%, var(--business-background));
+}
 .route-loading {
   display: flex;
   min-height: 100vh;
@@ -71,8 +103,8 @@ button {
 }
 .sidebar {
   width: 248px;
-  background: #17324d;
-  color: #dce9df;
+  background: var(--sidebar-background, #17324d);
+  color: var(--sidebar-text, #dce9df);
   padding: 30px 18px 20px;
   display: flex;
   flex-direction: column;
@@ -107,6 +139,12 @@ button {
   color: #17324d;
   border-radius: 10px;
 }
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
 .brand-copy {
   margin: 0 10px 48px 0;
   display: flex;
@@ -119,7 +157,7 @@ button {
   font-size: 23px;
 }
 .brand-copy span {
-  color: var(--sidebar-brand);
+  color: #fff;
   font-size: 13px;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -145,7 +183,7 @@ button {
 .sidebar-nav a:hover,
 .sidebar-nav a.active {
   color: #fff;
-  background: #285273;
+  background: var(--sidebar-secondary, #285273);
 }
 .sidebar-nav a.active {
   box-shadow: inset 3px 0 var(--sidebar-brand);
@@ -157,7 +195,7 @@ button {
 }
 .logout-button:hover {
   color: #fff;
-  background: #285273;
+  background: var(--sidebar-secondary, #285273);
 }
 
 /* Shared page structure */
@@ -168,6 +206,7 @@ button {
   padding: clamp(24px, 4vw, 40px) var(--space-page);
   max-width: 1440px;
 }
+
 .page-header {
   display: flex;
   justify-content: space-between;

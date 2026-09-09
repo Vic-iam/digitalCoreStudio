@@ -32,6 +32,9 @@ export default function AdminCreateUser() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#102a43");
+  const [secondaryColor, setSecondaryColor] = useState("#285273");
+  const [backgroundColor, setBackgroundColor] = useState("#f2f6fa");
+  const [textColor, setTextColor] = useState("#17324d");
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
   const [workingHours, setWorkingHours] = useState<WorkingHours>(() =>
     buildSchedule(WEEKDAYS, "09:00", "18:00"),
@@ -93,6 +96,9 @@ export default function AdminCreateUser() {
         address,
         currencyCode,
         primaryColor,
+        secondaryColor,
+        backgroundColor,
+        textColor,
         workingHours,
       });
       const publicSlug = created.business.public_slug ?? created.business.id;
@@ -185,7 +191,7 @@ export default function AdminCreateUser() {
               <input type="text" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Escribe la dirección del negocio" required />
             </label>
             <label className="field">
-              Color de la página pública
+              Color principal
               <div className={styles.colorField}>
                 <input
                   type="color"
@@ -194,6 +200,27 @@ export default function AdminCreateUser() {
                   aria-label="Elegir color de la página pública"
                 />
                 <span>{primaryColor}</span>
+              </div>
+            </label>
+            <label className="field">
+              Color secundario
+              <div className={styles.colorField}>
+                <input type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value)} aria-label="Elegir color secundario" />
+                <span>{secondaryColor}</span>
+              </div>
+            </label>
+            <label className="field">
+              Fondo
+              <div className={styles.colorField}>
+                <input type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} aria-label="Elegir color de fondo" />
+                <span>{backgroundColor}</span>
+              </div>
+            </label>
+            <label className="field">
+              Color de texto
+              <div className={styles.colorField}>
+                <input type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} aria-label="Elegir color de texto" />
+                <span>{textColor}</span>
               </div>
             </label>
           </div>

@@ -42,10 +42,14 @@ Deno.serve(async (request) => {
     const address = String(body.address ?? "").trim();
     const currencyCode = String(body.currencyCode ?? "ARS").trim().toUpperCase();
     const primaryColor = String(body.primaryColor ?? "#102a43").trim();
+    const secondaryColor = String(body.secondaryColor ?? "#285273").trim();
+    const backgroundColor = String(body.backgroundColor ?? "#f2f6fa").trim();
+    const textColor = String(body.textColor ?? "#17324d").trim();
     const workingHours = body.workingHours ?? {};
     const supportedCurrencies = [
       "ARS", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "BRL", "UYU", "PYG",
     ];
+    const validColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
 
     if (
       !email ||
@@ -97,6 +101,9 @@ Deno.serve(async (request) => {
         phone: phone || null,
         address: address || null,
         primary_color: /^#[0-9a-f]{6}$/i.test(primaryColor) ? primaryColor : "#102a43",
+        secondary_color: validColor(secondaryColor) ? secondaryColor : "#285273",
+        background_color: validColor(backgroundColor) ? backgroundColor : "#f2f6fa",
+        text_color: validColor(textColor) ? textColor : "#17324d",
         currency_code: currencyCode,
         working_hours: workingHours,
       })

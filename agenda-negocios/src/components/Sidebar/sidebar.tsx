@@ -10,11 +10,13 @@ import { useAuth } from "../../context/useAuth";
 import { getMyBusinesses, getSelectedBusinessId, setSelectedBusinessId } from "../../services/businesses.service";
 import type { Business } from "../../types";
 import styles from "./Style/Sidebar.module.css";
-import { Banknote, BarChart3, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Menu, Users, X } from "lucide-react";
+import { applyBusinessBranding } from "../../lib/branding";
+import { Banknote, BarChart3, Building2, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Menu, Users, X } from "lucide-react";
 
 export default function Sidebar() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const isAdmin = user?.id === import.meta.env.VITE_ADMIN_USER_ID;
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [selectedBusinessId, setSelectedBusinessIdState] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -33,6 +35,10 @@ export default function Sidebar() {
       if (activeBusinessId) setSelectedBusinessId(activeBusinessId);
     });
   }, []);
+
+  useEffect(() => {
+    applyBusinessBranding(selectedBusiness ?? null);
+  }, [selectedBusiness]);
 
   function handleBusinessChange(businessId: string) {
     setSelectedBusinessId(businessId);
@@ -58,7 +64,12 @@ export default function Sidebar() {
   return (
     <aside
       className={`${styles.sidebar} sidebar`}
-      style={{ "--sidebar-brand": selectedBusiness?.primary_color ?? "#edc85b" } as CSSProperties}
+      style={{
+        "--sidebar-brand": selectedBusiness?.primary_color ?? "#edc85b",
+        "--sidebar-secondary": selectedBusiness?.secondary_color ?? "#285273",
+        "--sidebar-background": selectedBusiness?.background_color ?? "#17324d",
+        "--sidebar-text": selectedBusiness?.text_color ?? "#dce9df",
+      } as CSSProperties}
     >
       {publicBusinessIdentifier ? (
         <Link
@@ -67,13 +78,11 @@ export default function Sidebar() {
           aria-label="Ir a la publicidad del negocio"
           title="Ver publicidad del negocio"
         >
-          <span className="brand-mark"><CalendarDays size={20} /></span>
-          <span className="brand-copy"><strong>Agenda</strong><span>negocios</span></span>
+          <span className="brand-copy"><strong>{selectedBusiness?.name ?? "Negocio"}</strong><span>Administración</span></span>
         </Link>
       ) : (
         <div className="brand-link">
-          <span className="brand-mark"><CalendarDays size={20} /></span>
-          <span className="brand-copy"><strong>Agenda</strong><span>negocios</span></span>
+          <span className="brand-copy"><strong>Negocio</strong><span>Administración</span></span>
         </div>
       )}
       <button
@@ -133,6 +142,12 @@ export default function Sidebar() {
         <NavLink to="/clientes" className={({ isActive }) => isActive ? "active" : ""}>
           <CircleUserRound size={18} /> Clientes
         </NavLink>
+
+        {isAdmin && (
+          <NavLink to="/admin/editar-negocio" className={({ isActive }) => isActive ? "active" : ""}>
+            <Building2 size={18} /> Editar negocio
+          </NavLink>
+        )}
 
 
 

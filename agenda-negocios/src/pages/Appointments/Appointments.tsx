@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bell, CalendarPlus, ChevronLeft, ChevronRight, Clock3, PauseCircle } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock3, PauseCircle } from "lucide-react";
 import Select from "react-select";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -154,9 +154,6 @@ export default function Appointments() {
   const [isCreatingService, setIsCreatingService] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [error, setError] = useState("");
-  const [notifications, setNotifications] = useState<Appointment[]>([]);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [selectedNotification, setSelectedNotification] = useState<Appointment | null>(null);
   const knownAppointmentIds = useRef(new Set<string>());
   const isSubmitDisabled =
     isSaving ||
@@ -318,9 +315,7 @@ export default function Appointments() {
             refreshedAppointments.map((appointment) => appointment.id),
           );
           setAppointments(refreshedAppointments);
-          if (newAppointment) {
-            setNotifications((current) => [newAppointment, ...current].slice(0, 10));
-          }
+          void newAppointment;
         },
       )
       .subscribe();
@@ -341,15 +336,6 @@ export default function Appointments() {
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [showForm]);
-
-  useEffect(() => {
-    if (!selectedNotification) return;
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setSelectedNotification(null);
-    }
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [selectedNotification]);
 
   function appointmentsForDay(day: Date) {
     return appointments.filter(
@@ -516,8 +502,8 @@ export default function Appointments() {
       return;
     }
 
-    if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
-      setError("La duración del servicio debe ser mayor que 0.");
+    if (!Number.isFinite(durationMinutes) || durationMinutes < 0) {
+      setError("La duración del servicio no puede ser negativa.");
       return;
     }
 
@@ -587,16 +573,15 @@ export default function Appointments() {
         return;
       }
       const start = new Date(`${formDate}T${formTime}:00`);
-      const end = new Date(
-        start.getTime() + service.duration_minutes * 60 * 1000,
-      );
+      const bookingDuration = service.duration_minutes > 0 ? service.duration_minutes : 30;
+      const end = new Date(start.getTime() + bookingDuration * 60 * 1000);
       const schedule = business
         ? getScheduleForDate(business.working_hours, new Date(`${formDate}T12:00:00`))
         : undefined;
       if (
         !schedule?.enabled ||
         timeToMinutes(formTime) < timeToMinutes(schedule.open) ||
-        timeToMinutes(formTime) + service.duration_minutes > timeToMinutes(schedule.close)
+        timeToMinutes(formTime) + bookingDuration > timeToMinutes(schedule.close)
       ) {
         setError("El turno queda fuera del horario de atención configurado.");
         return;
@@ -748,66 +733,6 @@ export default function Appointments() {
           <p>Gestioná los turnos y horarios disponibles.</p>
         </div>
         <div className="appointment-header-actions">
-          <div className={styles.notificationArea}>
-            <button
-              className={styles.notificationButton}
-              type="button"
-              onClick={() => setShowNotifications((current) => !current)}
-              aria-label={notifications.length > 0 ? `${notifications.length} nuevos turnos` : "Notificaciones"}
-              aria-expanded={showNotifications}
-              title="Notificaciones de nuevos turnos"
-            >
-              <Bell size={18} />
-              {notifications.length > 0 && (
-                <span className={styles.notificationCount}>{notifications.length}</span>
-              )}
-            </button>
-            {showNotifications && (
-              <div className={styles.notificationPanel} role="status">
-                <div className={styles.notificationHeader}>
-                  <strong>Nuevos turnos</strong>
-                  {notifications.length > 0 && (
-                    <button
-                      className={styles.clearNotifications}
-                      type="button"
-                      onClick={() => setNotifications([])}
-                    >
-                      Marcar leídos
-                    </button>
-                  )}
-                </div>
-                {notifications.length === 0 ? (
-                  <p className={styles.emptyNotifications}>No hay novedades.</p>
-                ) : (
-                  notifications.map((appointment) => (
-                    <button
-                      className={styles.notificationItem}
-                      type="button"
-                      key={appointment.id}
-                      onClick={() => {
-                        setSelectedNotification(appointment);
-                        setShowNotifications(false);
-                      }}
-                    >
-                      <strong>{appointment.client?.name ?? "Cliente"}</strong>
-                      <span>
-                        {new Date(appointment.starts_at).toLocaleDateString("es-AR", {
-                          day: "numeric",
-                          month: "short",
-                        })} · {formatTime(appointment.starts_at)}
-                      </span>
-                      <small>
-                        {appointment.service?.name ?? "Nuevo turno"} · {professionalName(appointment.professional_id)}
-                      </small>
-                      <small>
-                        {appointment.client?.phone || appointment.client?.email || "Sin contacto"}
-                      </small>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
           <button
             className="button-primary"
             type="button"
@@ -854,97 +779,6 @@ export default function Appointments() {
       </header>
       {error && <p className="error-message">{error}</p>}
       {successMessage && <p className="success-message">{successMessage}</p>}
-      {selectedNotification && (
-        <div
-          className="modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedNotification(null);
-          }}
-        >
-          <section
-            className={styles.notificationDetailsModal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="notification-details-title"
-          >
-            <div className={styles.notificationDetailsHeader}>
-              <div>
-                <p className="eyebrow">Solicitud recibida</p>
-                <h2 id="notification-details-title">Detalle del turno</h2>
-              </div>
-              <button
-                className="icon-button modal-close"
-                type="button"
-                aria-label="Cerrar detalle de la solicitud"
-                title="Cerrar"
-                onClick={() => setSelectedNotification(null)}
-              >
-                ×
-              </button>
-            </div>
-            <div className={styles.notificationDetailsDate}>
-              <strong>
-                {new Date(selectedNotification.starts_at).toLocaleDateString("es-AR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-              </strong>
-              <span>{formatTime(selectedNotification.starts_at)} hs</span>
-            </div>
-            <dl className={styles.notificationDetailsGrid}>
-              <div>
-                <dt>Cliente</dt>
-                <dd>{selectedNotification.client?.name ?? "Sin nombre"}</dd>
-              </div>
-              <div>
-                <dt>Teléfono</dt>
-                <dd>{selectedNotification.client?.phone || "No informado"}</dd>
-              </div>
-              <div>
-                <dt>Correo</dt>
-                <dd>{selectedNotification.client?.email || "No informado"}</dd>
-              </div>
-              <div>
-                <dt>Servicio solicitado</dt>
-                <dd>{selectedNotification.service?.name ?? "No informado"}</dd>
-              </div>
-              <div>
-                <dt>Profesional</dt>
-                <dd>{professionalName(selectedNotification.professional_id)}</dd>
-              </div>
-              <div>
-                <dt>Descripción del servicio</dt>
-                <dd>{selectedNotification.service?.description || "Sin descripción"}</dd>
-              </div>
-              <div className={styles.notificationDetailsWide}>
-                <dt>Lo que pidió el cliente</dt>
-                <dd>{selectedNotification.notes || "Sin detalles adicionales"}</dd>
-              </div>
-            </dl>
-            <div className={styles.notificationDetailsActions}>
-              <button
-                className="button-primary"
-                type="button"
-                onClick={() => {
-                  openAppointmentEditor(selectedNotification);
-                  setSelectedNotification(null);
-                }}
-              >
-                Editar turno
-              </button>
-              <button
-                className="button-secondary"
-                type="button"
-                onClick={() => setSelectedNotification(null)}
-              >
-                Cerrar
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
       {showBlockForm && (
         <div className="modal-backdrop" role="presentation">
           <form className="panel booking-form booking-modal" onSubmit={(event) => void handleBlockCreate(event)} role="dialog" aria-modal="true">

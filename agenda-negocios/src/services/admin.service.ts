@@ -14,6 +14,9 @@ export type NewBusinessAccountData = NewUserData & {
   address?: string;
   currencyCode?: CurrencyCode;
   primaryColor?: string;
+  secondaryColor?: string;
+  backgroundColor?: string;
+  textColor?: string;
   workingHours?: WorkingHours;
 };
 
@@ -44,5 +47,54 @@ export async function createBusinessAccount(account: NewBusinessAccountData) {
     user: { id: string; email: string };
     business: { id: string; name: string; public_slug?: string | null };
   };
+}
+
+export async function getAdminBusinesses() {
+  const { data, error } = await supabase.functions.invoke("manage-businesses", {
+    body: { action: "list" },
+  });
+  if (error) throw normalizeAdminFunctionError(error);
+  if (data?.error) throw new Error(data.error);
+  return data.businesses as Array<{
+    id: string;
+    name: string;
+    business_type: string;
+    phone: string | null;
+    address: string | null;
+    currency_code: CurrencyCode;
+    primary_color: string;
+    secondary_color?: string;
+    background_color?: string;
+    text_color?: string;
+  }>;
+}
+
+export async function updateAdminBusiness(input: {
+  id: string;
+  name: string;
+  businessType: string;
+  phone: string;
+  address: string;
+  currencyCode: CurrencyCode;
+  primaryColor: string;
+  secondaryColor: string;
+  backgroundColor: string;
+  textColor: string;
+}) {
+  const { data, error } = await supabase.functions.invoke("manage-businesses", {
+    body: { ...input },
+  });
+  if (error) throw normalizeAdminFunctionError(error);
+  if (data?.error) throw new Error(data.error);
+  return data.business;
+}
+
+function normalizeAdminFunctionError(error: { message: string }) {
+  if (error.message.toLowerCase().includes("failed to send a request")) {
+    return new Error(
+      "No se pudo conectar con manage-businesses. Desplegá la Edge Function manage-businesses en Supabase y verificá el secreto ADMIN_USER_ID.",
+    );
+  }
+  return error;
 }
 

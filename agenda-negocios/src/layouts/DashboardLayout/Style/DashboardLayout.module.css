@@ -1,5 +1,14 @@
 .shell { min-height: 100vh; }
 
+.globalActions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	justify-content: flex-end;
+	min-height: 42px;
+	margin-bottom: 14px;
+}
+
 .navigationLoader {
 	align-items: center;
 	animation: loaderEnter 180ms ease-out;
