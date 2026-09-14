@@ -226,6 +226,7 @@ export default function Appointments() {
   );
 
   useEffect(() => {
+    if (showForm || showBlockForm) return;
     if (!scheduleScrollRef.current) return;
     const now = new Date();
     const currentHourStr = `${String(now.getHours()).padStart(2, "0")}:00`;
@@ -240,7 +241,7 @@ export default function Appointments() {
         scheduleScrollRef.current.scrollTop = Math.max(0, topPos);
       }
     }
-  }, [view, selectedDate, visibleTimeSlots]);
+  }, [view, selectedDate, visibleTimeSlots, showForm, showBlockForm]);
   const formSchedule = business
     ? getScheduleForDate(business.working_hours, dateFromKey(formDate) ?? new Date())
     : undefined;

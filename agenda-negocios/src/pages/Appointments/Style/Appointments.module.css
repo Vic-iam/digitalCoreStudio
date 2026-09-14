@@ -423,6 +423,8 @@
 }
 
 .page :global(.booking-modal) {
+  display: flex;
+  flex-direction: column;
   border: 0;
   border-left: 1px solid #d7e3ef;
   border-radius: 0;
@@ -432,11 +434,13 @@
 .page :global(.booking-modal .panel-header) {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
+  flex-shrink: 0;
   margin: 0;
   padding: 20px 24px;
   border-bottom: 1px solid #e7eef5;
   background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .page :global(.booking-modal .panel-header h2) {
