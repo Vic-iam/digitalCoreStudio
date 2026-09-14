@@ -3,7 +3,8 @@
   display: grid;
   place-items: center;
   padding: clamp(22px, 4vw, 56px);
-  background: #f4f7fb;
+  background: #ffffff;
+  animation: pageFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .card {
@@ -243,6 +244,53 @@
 }
 .publicUrlMessage a { overflow-wrap: anywhere; color: #39714d; font-weight: 700; }
 .publicUrlMessage span { color: #557060; }
+
+.themePreview {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #d7e1e9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.3s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+.themePreviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.themePreviewTitle {
+  font: 700 15px "Space Grotesk", sans-serif;
+}
+.themePreviewText {
+  font-size: 13px;
+  opacity: 0.9;
+}
+.themePreviewActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.themePreviewButtonPrimary {
+  padding: 8px 14px;
+  border-radius: 6px;
+  font: 700 12px "Space Grotesk", sans-serif;
+  border: none;
+  cursor: default;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+.themePreviewButtonSecondary {
+  padding: 7px 12px;
+  border-radius: 6px;
+  font: 700 12px "Space Grotesk", sans-serif;
+  border: 1px solid currentColor;
+  cursor: default;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
 
 @media (max-width: 720px) {
   .card { grid-template-columns: 1fr; }

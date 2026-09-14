@@ -14,7 +14,7 @@ export default function AdminEditBusiness() {
   const isAdmin = user?.id === import.meta.env.VITE_ADMIN_USER_ID;
   const [businesses, setBusinesses] = useState<EditableBusiness[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", businessType: "", phone: "", address: "", currencyCode: "ARS" as CurrencyCode, primaryColor: "#102a43", secondaryColor: "#285273", backgroundColor: "#f2f6fa", textColor: "#17324d", titleColor: "#102a43" });
+  const [form, setForm] = useState({ name: "", email: "", businessType: "", phone: "", address: "", currencyCode: "ARS" as CurrencyCode, primaryColor: "#102a43", secondaryColor: "#285273", backgroundColor: "#ffffff", textColor: "#17221d", titleColor: "#102a43" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,7 +28,7 @@ export default function AdminEditBusiness() {
 
   function selectBusiness(business: EditableBusiness) {
     setSelectedId(business.id);
-    setForm({ name: business.name, email: business.owner_email, businessType: business.business_type, phone: business.phone ?? "", address: business.address ?? "", currencyCode: business.currency_code, primaryColor: business.primary_color, secondaryColor: business.secondary_color ?? "#285273", backgroundColor: business.background_color ?? "#f2f6fa", textColor: business.text_color ?? "#17324d", titleColor: business.title_color ?? "#102a43" });
+    setForm({ name: business.name, email: business.owner_email, businessType: business.business_type, phone: business.phone ?? "", address: business.address ?? "", currencyCode: business.currency_code, primaryColor: business.primary_color, secondaryColor: business.secondary_color ?? "#285273", backgroundColor: business.background_color ?? "#ffffff", textColor: business.text_color ?? "#17221d", titleColor: business.title_color ?? "#102a43" });
     setMessage("");
   }
 
@@ -43,6 +43,7 @@ export default function AdminEditBusiness() {
     try {
       const updated = await updateAdminBusiness({ id: selectedId, ...form });
       setBusinesses((current) => current.map((business) => business.id === updated.id ? updated : business));
+      localStorage.setItem("agenda-active-business-palette", JSON.stringify(updated));
       setMessage("Negocio actualizado correctamente.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo actualizar el negocio");

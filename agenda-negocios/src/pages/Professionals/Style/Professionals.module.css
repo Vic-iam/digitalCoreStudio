@@ -27,7 +27,7 @@
 .formHint,
 .countBadge {
   border-radius: 999px;
-  background: color-mix(in srgb, var(--business-secondary, #285273) 10%, var(--business-background, #eef3f8));
+  background: color-mix(in srgb, var(--business-secondary, #285273) 10%, var(--business-background, #ffffff));
   color: var(--business-secondary, #285273);
   font-size: 12px;
   font-weight: 700;

@@ -54,7 +54,11 @@ type BookingFormValues = {
 
 type BusyRange = { starts_at: string; ends_at: string; kind: "appointment" | "break" };
 
-const today = new Date().toISOString().slice(0, 10);
+function localTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function buildWhatsappUrl(phone: string | null, message: string) {
@@ -81,10 +85,18 @@ export default function PublicBusiness() {
   const [busyRanges, setBusyRanges] = useState<BusyRange[]>([]);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const [bookingStep, setBookingStep] = useState<1 | 2 | 3>(1);
+  const [nowTimestamp, setNowTimestamp] = useState(() => Date.now());
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const date = new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
   });
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setNowTimestamp(Date.now());
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, []);
   const {
     register,
     handleSubmit,
@@ -200,10 +212,22 @@ export default function PublicBusiness() {
       const start = new Date(`${selectedDate}T${value}:00`);
       const end = new Date(start.getTime() + bookingDuration * 60000);
       const busy = busyRanges.find((range) => new Date(range.starts_at).getTime() < end.getTime() && new Date(range.ends_at).getTime() > start.getTime());
-      options.push({ value, label: busy ? `${value} - ${busy.kind === "break" ? "Pausa" : "Reservado"}` : `${value} - Disponible`, disabled: Boolean(busy), reason: busy?.kind });
+      const isPast = start.getTime() < nowTimestamp;
+      const disabled = Boolean(busy) || isPast;
+
+      options.push({
+        value,
+        label: busy
+          ? `${value} - ${busy.kind === "break" ? "Pausa" : "Reservado"}`
+          : isPast
+            ? `${value} - Pasado`
+            : `${value} - Disponible`,
+        disabled,
+        reason: busy?.kind ?? (isPast ? "past" : undefined),
+      });
     }
     return options;
-  }, [business, busyRanges, selectedDate, selectedService]);
+  }, [business, busyRanges, selectedDate, selectedService, nowTimestamp]);
 
   useEffect(() => {
     if (!business || !selectedDate) return;
@@ -310,7 +334,7 @@ export default function PublicBusiness() {
         {
           "--brand": business.primary_color || "#102a43",
           "--secondary": business.secondary_color || "#285273",
-          "--page-background": business.background_color || "#f2f6fa",
+          "--page-background": business.background_color || "#ffffff",
           "--text": business.text_color || "#17324d",
           "--title": business.title_color || business.primary_color || "#102a43",
         } as CSSProperties
@@ -542,7 +566,7 @@ export default function PublicBusiness() {
                       type="button"
                       key={dateKey(day)}
                       className={selectedDate === dateKey(day) ? styles.calendarDaySelected : styles.calendarDay}
-                      disabled={dateKey(day) < today}
+                      disabled={dateKey(day) < localTodayKey()}
                       onClick={() => chooseDate(day)}
                     >
                       {day.getDate()}

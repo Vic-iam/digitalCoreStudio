@@ -28,9 +28,9 @@ export default function DashboardLayout() {
     <div
       className={`${styles.shell} app-shell business-theme`}
       style={{
-        "--business-primary": business?.primary_color ?? "#39714d",
+        "--business-primary": business?.primary_color ?? "#102a43",
         "--business-secondary": business?.secondary_color ?? "#285273",
-        "--business-background": business?.background_color ?? "#eef3f8",
+        "--business-background": business?.background_color ?? "#ffffff",
         "--business-text": business?.text_color ?? "#17221d",
         "--business-title": business?.title_color ?? "#102a43",
       } as CSSProperties}

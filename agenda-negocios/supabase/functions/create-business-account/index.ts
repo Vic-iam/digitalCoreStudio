@@ -43,8 +43,8 @@ Deno.serve(async (request) => {
     const currencyCode = String(body.currencyCode ?? "ARS").trim().toUpperCase();
     const primaryColor = String(body.primaryColor ?? "#102a43").trim();
     const secondaryColor = String(body.secondaryColor ?? "#285273").trim();
-    const backgroundColor = String(body.backgroundColor ?? "#f2f6fa").trim();
-    const textColor = String(body.textColor ?? "#17324d").trim();
+    const backgroundColor = String(body.backgroundColor ?? "#ffffff").trim();
+    const textColor = String(body.textColor ?? "#17221d").trim();
     const titleColor = String(body.titleColor ?? "#102a43").trim();
     const workingHours = body.workingHours ?? {};
     const supportedCurrencies = [
@@ -103,8 +103,8 @@ Deno.serve(async (request) => {
         address: address || null,
         primary_color: /^#[0-9a-f]{6}$/i.test(primaryColor) ? primaryColor : "#102a43",
         secondary_color: validColor(secondaryColor) ? secondaryColor : "#285273",
-        background_color: validColor(backgroundColor) ? backgroundColor : "#f2f6fa",
-        text_color: validColor(textColor) ? textColor : "#17324d",
+        background_color: validColor(backgroundColor) ? backgroundColor : "#ffffff",
+        text_color: validColor(textColor) ? textColor : "#17221d",
         title_color: validColor(titleColor) ? titleColor : "#102a43",
         currency_code: currencyCode,
         working_hours: workingHours,

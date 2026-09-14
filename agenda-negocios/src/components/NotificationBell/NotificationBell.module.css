@@ -82,28 +82,98 @@
 }
 
 .item {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   width: 100%;
-  gap: 4px;
-  border: 0;
   border-bottom: 1px solid #eef3f7;
   padding: 12px 14px;
-  color: #17324d;
   background: #fff;
+  transition: background 160ms ease;
+}
+
+.item:hover {
+  background: #f8fafc;
+}
+
+.itemInfo {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
   text-align: left;
   cursor: pointer;
 }
 
-.item:hover,
-.item:focus-visible {
-  background: #f5f9fc;
-  outline: none;
+.itemInfo strong {
+  color: #17324d;
+  font-size: 13px;
 }
 
-.item span,
-.item small {
+.itemInfo span,
+.itemInfo small {
   color: #728078;
   font-size: 11px;
+}
+
+.itemPrice {
+  color: #39714d !important;
+  font-weight: 700 !important;
+}
+
+.itemActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.confirmBtn,
+.deleteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease, background 140ms ease;
+}
+
+.confirmBtn {
+  color: #fff;
+  background: #39714d;
+}
+
+.confirmBtn:hover {
+  background: #2b593c;
+  transform: translateY(-1px);
+}
+
+.deleteBtn {
+  color: #a04d45;
+  background: #fbe8e5;
+  border: 1px solid #f2d1cc;
+}
+
+.deleteBtn:hover {
+  background: #f7d2cd;
+  transform: translateY(-1px);
+}
+
+.confirmBtn:disabled,
+.deleteBtn:disabled,
+.confirmModalBtn:disabled,
+.deleteModalBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .backdrop {
@@ -190,8 +260,68 @@
   grid-column: 1 / -1;
 }
 
+.modalActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid #e7eef5;
+  background: #fafbfc;
+  border-radius: 0 0 12px 12px;
+}
+
+.confirmModalBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #39714d;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.confirmModalBtn:hover {
+  background: #2b593c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(57, 113, 77, 0.25);
+}
+
+.deleteModalBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #f2d1cc;
+  border-radius: 8px;
+  color: #a04d45;
+  background: #fbe8e5;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.deleteModalBtn:hover {
+  background: #f7d2cd;
+  transform: translateY(-1px);
+}
+
 @media (max-width: 540px) {
   .detailsGrid {
     grid-template-columns: 1fr;
+  }
+  .modalActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .confirmModalBtn,
+  .deleteModalBtn {
+    justify-content: center;
   }
 }

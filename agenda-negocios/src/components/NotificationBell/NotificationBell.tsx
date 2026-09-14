@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
-import { Bell, X } from "lucide-react";
+import { Bell, Check, Trash2, X } from "lucide-react";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
-import { getAppointments } from "../../services/appointments.service";
+import {
+  deleteAppointment,
+  getAppointments,
+  updateAppointmentStatus,
+} from "../../services/appointments.service";
+import { createCashRegisterEntry } from "../../services/cash-register.service";
 import { supabase } from "../../lib/supabase";
 import type { Appointment } from "../../types";
+import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 import styles from "./NotificationBell.module.css";
+
+const ReactSwal = withReactContent(Swal);
 
 function formatTime(value: string) {
   return new Date(value).toLocaleTimeString("es-AR", {
@@ -13,49 +23,86 @@ function formatTime(value: string) {
   });
 }
 
+function localDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState<Appointment[]>([]);
   const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Appointment | null>(null);
+  const [businessId, setBusinessId] = useState<string>("");
+  const [currency, setCurrency] = useState<CurrencyCode>("ARS");
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let intervalId: number | null = null;
+
+    const fetchPendingAppointments = async (bId: string) => {
+      try {
+        const appointments = await getAppointments(bId);
+        if (cancelled) return;
+
+        const updatedPending = appointments.filter(
+          (appointment) => appointment.status === "pending",
+        );
+
+        setNotifications((prev) => {
+          const prevIds = new Set(prev.map((item) => item.id));
+          const newItems = updatedPending.filter((item) => !prevIds.has(item.id));
+          if (newItems.length > 0 && prev.length > 0) {
+            setUnreadIds((unread) => {
+              const next = new Set(unread);
+              newItems.forEach((item) => next.add(item.id));
+              return next;
+            });
+          }
+          return updatedPending;
+        });
+      } catch {
+        // Ignore background fetch error
+      }
+    };
 
     void (async () => {
       const business = await getMyBusiness();
       if (!business || cancelled) return;
-      const appointments = await getAppointments(business.id);
+
+      setBusinessId(business.id);
+      setCurrency(business.currency_code ?? "ARS");
+
+      const initialAppointments = await getAppointments(business.id);
       if (cancelled) return;
-      const knownIds = new Set(appointments.map((appointment) => appointment.id));
+
+      const initialPending = initialAppointments.filter(
+        (appointment) => appointment.status === "pending",
+      );
+      setNotifications(initialPending);
+      setUnreadIds(new Set(initialPending.map((item) => item.id)));
+
+      // 5-second interval fallback
+      intervalId = window.setInterval(() => {
+        void fetchPendingAppointments(business.id);
+      }, 5000);
 
       channel = supabase
         .channel(`global-notifications-${business.id}`)
         .on(
           "postgres_changes",
           {
-            event: "INSERT",
+            event: "*",
             schema: "public",
             table: "appointments",
             filter: `business_id=eq.${business.id}`,
           },
-          async (payload) => {
-            const appointmentId = String(payload.new.id);
-            if (knownIds.has(appointmentId)) return;
-            const refreshedAppointments = await getAppointments(business.id);
-            const newAppointment = refreshedAppointments.find(
-              (appointment) => appointment.id === appointmentId,
-            );
-            refreshedAppointments.forEach((appointment) => knownIds.add(appointment.id));
-            if (newAppointment) {
-              setNotifications((current) => [newAppointment, ...current].slice(0, 10));
-              setUnreadIds((current) => {
-                const next = new Set(current);
-                next.add(newAppointment.id);
-                return next;
-              });
-            }
+          () => {
+            void fetchPendingAppointments(business.id);
           },
         )
         .subscribe();
@@ -63,6 +110,7 @@ export default function NotificationBell() {
 
     return () => {
       cancelled = true;
+      if (intervalId) window.clearInterval(intervalId);
       if (channel) void supabase.removeChannel(channel);
     };
   }, []);
@@ -83,19 +131,128 @@ export default function NotificationBell() {
     setIsOpen(false);
   }
 
+  async function handleConfirmAppointment(appointment: Appointment, event?: React.MouseEvent) {
+    if (event) event.stopPropagation();
+    if (!businessId || isProcessing) return;
+
+    setIsProcessing(true);
+    try {
+      await updateAppointmentStatus(appointment.id, "confirmed");
+
+      const amount = appointment.price || appointment.service?.price || 0;
+      const dateStr = localDateKey(new Date());
+      const serviceName = appointment.service?.name || "Servicio";
+      const clientName = appointment.client?.name || "Cliente";
+
+      if (amount >= 0) {
+        await createCashRegisterEntry({
+          businessId,
+          date: dateStr,
+          description: `Turno: ${serviceName} - ${clientName}`,
+          amount: amount > 0 ? amount : 0,
+          paymentMethod: "cash",
+          clientName: appointment.client?.name ?? null,
+          clientEmail: appointment.client?.email ?? null,
+          notes: appointment.notes ? `Notas: ${appointment.notes}` : "Turno confirmado desde notificaciones",
+        }).catch(() => undefined);
+      }
+
+      setNotifications((current) => current.filter((item) => item.id !== appointment.id));
+      setUnreadIds((current) => {
+        const next = new Set(current);
+        next.delete(appointment.id);
+        return next;
+      });
+
+      if (selectedNotification?.id === appointment.id) {
+        setSelectedNotification(null);
+      }
+
+      void ReactSwal.fire({
+        title: "¡Turno confirmado!",
+        text: amount > 0
+          ? `El turno fue confirmado y se registró el ingreso de ${formatCurrency(amount, currency)} en la caja.`
+          : "El turno fue confirmado correctamente.",
+        icon: "success",
+        timer: 2500,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      void ReactSwal.fire({
+        title: "Error",
+        text: err instanceof Error ? err.message : "No se pudo confirmar el turno.",
+        icon: "error",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
+  async function handleDeleteAppointment(appointment: Appointment, event?: React.MouseEvent) {
+    if (event) event.stopPropagation();
+    if (isProcessing) return;
+
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar turno?",
+      text: `Se eliminará la solicitud de turno para ${appointment.client?.name ?? "el cliente"}. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#a04d45",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    setIsProcessing(true);
+    try {
+      await deleteAppointment(appointment.id);
+
+      setNotifications((current) => current.filter((item) => item.id !== appointment.id));
+      setUnreadIds((current) => {
+        const next = new Set(current);
+        next.delete(appointment.id);
+        return next;
+      });
+
+      if (selectedNotification?.id === appointment.id) {
+        setSelectedNotification(null);
+      }
+
+      void ReactSwal.fire({
+        title: "Turno eliminado",
+        text: "La solicitud de turno fue eliminada.",
+        icon: "success",
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      void ReactSwal.fire({
+        title: "Error",
+        text: err instanceof Error ? err.message : "No se pudo eliminar el turno.",
+        icon: "error",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
   return (
     <div className={styles.container}>
       <button
         className={styles.button}
         type="button"
         onClick={() => setIsOpen((current) => !current)}
-        aria-label={unreadIds.size > 0 ? `${unreadIds.size} notificaciones sin leer` : "Notificaciones"}
+        aria-label={unreadIds.size > 0 ? `${unreadIds.size} noficiaciones sin leer` : "Notificaciones"}
         aria-expanded={isOpen}
         title="Notificaciones"
       >
         <Bell size={19} />
         {unreadIds.size > 0 && <span className={styles.count}>{unreadIds.size}</span>}
       </button>
+
       {isOpen && (
         <div className={styles.panel} role="status">
           <div className={styles.panelHeader}>
@@ -105,54 +262,146 @@ export default function NotificationBell() {
             )}
           </div>
           {notifications.length === 0 ? (
-            <p className={styles.empty}>No hay novedades.</p>
+            <p className={styles.empty}>No hay turnos pendientes.</p>
           ) : (
             notifications.map((appointment) => (
-              <button
+              <div
                 className={styles.item}
-                type="button"
                 key={appointment.id}
                 data-unread={unreadIds.has(appointment.id)}
-                onClick={() => openNotification(appointment)}
               >
-                <strong>{appointment.client?.name ?? "Cliente"}</strong>
-                <span>
-                  {new Date(appointment.starts_at).toLocaleDateString("es-AR", {
-                    day: "numeric",
-                    month: "short",
-                  })} · {formatTime(appointment.starts_at)}
-                </span>
-                <small>{appointment.service?.name ?? "Nuevo turno"}</small>
-              </button>
+                <button
+                  className={styles.itemInfo}
+                  type="button"
+                  onClick={() => openNotification(appointment)}
+                >
+                  <strong>{appointment.client?.name ?? "Cliente"}</strong>
+                  <span>
+                    {new Date(appointment.starts_at).toLocaleDateString("es-AR", {
+                      day: "numeric",
+                      month: "short",
+                    })} · {formatTime(appointment.starts_at)}
+                  </span>
+                  <small>{appointment.service?.name ?? "Nuevo turno"}</small>
+                  {(appointment.price || appointment.service?.price) ? (
+                    <small className={styles.itemPrice}>
+                      {formatCurrency(appointment.price || appointment.service?.price || 0, currency)}
+                    </small>
+                  ) : null}
+                </button>
+
+                <div className={styles.itemActions}>
+                  <button
+                    type="button"
+                    className={styles.confirmBtn}
+                    title="Confirmar y registrar en caja"
+                    onClick={(e) => void handleConfirmAppointment(appointment, e)}
+                    disabled={isProcessing}
+                  >
+                    <Check size={14} /> Confirmar
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.deleteBtn}
+                    title="Eliminar turno"
+                    onClick={(e) => void handleDeleteAppointment(appointment, e)}
+                    disabled={isProcessing}
+                  >
+                    <Trash2 size={14} /> Eliminar
+                  </button>
+                </div>
+              </div>
             ))
           )}
         </div>
       )}
+
       {selectedNotification && (
-        <div className={styles.backdrop} role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedNotification(null);
-        }}>
-          <section className={styles.details} role="dialog" aria-modal="true" aria-labelledby="notification-details-title">
+        <div
+          className={styles.backdrop}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedNotification(null);
+          }}
+        >
+          <section
+            className={styles.details}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notification-details-title"
+          >
             <div className={styles.detailsHeader}>
               <div>
                 <p>Solicitud recibida</p>
                 <h2 id="notification-details-title">Detalle del turno</h2>
               </div>
-              <button type="button" onClick={() => setSelectedNotification(null)} aria-label="Cerrar detalle">
+              <button
+                type="button"
+                onClick={() => setSelectedNotification(null)}
+                aria-label="Cerrar detalle"
+              >
                 <X size={18} />
               </button>
             </div>
             <div className={styles.date}>
-              <strong>{new Date(selectedNotification.starts_at).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}</strong>
+              <strong>
+                {new Date(selectedNotification.starts_at).toLocaleDateString("es-AR", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
+              </strong>
               <span>{formatTime(selectedNotification.starts_at)} hs</span>
             </div>
             <dl className={styles.detailsGrid}>
-              <div><dt>Cliente</dt><dd>{selectedNotification.client?.name ?? "Sin nombre"}</dd></div>
-              <div><dt>Teléfono</dt><dd>{selectedNotification.client?.phone || "No informado"}</dd></div>
-              <div><dt>Correo</dt><dd>{selectedNotification.client?.email || "No informado"}</dd></div>
-              <div><dt>Servicio solicitado</dt><dd>{selectedNotification.service?.name ?? "No informado"}</dd></div>
-              <div className={styles.wide}><dt>Notas</dt><dd>{selectedNotification.notes || "Sin detalles adicionales"}</dd></div>
+              <div>
+                <dt>Cliente</dt>
+                <dd>{selectedNotification.client?.name ?? "Sin nombre"}</dd>
+              </div>
+              <div>
+                <dt>Teléfono</dt>
+                <dd>{selectedNotification.client?.phone || "No informado"}</dd>
+              </div>
+              <div>
+                <dt>Correo</dt>
+                <dd>{selectedNotification.client?.email || "No informado"}</dd>
+              </div>
+              <div>
+                <dt>Servicio solicitado</dt>
+                <dd>{selectedNotification.service?.name ?? "No informado"}</dd>
+              </div>
+              <div>
+                <dt>Monto / Precio</dt>
+                <dd className={styles.itemPrice}>
+                  {formatCurrency(
+                    selectedNotification.price || selectedNotification.service?.price || 0,
+                    currency,
+                  )}
+                </dd>
+              </div>
+              <div className={styles.wide}>
+                <dt>Notas</dt>
+                <dd>{selectedNotification.notes || "Sin detalles adicionales"}</dd>
+              </div>
             </dl>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.deleteModalBtn}
+                onClick={(e) => void handleDeleteAppointment(selectedNotification, e)}
+                disabled={isProcessing}
+              >
+                <Trash2 size={16} /> Eliminar turno
+              </button>
+              <button
+                type="button"
+                className={styles.confirmModalBtn}
+                onClick={(e) => void handleConfirmAppointment(selectedNotification, e)}
+                disabled={isProcessing}
+              >
+                <Check size={16} /> Confirmar y registrar en caja
+              </button>
+            </div>
           </section>
         </div>
       )}

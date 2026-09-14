@@ -33,8 +33,8 @@ export default function AdminCreateUser() {
   const [address, setAddress] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#102a43");
   const [secondaryColor, setSecondaryColor] = useState("#285273");
-  const [backgroundColor, setBackgroundColor] = useState("#f2f6fa");
-  const [textColor, setTextColor] = useState("#17324d");
+  const [backgroundColor, setBackgroundColor] = useState("#ffffff");
+  const [textColor, setTextColor] = useState("#17221d");
   const [titleColor, setTitleColor] = useState("#102a43");
   const [currencyCode, setCurrencyCode] = useState<CurrencyCode>("ARS");
   const [workingHours, setWorkingHours] = useState<WorkingHours>(() =>
@@ -103,6 +103,7 @@ export default function AdminCreateUser() {
         titleColor,
         workingHours,
       });
+      localStorage.setItem("agenda-active-business-palette", JSON.stringify(created.business));
       const publicSlug = created.business.public_slug ?? created.business.id;
       setCreatedPublicUrl(`${window.location.origin}/publicidad/${publicSlug}`);
       setMessage(`Usuario creado correctamente para ${created.business.name}.`);
@@ -204,6 +205,25 @@ export default function AdminCreateUser() {
             <label className="field">Color de fondo<span className={styles.fieldHint}>Superficie principal de la aplicación</span><div className={styles.colorField}><input type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} aria-label="Elegir color de fondo" /><span>{backgroundColor}</span></div></label>
             <label className="field">Color de texto<span className={styles.fieldHint}>Títulos y contenido principal</span><div className={styles.colorField}><input type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} aria-label="Elegir color de texto" /><span>{textColor}</span></div></label>
             <label className="field">Color de títulos<span className={styles.fieldHint}>Títulos de páginas y secciones</span><div className={styles.colorField}><input type="color" value={titleColor} onChange={(event) => setTitleColor(event.target.value)} aria-label="Elegir color de títulos" /><span>{titleColor}</span></div></label>
+            
+            <div className={styles.themePreview} style={{ backgroundColor, color: textColor }}>
+              <div className={styles.themePreviewHeader}>
+                <span className={styles.themePreviewTitle} style={{ color: titleColor }}>
+                  {businessName || "Vista previa de tu negocio"}
+                </span>
+                <div className={styles.themePreviewActions}>
+                  <button type="button" className={styles.themePreviewButtonPrimary} style={{ backgroundColor: primaryColor, color: "#ffffff" }}>
+                    Principal
+                  </button>
+                  <button type="button" className={styles.themePreviewButtonSecondary} style={{ color: secondaryColor, borderColor: secondaryColor }}>
+                    Secundario
+                  </button>
+                </div>
+              </div>
+              <p className={styles.themePreviewText}>
+                Así se adaptarán los colores de tu negocio cuando sea creado.
+              </p>
+            </div>
           </div>
           <div className={styles.sectionTitle}>
             <Building2 size={18} />

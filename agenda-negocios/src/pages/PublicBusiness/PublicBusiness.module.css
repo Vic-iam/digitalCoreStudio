@@ -6,9 +6,10 @@
   min-height: 100vh;
   overflow-x: hidden;
   color: var(--ink);
-  background: var(--page-background, #f2f6fa);
+  background: var(--page-background, #ffffff);
   font-family: "DM Sans", sans-serif;
   scroll-behavior: smooth;
+  transition: background-color 0.4s ease, color 0.3s ease;
 }
 .site h1,
 .site h2,

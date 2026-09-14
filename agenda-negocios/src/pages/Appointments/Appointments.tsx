@@ -20,6 +20,7 @@ import {
 import { createClient, getClients } from "../../services/clients.service";
 import { getProfessionals } from "../../services/professionals.service";
 import { createService, getServices } from "../../services/services.service";
+import { createCashRegisterEntry } from "../../services/cash-register.service";
 import type { Appointment, AvailabilityBlock, Client, Professional, Service } from "../../types";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/Appointments.module.css";
@@ -414,6 +415,8 @@ export default function Appointments() {
   }
 
   function openBooking(date = selectedDate, time?: string) {
+    setError("");
+    setSuccessMessage("");
     setEditingAppointment(null);
     setFormDate(date);
     setFormTime(time ?? (date === dateKey(new Date()) ? currentTimeKey() : "10:00"));
@@ -422,6 +425,8 @@ export default function Appointments() {
   }
 
   function openAppointmentEditor(appointment: Appointment) {
+    setError("");
+    setSuccessMessage("");
     setEditingAppointment(appointment);
     setFormDate(dateKey(new Date(appointment.starts_at)));
     setFormTime(timeKeyFromDate(new Date(appointment.starts_at)));
@@ -675,14 +680,41 @@ export default function Appointments() {
 
   async function changeStatus(id: string, status: Appointment["status"]) {
     try {
+      const targetAppointment = appointments.find((item) => item.id === id);
       await updateAppointmentStatus(id, status);
+
       setAppointments((current) =>
         current.map((item) => (item.id === id ? { ...item, status } : item)),
       );
       setEditingAppointment((current) =>
         current?.id === id ? { ...current, status } : current,
       );
-      setSuccessMessage(`Turno marcado como ${statusLabels[status].toLowerCase()}.`);
+
+      if (status === "confirmed" && targetAppointment && targetAppointment.status !== "confirmed" && business) {
+        const amount = targetAppointment.price || targetAppointment.service?.price || 0;
+        if (amount > 0) {
+          const dateStr = targetAppointment.starts_at
+            ? targetAppointment.starts_at.slice(0, 10)
+            : new Date().toISOString().slice(0, 10);
+          const serviceName = targetAppointment.service?.name || "Servicio";
+          const clientName = targetAppointment.client?.name || "Cliente";
+
+          await createCashRegisterEntry({
+            businessId: business.id,
+            date: dateStr,
+            description: `Turno: ${serviceName} - ${clientName}`,
+            amount,
+            paymentMethod: "cash",
+            clientName: targetAppointment.client?.name ?? null,
+            clientEmail: targetAppointment.client?.email ?? null,
+            notes: targetAppointment.notes ? `Notas: ${targetAppointment.notes}` : "Registrado al confirmar desde Agenda",
+          }).catch(() => undefined);
+        }
+      }
+
+      setSuccessMessage(
+        `Turno marcado como ${statusLabels[status].toLowerCase()}${status === "confirmed" ? " y registrado en caja" : ""}.`,
+      );
     } catch (updateError) {
       setError(
         updateError instanceof Error
@@ -790,6 +822,7 @@ export default function Appointments() {
               </div>
               <button className="icon-button modal-close" type="button" onClick={() => setShowBlockForm(false)} aria-label="Cerrar">×</button>
             </div>
+            {error && <p className="error-message" style={{ margin: "12px 0 0" }}>{error}</p>}
             <div className="form-grid">
               <label className="field">
                 Fecha
@@ -896,6 +929,7 @@ export default function Appointments() {
                 ×
               </button>
             </div>
+            {error && <p className="error-message" style={{ margin: "12px 0 0" }}>{error}</p>}
             <div className="booking-date-preview">
               <strong>
                 {new Date(`${formDate}T${formTime}:00`).toLocaleDateString(

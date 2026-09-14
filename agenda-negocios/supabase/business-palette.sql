@@ -1,8 +1,8 @@
 -- Paleta configurable por negocio.
 alter table public.businesses
   add column if not exists secondary_color text not null default '#285273',
-  add column if not exists background_color text not null default '#f2f6fa',
-  add column if not exists text_color text not null default '#17324d';
+  add column if not exists background_color text not null default '#ffffff',
+  add column if not exists text_color text not null default '#17221d';
   
 alter table public.businesses
   add column if not exists title_color text not null default '#102a43';
