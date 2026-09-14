@@ -47,6 +47,7 @@ const defaultContent: Required<BusinessPageContent> = {
 
 const businessTypeContent: Record<string, BusinessPageContent> = {
   veterinaria: {
+    heroImageUrl: "https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Cuidado veterinario",
     heroTitle: "Cuidamos a quienes son parte de tu familia.",
     heroDescription: "Encontrá atención veterinaria confiable y reservá la próxima visita de tu mascota.",
@@ -59,6 +60,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Cuidamos su salud con dedicación.",
   },
   peluqueria: {
+    heroImageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Estilo y cuidado",
     heroTitle: "Un momento para vos, hecho a tu medida.",
     heroDescription: "Elegí tu próximo servicio y disfrutá una atención pensada para que te sientas increíble.",
@@ -69,6 +71,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Momentos pensados para vos.",
   },
   "centro de belleza": {
+    heroImageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Belleza y bienestar",
     heroTitle: "Tu bienestar también merece un turno.",
     heroDescription: "Descubrí tratamientos y servicios para regalarte el tiempo que necesitás.",
@@ -79,6 +82,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Cuidarte también es prioridad.",
   },
   consultorio: {
+    heroImageUrl: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Atención profesional",
     heroTitle: "Tu salud, con la atención que necesitás.",
     heroDescription: "Consultá nuestros servicios y solicitá un turno con profesionales de confianza.",
@@ -90,6 +94,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Atención profesional y cercana.",
   },
   barberia: {
+    heroImageUrl: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Barbería",
     heroTitle: "Tu próximo look empieza acá.",
     heroDescription: "Elegí tu servicio y reservá un momento para renovar tu estilo.",
@@ -100,6 +105,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Tu estilo, bien atendido.",
   },
   taller: {
+    heroImageUrl: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Servicio técnico",
     heroTitle: "Ponemos tu vehículo a punto.",
     heroDescription: "Consultá nuestros servicios y coordiná una visita al taller.",
@@ -111,6 +117,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Tu vehículo, en buenas manos.",
   },
   academia: {
+    heroImageUrl: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Aprendizaje",
     heroTitle: "Tu próximo aprendizaje empieza acá.",
     heroDescription: "Conocé nuestras propuestas y reservá tu lugar en la actividad que te interesa.",
@@ -122,6 +129,7 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
     footerTagline: "Aprender también es avanzar.",
   },
   "reparacion y accesorios para celulares": {
+    heroImageUrl: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1100&q=82",
     heroKicker: "Servicio técnico para celulares",
     heroTitle: "Devolvemos la vida a tu celular.",
     heroDescription: "Diagnosticamos y reparamos tu equipo con atención clara y soluciones confiables.",
@@ -136,9 +144,15 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
 };
 
 const businessOverrides: Record<string, BusinessPageContent> = {
-  // Podés configurar una imagen personalizada por el UUID o el slug del negocio (ej. "ciaobella"):
+  // Configuración por UUID o slug del negocio:
   "4563ff7c-3237-454a-955b-ef91b5112f29": {
     heroImageUrl: "/publicidad/kotitas/kotitas.jpg",
+  },
+  ciaobella: {
+    heroImageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1100&q=82",
+  },
+  "ciao-bella": {
+    heroImageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1100&q=82",
   },
 };
 
@@ -148,10 +162,16 @@ export function getBusinessPageContent(
     public_slug?: string | null;
   },
 ) {
+  const slugKey = business.public_slug?.trim().toLowerCase();
+  const idKey = business.id?.trim();
+  const nameKey = business.name?.trim().toLowerCase().replace(/\s+/g, "");
+
   const customContent =
-    businessOverrides[business.id] ??
-    (business.public_slug ? businessOverrides[business.public_slug] : undefined) ??
+    (idKey ? businessOverrides[idKey] : undefined) ??
+    (slugKey ? businessOverrides[slugKey] : undefined) ??
+    (nameKey ? businessOverrides[nameKey] : undefined) ??
     {};
+
   const normalizedType = business.business_type
     .trim()
     .toLowerCase()

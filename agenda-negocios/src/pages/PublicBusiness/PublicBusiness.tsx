@@ -424,6 +424,13 @@ export default function PublicBusiness() {
               className={styles.heroImage}
               src={content.heroImageUrl}
               alt={`Imagen de ${business.name}`}
+              onError={(event) => {
+                const target = event.currentTarget;
+                const fallbackUrl = "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1100&q=82";
+                if (target.src !== fallbackUrl) {
+                  target.src = fallbackUrl;
+                }
+              }}
             />
             <span className={styles.heroStamp}>
               {content.heroStampTop}
