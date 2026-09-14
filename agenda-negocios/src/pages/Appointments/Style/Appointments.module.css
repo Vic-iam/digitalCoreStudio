@@ -423,29 +423,30 @@
 }
 
 .page :global(.booking-modal) {
-  border: 1px solid #d7e3ef;
-  border-radius: 16px;
+  border: 0;
+  border-left: 1px solid #d7e3ef;
+  border-radius: 0;
   background: #ffffff;
 }
 
 .page :global(.booking-modal .panel-header) {
   position: sticky;
-  top: -24px;
-  z-index: 2;
-  margin: -24px -24px 0;
-  padding: 22px 24px 18px;
+  top: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 20px 24px;
   border-bottom: 1px solid #e7eef5;
-  background: #ffffffee;
-  backdrop-filter: blur(10px);
+  background: #ffffff;
 }
 
 .page :global(.booking-modal .panel-header h2) {
-  color: #17324d;
+  color: var(--business-title, #102a43);
   font-size: 22px;
 }
 
 .page :global(.booking-modal .form-grid) {
   gap: 18px;
+  padding: 20px 24px;
 }
 
 .page :global(.booking-modal .field) {
@@ -754,18 +755,28 @@
   color: #597084;
 }
 
+.page :global(.booking-date-preview) {
+  margin: 16px 24px 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border-left: 4px solid var(--business-primary, #102a43);
+  background: color-mix(in srgb, var(--business-primary, #102a43) 7%, #ffffff);
+}
+
 .page :global(.booking-form > .form-actions) {
   position: sticky;
-  bottom: -24px;
-  z-index: 2;
+  bottom: 0;
+  z-index: 10;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin: 0 -24px -24px;
-  padding: 16px 24px 24px;
+  margin-top: auto;
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
+  padding: 16px 24px;
   border-top: 1px solid #e7eef5;
-  background: #ffffffee;
-  backdrop-filter: blur(10px);
+  background: #ffffff;
 }
 
 .page :global(.booking-form > .form-actions .button-primary) {
@@ -774,14 +785,10 @@
 
 @media (max-width: 540px) {
   .page :global(.booking-modal .panel-header) {
-    top: -18px;
-    margin: -18px -18px 0;
     padding: 18px 18px 15px;
   }
 
   .page :global(.booking-form > .form-actions) {
-    bottom: -18px;
-    margin: 0 -18px -18px;
     padding: 14px 18px 18px;
     flex-direction: column;
   }

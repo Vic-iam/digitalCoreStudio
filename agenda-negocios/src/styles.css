@@ -1872,20 +1872,32 @@ button:disabled {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: #19352d7a;
-  animation: modal-fade-in 0.18s ease-out;
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+  background: rgba(16, 37, 66, 0.32);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: modal-fade-in 0.2s ease-out;
 }
 .booking-modal {
-  width: min(100%, 680px);
-  max-height: min(90vh, 760px);
+  width: min(580px, 100vw);
+  height: 100vh;
+  max-height: 100vh;
   margin: 0;
   overflow-y: auto;
-  box-shadow: 0 24px 70px #19352d45;
-  animation: modal-slide-in 0.2s ease-out;
+  box-shadow: -16px 0 48px rgba(16, 42, 67, 0.18);
+  animation: drawer-slide-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 .booking-modal .panel-header {
   align-items: flex-start;
@@ -2001,10 +2013,25 @@ button:disabled {
     width: 100%;
   }
   .modal-backdrop {
-    padding: 12px;
+    justify-content: center;
+    align-items: flex-end;
+    padding: 0;
   }
   .booking-modal {
-    max-height: 94vh;
+    width: 100vw;
+    height: auto;
+    max-height: 90vh;
+    border-radius: 20px 20px 0 0;
+    animation: drawer-slide-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes drawer-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
   }
 }
 

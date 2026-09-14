@@ -822,7 +822,7 @@ export default function Appointments() {
               </div>
               <button className="icon-button modal-close" type="button" onClick={() => setShowBlockForm(false)} aria-label="Cerrar">×</button>
             </div>
-            {error && <p className="error-message" style={{ margin: "12px 0 0" }}>{error}</p>}
+            {error && <p className="error-message" style={{ margin: "12px 24px 0" }}>{error}</p>}
             <div className="form-grid">
               <label className="field">
                 Fecha
@@ -929,7 +929,7 @@ export default function Appointments() {
                 ×
               </button>
             </div>
-            {error && <p className="error-message" style={{ margin: "12px 0 0" }}>{error}</p>}
+            {error && <p className="error-message" style={{ margin: "12px 24px 0" }}>{error}</p>}
             <div className="booking-date-preview">
               <strong>
                 {new Date(`${formDate}T${formTime}:00`).toLocaleDateString(
@@ -994,7 +994,7 @@ export default function Appointments() {
               </section>
             )}
             <div className="form-grid">
-              <label className="field">
+              <label className="field field-wide">
                 Cliente
                 {!showClientForm && (
                   <div className={styles.selectionCard}>
@@ -1081,7 +1081,7 @@ export default function Appointments() {
                   </div>
                 )}
               </label>
-              <label className="field">
+              <label className="field field-wide">
                 Profesional
                 <div className={styles.selectionCard}>
                   {professionals.length === 0 ? (
@@ -1104,7 +1104,7 @@ export default function Appointments() {
                 </div>
               </label>
               
-              <label className="field">
+              <label className="field field-wide">
                 Servicio
                 {!showServiceForm && (
                   <div className={styles.selectionCard}>
