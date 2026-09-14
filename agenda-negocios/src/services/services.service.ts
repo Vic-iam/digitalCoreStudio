@@ -41,6 +41,32 @@ export async function createService(service: {
   return data as Service;
 }
 
+export async function createMultipleServices(services: Array<{
+  business_id: string;
+  name: string;
+  description?: string | null;
+  kind?: "service" | "product";
+  duration_minutes: number;
+  price: number;
+  active?: boolean;
+}>) {
+  const payload = services.map((s) => ({
+    ...s,
+    kind: s.kind ?? "service",
+    active: s.active ?? true,
+  }));
+  const { data, error } = await supabase
+    .from("services")
+    .insert(payload)
+    .select();
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []) as Service[];
+}
+
 export async function deleteService(id: string) {
   const { error } = await supabase.from("services").delete().eq("id", id);
 

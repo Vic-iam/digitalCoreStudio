@@ -86,6 +86,146 @@
 .actionsCell { white-space: nowrap; }
 .actionsCell :global(.icon-button) { margin-left: 6px; }
 .checkboxField { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Carga masiva / múltiple */
+.headerButtons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bulkPanel {
+  margin-bottom: 24px;
+}
+
+.bulkHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e7eef5;
+}
+
+.bulkHeader h2 {
+  margin: 0;
+  font: 600 19px "Space Grotesk", sans-serif;
+  color: #17324d;
+}
+
+.bulkRowHeader {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.5fr) 110px 120px minmax(160px, 1.5fr) 40px;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: #728078;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bulkGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.bulkRow {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.5fr) 110px 120px minmax(160px, 1.5fr) 40px;
+  gap: 10px;
+  align-items: center;
+}
+
+.bulkRow input {
+  width: 100%;
+  border: 1px solid #d4dfd5;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fbfdff;
+  color: #17221d;
+  font-size: 13px;
+  outline: none;
+}
+
+.bulkRow input:focus {
+  border-color: var(--business-primary, #39714d);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--business-primary, #39714d) 15%, transparent);
+}
+
+.bulkFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e7eef5;
+}
+
+.addRowBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed var(--business-primary, #39714d);
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: color-mix(in srgb, var(--business-primary, #39714d) 6%, #ffffff);
+  color: var(--business-primary, #39714d);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.addRowBtn:hover {
+  background: color-mix(in srgb, var(--business-primary, #39714d) 14%, #ffffff);
+}
+
+.removeRowBtn {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a04d45;
+  cursor: pointer;
+}
+
+.removeRowBtn:hover {
+  background: #fbe8e5;
+}
+
+@media (max-width: 720px) {
+  .bulkRowHeader {
+    display: none;
+  }
+  .bulkRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    position: relative;
+  }
+  .removeRowBtn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+  .bulkFooter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .addRowBtn {
+    justify-content: center;
+  }
+}
+
 @media (max-width: 540px) {
 	.formIntro { align-items: flex-start; }
 	.formIntro h2 { font-size: 17px; }

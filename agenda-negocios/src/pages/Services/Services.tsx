@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Layers, Plus, Trash2 } from "lucide-react";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
+  createMultipleServices,
   createService,
   deleteService,
   getServices,
@@ -15,10 +17,28 @@ import styles from "./Style/Services.module.css";
 
 const ReactSwal = withReactContent(Swal);
 
+type BulkServiceRow = {
+  id: string;
+  name: string;
+  duration: string;
+  price: string;
+  description: string;
+};
+
+const createEmptyRow = (): BulkServiceRow => ({
+  id: Math.random().toString(36).substring(2, 9),
+  name: "",
+  duration: "30",
+  price: "",
+  description: "",
+});
+
 export default function Services() {
   const [services, setServices] = useState<Service[]>([]);
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
+  const [showBulkForm, setShowBulkForm] = useState(false);
+  const [bulkRows, setBulkRows] = useState<BulkServiceRow[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [editingService, setEditingService] = useState<Service | null>(null);
@@ -156,6 +176,92 @@ export default function Services() {
     setPrice("");
   }
 
+  function openBulkForm() {
+    closeForm();
+    setError("");
+    setSuccess("");
+    if (!showBulkForm) {
+      setBulkRows([createEmptyRow(), createEmptyRow(), createEmptyRow()]);
+    }
+    setShowBulkForm((prev) => !prev);
+  }
+
+  function addBulkRow() {
+    setBulkRows((prev) => [...prev, createEmptyRow()]);
+  }
+
+  function removeBulkRow(id: string) {
+    setBulkRows((prev) => prev.filter((row) => row.id !== id));
+  }
+
+  function updateBulkRow(id: string, field: keyof BulkServiceRow, value: string) {
+    setBulkRows((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+    );
+  }
+
+  async function handleBulkSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+
+    const filledRows = bulkRows.filter((row) => row.name.trim().length > 0);
+
+    if (filledRows.length === 0) {
+      setError("Completá al menos un servicio con su nombre para guardar.");
+      return;
+    }
+
+    for (const r of filledRows) {
+      const durationVal = Number(r.duration);
+      const priceVal = Number(r.price);
+      if (!Number.isInteger(durationVal) || durationVal < 5) {
+        setError(`"${r.name}": La duración debe ser un entero de al menos 5 minutos.`);
+        return;
+      }
+      if (!Number.isFinite(priceVal) || priceVal < 0 || r.price.trim() === "") {
+        setError(`"${r.name}": Ingresá un precio válido mayor o igual a cero.`);
+        return;
+      }
+    }
+
+    try {
+      setIsSaving(true);
+      const business = await getMyBusiness();
+      if (!business) {
+        setError("No se encontró un negocio activo para este usuario.");
+        return;
+      }
+
+      const payload = filledRows.map((r) => ({
+        business_id: business.id,
+        name: r.name.trim(),
+        description: r.description.trim() || null,
+        kind: "service" as const,
+        duration_minutes: Number(r.duration),
+        price: Number(Number(r.price).toFixed(2)),
+        active: true,
+      }));
+
+      const createdList = await createMultipleServices(payload);
+      setServices((current) =>
+        [...current, ...createdList].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+
+      setSuccess(`Se agregaron ${createdList.length} servicios correctamente.`);
+      setShowBulkForm(false);
+      setBulkRows([]);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "No se pudieron crear los servicios",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   async function handleDelete(service: Service) {
     const confirmation = await ReactSwal.fire({
       title: "¿Eliminar servicio?",
@@ -204,22 +310,116 @@ export default function Services() {
           <h1>Servicios</h1>
           <p>Definí qué ofrecés y cuánto vale tu tiempo.</p>
         </div>
-        <button
-          className="button-primary"
-          type="button"
-          onClick={() => {
-            if (showForm) {
-              closeForm();
-            } else {
-              setShowForm(true);
-            }
-          }}
-        >
-          {showForm ? "Cerrar" : "+ Nuevo servicio"}
-        </button>
+        <div className={styles.headerButtons}>
+          <button
+            className="button-secondary"
+            type="button"
+            onClick={openBulkForm}
+          >
+            <Layers size={16} /> {showBulkForm ? "Cerrar carga masiva" : "+ Carga múltiple"}
+          </button>
+          <button
+            className="button-primary"
+            type="button"
+            onClick={() => {
+              setShowBulkForm(false);
+              if (showForm) {
+                closeForm();
+              } else {
+                setShowForm(true);
+              }
+            }}
+          >
+            {showForm ? "Cerrar" : "+ Nuevo servicio"}
+          </button>
+        </div>
       </header>
       {error && <p className="error-message">{error}</p>}
       {success && <p className="success-message">{success}</p>}
+      {showBulkForm && (
+        <form className={`panel ${styles.bulkPanel}`} onSubmit={(event) => void handleBulkSubmit(event)}>
+          <div className={styles.bulkHeader}>
+            <div>
+              <p className="eyebrow">Alta rápida</p>
+              <h2>Carga masiva de servicios</h2>
+              <p className={styles.formNote}>
+                Completá varias filas para registrar múltiples servicios a la vez en un solo paso.
+              </p>
+            </div>
+            <span className={styles.currencyBadge}>{currency}</span>
+          </div>
+
+          <div className={styles.bulkRowHeader}>
+            <span>Nombre del servicio</span>
+            <span>Duración</span>
+            <span>Precio ({currency})</span>
+            <span>Descripción (opcional)</span>
+            <span />
+          </div>
+
+          <div className={styles.bulkGrid}>
+            {bulkRows.map((row, index) => (
+              <div className={styles.bulkRow} key={row.id}>
+                <input
+                  value={row.name}
+                  onChange={(e) => updateBulkRow(row.id, "name", e.target.value)}
+                  placeholder={`Ej: Servicio ${index + 1}`}
+                  maxLength={80}
+                />
+                <input
+                  type="number"
+                  min="5"
+                  step="5"
+                  value={row.duration}
+                  onChange={(e) => updateBulkRow(row.id, "duration", e.target.value)}
+                  placeholder="Min"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={row.price}
+                  onChange={(e) => updateBulkRow(row.id, "price", e.target.value)}
+                  placeholder="Precio"
+                />
+                <input
+                  value={row.description}
+                  onChange={(e) => updateBulkRow(row.id, "description", e.target.value)}
+                  placeholder="Detalles adicionales"
+                  maxLength={180}
+                />
+                {bulkRows.length > 1 ? (
+                  <button
+                    type="button"
+                    className={styles.removeRowBtn}
+                    onClick={() => removeBulkRow(row.id)}
+                    title="Eliminar fila"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                ) : <span />}
+              </div>
+            ))}
+          </div>
+
+          <div className={styles.bulkFooter}>
+            <button
+              type="button"
+              className={styles.addRowBtn}
+              onClick={addBulkRow}
+            >
+              <Plus size={16} /> Agregar otra fila
+            </button>
+            <button className="button-primary" type="submit" disabled={isSaving}>
+              {isSaving ? (
+                <Loading label="Guardando servicios..." inline size="sm" />
+              ) : (
+                `Guardar ${bulkRows.filter((r) => r.name.trim().length > 0).length || ""} servicios`
+              )}
+            </button>
+          </div>
+        </form>
+      )}
       {showForm && (
         <form className={`panel form-grid client-form ${styles.formPanel}`} onSubmit={handleSubmit}>
           <div className={styles.formIntro}>
