@@ -720,17 +720,17 @@ tr:last-child td {
   margin-bottom: 4px;
 }
 .cash-total {
-  background: #19352d;
+  background: var(--business-primary, #102a43);
   color: #fff;
-  border-color: #19352d;
+  border-color: var(--business-primary, #102a43);
 }
 .cash-total .stat-label,
 .cash-total .stat-note {
-  color: #b8d2bf;
+  color: color-mix(in srgb, var(--business-background, #ffffff) 80%, #ffffff);
 }
 .payment-badge {
-  color: #39714d;
-  background: #e5f1e6;
+  color: var(--business-primary, #102a43);
+  background: color-mix(in srgb, var(--business-primary, #102a43) 12%, #ffffff);
   border-radius: 999px;
   padding: 5px 9px;
   font-size: 12px;
@@ -821,7 +821,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #506057;
+  color: var(--business-secondary, #285273);
   font-size: 13px;
   font-weight: 700;
   padding: 10px 0;
@@ -840,15 +840,15 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #d4dfd5;
+  border: 1px solid color-mix(in srgb, var(--business-primary, #102a43) 25%, #d4dfd5);
   border-radius: 7px;
   padding: 0 13px;
   color: #728078;
   background: #fbfcfa;
 }
 .search-field:focus-within {
-  border-color: #4f8c67;
-  box-shadow: 0 0 0 3px #4f8c6720;
+  border-color: var(--business-primary, #102a43);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--business-primary, #102a43) 20%, transparent);
 }
 .search-field input {
   width: 100%;
@@ -863,10 +863,10 @@ button:disabled {
   gap: 5px;
   margin-top: -10px;
   padding: 6px;
-  border: 1px solid #d4dfd5;
+  border: 1px solid color-mix(in srgb, var(--business-primary, #102a43) 25%, #d4dfd5);
   border-radius: 7px;
   background: #fff;
-  box-shadow: 0 10px 28px #19352d18;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
 }
 .service-results button {
   display: flex;
@@ -881,7 +881,7 @@ button:disabled {
   text-align: left;
 }
 .service-results button:hover {
-  background: #e5f1e6;
+  background: color-mix(in srgb, var(--business-primary, #102a43) 10%, #ffffff);
 }
 .service-results span,
 .service-results button span {
@@ -951,12 +951,13 @@ button:disabled {
   color: #506057;
   font-size: 13px;
   font-weight: 700;
+  transition: all 180ms ease;
 }
 .payment-options button:hover,
 .payment-options button.active {
-  border-color: #4f8c67;
-  background: #e5f1e6;
-  color: #39714d;
+  border-color: var(--business-primary, #102a43);
+  background: color-mix(in srgb, var(--business-primary, #102a43) 10%, #ffffff);
+  color: var(--business-primary, #102a43);
 }
 .checkout-total {
   display: flex;
@@ -964,11 +965,11 @@ button:disabled {
   align-items: center;
   padding: 16px 18px;
   border-radius: 7px;
-  background: #19352d;
+  background: var(--business-primary, #102a43);
   color: #fff;
 }
 .checkout-total span {
-  color: #b8d2bf;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 14px;
 }
 .checkout-total strong {
@@ -996,8 +997,8 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #39714d;
-  background: #e5f1e6;
+  color: var(--business-primary, #102a43);
+  background: color-mix(in srgb, var(--business-primary, #102a43) 12%, #ffffff);
   border-radius: 999px;
   padding: 5px 9px;
   font-size: 12px;
@@ -1009,11 +1010,11 @@ button:disabled {
   margin: 8px 0 20px;
   padding: 18px;
   border-radius: 7px;
-  background: #19352d;
+  background: var(--business-secondary, var(--business-primary, #102a43));
   color: #fff;
 }
 .cash-summary-total span {
-  color: #b8d2bf;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 13px;
 }
 .cash-summary-total strong {
@@ -1042,7 +1043,7 @@ button:disabled {
   gap: 7px;
 }
 .payment-summary-row strong {
-  color: #19352d;
+  color: var(--business-title, var(--business-text, #102a43));
   font-size: 13px;
 }
 .queue-empty {
@@ -1050,11 +1051,11 @@ button:disabled {
   justify-items: center;
   gap: 8px;
   padding: 42px 20px 28px;
-  color: #39714d;
+  color: var(--business-primary, #102a43);
   text-align: center;
 }
 .queue-empty strong {
-  color: #19352d;
+  color: var(--business-title, #102a43);
   font:
     600 18px "Space Grotesk",
     sans-serif;

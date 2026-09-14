@@ -225,7 +225,7 @@ export default function CashRegister() {
                 Buscá y agregá productos o servicios.
               </p>
             </div>
-            <Plus size={20} color="#39714d" />
+            <Plus size={20} style={{ color: "var(--business-primary, #102a43)" }} />
           </div>
           <label className="search-field">
             <Search size={18} />
