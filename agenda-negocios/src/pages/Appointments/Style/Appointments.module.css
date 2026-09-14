@@ -425,6 +425,9 @@
 .page :global(.booking-modal) {
   display: flex;
   flex-direction: column;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
   border: 0;
   border-left: 1px solid #d7e3ef;
   border-radius: 0;
@@ -432,15 +435,20 @@
 }
 
 .page :global(.booking-modal .panel-header) {
-  position: sticky;
-  top: 0;
-  z-index: 20;
   flex-shrink: 0;
+  z-index: 20;
   margin: 0;
   padding: 20px 24px;
   border-bottom: 1px solid #e7eef5;
   background: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.page :global(.booking-modal-body) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .page :global(.booking-modal .panel-header h2) {
@@ -811,16 +819,12 @@
 }
 
 .page :global(.booking-form > .form-actions) {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
   z-index: 10;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: auto;
-  margin-left: 0;
-  margin-right: 0;
-  margin-bottom: 0;
+  margin: 0;
   padding: 16px 24px;
   border-top: 1px solid #e7eef5;
   background: #ffffff;
