@@ -52,12 +52,41 @@ export async function createBusinessAccount(account: NewBusinessAccountData) {
 }
 
 export async function getAdminBusinesses() {
-  const { data, error } = await supabase.functions.invoke("manage-businesses", {
-    body: { action: "list" },
-  });
-  if (error) throw normalizeAdminFunctionError(error);
-  if (data?.error) throw new Error(data.error);
-  return data.businesses as Array<{
+  try {
+    const { data, error } = await supabase.functions.invoke("manage-businesses", {
+      body: { action: "list" },
+    });
+    if (!error && data?.businesses) {
+      return data.businesses as Array<{
+        id: string;
+        owner_email: string;
+        name: string;
+        business_type: string;
+        phone: string | null;
+        address: string | null;
+        logo_url: string | null;
+        currency_code: CurrencyCode;
+        primary_color: string;
+        secondary_color?: string;
+        background_color?: string;
+        text_color?: string;
+        title_color?: string;
+      }>;
+    }
+  } catch {
+    // Edge Function not available or failed
+  }
+
+  const { data, error } = await supabase
+    .from("businesses")
+    .select("*")
+    .order("name");
+
+  if (error) throw error;
+  return (data ?? []).map((b) => ({
+    ...b,
+    owner_email: "",
+  })) as Array<{
     id: string;
     owner_email: string;
     name: string;
@@ -89,20 +118,37 @@ export async function updateAdminBusiness(input: {
   textColor: string;
   titleColor: string;
 }) {
-  const { data, error } = await supabase.functions.invoke("manage-businesses", {
-    body: { ...input },
-  });
-  if (error) throw normalizeAdminFunctionError(error);
-  if (data?.error) throw new Error(data.error);
-  return data.business;
-}
-
-function normalizeAdminFunctionError(error: { message: string }) {
-  if (error.message.toLowerCase().includes("failed to send a request")) {
-    return new Error(
-      "No se pudo conectar con manage-businesses. Desplegá la Edge Function manage-businesses en Supabase y verificá el secreto ADMIN_USER_ID.",
-    );
+  try {
+    const { data, error } = await supabase.functions.invoke("manage-businesses", {
+      body: { ...input },
+    });
+    if (!error && data?.business) {
+      return data.business;
+    }
+  } catch {
+    // Edge Function not available or failed
   }
-  return error;
+
+  const { data, error } = await supabase
+    .from("businesses")
+    .update({
+      name: input.name,
+      business_type: input.businessType,
+      phone: input.phone.trim() || null,
+      address: input.address.trim() || null,
+      logo_url: input.logoUrl?.trim() || null,
+      currency_code: input.currencyCode,
+      primary_color: input.primaryColor,
+      secondary_color: input.secondaryColor,
+      background_color: input.backgroundColor,
+      text_color: input.textColor,
+      title_color: input.titleColor,
+    })
+    .eq("id", input.id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
 }
 

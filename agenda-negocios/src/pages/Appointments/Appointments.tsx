@@ -1041,226 +1041,224 @@ export default function Appointments() {
 
                 {/* 2. CLIENTE */}
                 <div className={styles.formSectionTitle}>2. Cliente</div>
-                <label className="field field-wide">
-                  <div className={styles.fieldHeader}>
-                    <span>Cliente</span>
-                    {!showClientForm && (
-                      <button
-                        className={styles.headerActionButton}
-                        type="button"
-                        onClick={() => setShowClientForm(true)}
-                      >
-                        {clients.length === 0 ? "+ Agregar cliente" : "+ Nuevo cliente"}
-                      </button>
-                    )}
-                  </div>
+              <div className="field field-wide">
+                <div className={styles.fieldHeader}>
+                  <span>Cliente</span>
                   {!showClientForm && (
-                    clients.length === 0 ? (
-                      <span className="field-empty-message">
-                        No hay clientes cargados.
-                      </span>
-                    ) : (
-                      <Select
-                        options={clientOptions}
-                        value={clientOptions.find((option) => option.value === clientId) ?? null}
-                        onChange={(option) => setClientId(option?.value ?? "")}
-                        placeholder="Buscar o seleccionar cliente..."
-                        noOptionsMessage={() => "No se encontraron clientes"}
-                        isSearchable
-                        closeMenuOnSelect
-                        styles={selectStyles}
-                      />
-                    )
+                    <button
+                      className={styles.headerActionButton}
+                      type="button"
+                      onClick={() => setShowClientForm(true)}
+                    >
+                      {clients.length === 0 ? "+ Agregar cliente" : "+ Nuevo cliente"}
+                    </button>
                   )}
-                  {showClientForm && (
-                    <div className={styles.quickAddForm}>
-                      <div className={styles.quickAddGrid}>
-                        <label className="field">
-                          Nombre
-                          <input
-                            value={newClientName}
-                            onChange={(event) => setNewClientName(event.target.value)}
-                            placeholder="Ej: María López"
-                            required
-                          />
-                        </label>
-                        <label className="field">
-                          Teléfono
-                          <input
-                            type="tel"
-                            value={newClientPhone}
-                            onChange={(event) => setNewClientPhone(event.target.value)}
-                            placeholder="Ej: 11 5555 4444"
-                          />
-                        </label>
-                        <label className="field field-wide">
-                          Email
-                          <input
-                            type="email"
-                            value={newClientEmail}
-                            onChange={(event) => setNewClientEmail(event.target.value)}
-                            placeholder="Ej: maria@email.com"
-                          />
-                        </label>
-                      </div>
-                      <div className={styles.quickAddActions}>
-                        <button
-                          className="button-primary"
-                          type="button"
-                          onClick={() => void handleClientCreate()}
-                          disabled={isCreatingClient}
-                        >
-                          {isCreatingClient ? "Guardando..." : "Guardar cliente"}
-                        </button>
-                        <button
-                          className={styles.cancelLink}
-                          type="button"
-                          onClick={() => {
-                            setShowClientForm(false);
-                            setNewClientName("");
-                            setNewClientPhone("");
-                            setNewClientEmail("");
-                          }}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </label>
-
-                {/* 3. SERVICIO Y PROFESIONAL */}
-                <div className={styles.formSectionTitle}>3. Servicio y Profesional</div>
-                <label className="field field-wide">
-                  <div className={styles.fieldHeader}>
-                    <span>Servicio</span>
-                    {!showServiceForm && (
-                      <button
-                        className={styles.headerActionButton}
-                        type="button"
-                        onClick={() => setShowServiceForm(true)}
-                      >
-                        {services.length === 0 ? "+ Agregar servicio" : "+ Nuevo servicio"}
-                      </button>
-                    )}
-                  </div>
-                  {!showServiceForm && (
-                    services.length === 0 ? (
-                      <span className="field-empty-message">
-                        No hay servicios cargados.
-                      </span>
-                    ) : (
-                      <Select
-                        options={serviceOptions}
-                        value={serviceOptions.find((option) => option.value === serviceId) ?? null}
-                        onChange={(option) => setServiceId(option?.value ?? "")}
-                        placeholder="Buscar o seleccionar servicio..."
-                        noOptionsMessage={() => "No se encontraron servicios"}
-                        isSearchable
-                        closeMenuOnSelect
-                        styles={selectStyles}
-                      />
-                    )
-                  )}
-                  {showServiceForm && (
-                    <div className={styles.quickAddForm}>
-                      <div className={styles.quickAddGrid}>
-                        <label className="field">
-                          Nombre
-                          <input
-                            value={newServiceName}
-                            onChange={(event) => setNewServiceName(event.target.value)}
-                            placeholder="Ej: Corte + lavado"
-                            required
-                          />
-                        </label>
-                        <label className="field">
-                          Duración (min)
-                          <input
-                            type="number"
-                            min="5"
-                            step="5"
-                            value={newServiceDuration}
-                            onChange={(event) => setNewServiceDuration(event.target.value)}
-                            placeholder="30"
-                            required
-                          />
-                        </label>
-                        <label className="field">
-                          Precio ({currency})
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={newServicePrice}
-                            onChange={(event) => setNewServicePrice(event.target.value)}
-                            placeholder={`2500 ${currency}`}
-                            required
-                          />
-                        </label>
-                        <label className="field field-wide">
-                          Descripción
-                          <textarea
-                            rows={2}
-                            value={newServiceDescription}
-                            onChange={(event) => setNewServiceDescription(event.target.value)}
-                            placeholder="Breve detalle del servicio"
-                          />
-                        </label>
-                      </div>
-                      <div className={styles.quickAddActions}>
-                        <button
-                          className="button-primary"
-                          type="button"
-                          onClick={() => void handleServiceCreate()}
-                          disabled={isCreatingService}
-                        >
-                          {isCreatingService ? <Loading label="Guardando..." inline size="sm" /> : "Guardar servicio"}
-                        </button>
-                        <button
-                          className={styles.cancelLink}
-                          type="button"
-                          onClick={() => {
-                            setShowServiceForm(false);
-                            setNewServiceName("");
-                            setNewServiceDescription("");
-                            setNewServiceDuration("30");
-                            setNewServicePrice("0");
-                          }}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </label>
-
-                <label className="field field-wide">
-                  <div className={styles.fieldHeader}>
-                    <span>Profesional</span>
-                    <Link to="/profesionales" className={styles.headerActionLink}>
-                      + Crear profesional
-                    </Link>
-                  </div>
-                  {professionals.length === 0 ? (
+                </div>
+                {!showClientForm && (
+                  clients.length === 0 ? (
                     <span className="field-empty-message">
-                      Primero agregá profesionales desde la sección Profesionales.
+                      No hay clientes cargados.
                     </span>
                   ) : (
                     <Select
-                      options={professionalOptions}
-                      value={professionalOptions.find((option) => option.value === professionalId) ?? null}
-                      onChange={(option) => setProfessionalId(option?.value ?? "")}
-                      placeholder="Buscar o seleccionar profesional..."
-                      noOptionsMessage={() => "No se encontraron profesionales"}
+                      options={clientOptions}
+                      value={clientOptions.find((option) => option.value === clientId) ?? null}
+                      onChange={(option) => setClientId(option?.value ?? "")}
+                      placeholder="Buscar o seleccionar cliente..."
+                      noOptionsMessage={() => "No se encontraron clientes"}
                       isSearchable
                       closeMenuOnSelect
                       styles={selectStyles}
                     />
-                  )}
-                </label>
+                  )
+                )}
+                {showClientForm && (
+                  <div className={styles.quickAddForm}>
+                    <div className={styles.quickAddGrid}>
+                      <label className="field">
+                        Nombre
+                        <input
+                          value={newClientName}
+                          onChange={(event) => setNewClientName(event.target.value)}
+                          placeholder="Ej: María López"
+                          required
+                        />
+                      </label>
+                      <label className="field">
+                        Teléfono
+                        <input
+                          type="tel"
+                          value={newClientPhone}
+                          onChange={(event) => setNewClientPhone(event.target.value)}
+                          placeholder="Ej: 11 5555 4444"
+                        />
+                      </label>
+                      <label className="field field-wide">
+                        Email
+                        <input
+                          type="email"
+                          value={newClientEmail}
+                          onChange={(event) => setNewClientEmail(event.target.value)}
+                          placeholder="Ej: maria@email.com"
+                        />
+                      </label>
+                    </div>
+                    <div className={styles.quickAddActions}>
+                      <button
+                        className="button-primary"
+                        type="button"
+                        onClick={() => void handleClientCreate()}
+                        disabled={isCreatingClient}
+                      >
+                        {isCreatingClient ? "Guardando..." : "Guardar cliente"}
+                      </button>
+                      <button
+                        className={styles.cancelLink}
+                        type="button"
+                        onClick={() => {
+                          setShowClientForm(false);
+                          setNewClientName("");
+                          setNewClientPhone("");
+                          setNewClientEmail("");
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                {/* 4. NOTAS */}
+              {/* 3. SERVICIO Y PROFESIONAL */}
+              <div className={styles.formSectionTitle}>3. Servicio y Profesional</div>
+              <div className="field field-wide">
+                <div className={styles.fieldHeader}>
+                  <span>Servicio</span>
+                  {!showServiceForm && (
+                    <button
+                      className={styles.headerActionButton}
+                      type="button"
+                      onClick={() => setShowServiceForm(true)}
+                    >
+                      {services.length === 0 ? "+ Agregar servicio" : "+ Nuevo servicio"}
+                    </button>
+                  )}
+                </div>
+                {!showServiceForm && (
+                  services.length === 0 ? (
+                    <span className="field-empty-message">
+                      No hay servicios cargados.
+                    </span>
+                  ) : (
+                    <Select
+                      options={serviceOptions}
+                      value={serviceOptions.find((option) => option.value === serviceId) ?? null}
+                      onChange={(option) => setServiceId(option?.value ?? "")}
+                      placeholder="Buscar o seleccionar servicio..."
+                      noOptionsMessage={() => "No se encontraron servicios"}
+                      isSearchable
+                      closeMenuOnSelect
+                      styles={selectStyles}
+                    />
+                  )
+                )}
+                {showServiceForm && (
+                  <div className={styles.quickAddForm}>
+                    <div className={styles.quickAddGrid}>
+                      <label className="field">
+                        Nombre
+                        <input
+                          value={newServiceName}
+                          onChange={(event) => setNewServiceName(event.target.value)}
+                          placeholder="Ej: Corte + lavado"
+                          required
+                        />
+                      </label>
+                      <label className="field">
+                        Duración (min)
+                        <input
+                          type="number"
+                          min="5"
+                          step="5"
+                          value={newServiceDuration}
+                          onChange={(event) => setNewServiceDuration(event.target.value)}
+                          placeholder="30"
+                          required
+                        />
+                      </label>
+                      <label className="field">
+                        Precio ({currency})
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={newServicePrice}
+                          onChange={(event) => setNewServicePrice(event.target.value)}
+                          placeholder={`2500 ${currency}`}
+                          required
+                        />
+                      </label>
+                      <label className="field field-wide">
+                        Descripción
+                        <textarea
+                          rows={2}
+                          value={newServiceDescription}
+                          onChange={(event) => setNewServiceDescription(event.target.value)}
+                          placeholder="Breve detalle del servicio"
+                        />
+                      </label>
+                    </div>
+                    <div className={styles.quickAddActions}>
+                      <button
+                        className="button-primary"
+                        type="button"
+                        onClick={() => void handleServiceCreate()}
+                        disabled={isCreatingService}
+                      >
+                        {isCreatingService ? <Loading label="Guardando..." inline size="sm" /> : "Guardar servicio"}
+                      </button>
+                      <button
+                        className={styles.cancelLink}
+                        type="button"
+                        onClick={() => {
+                          setShowServiceForm(false);
+                          setNewServiceName("");
+                          setNewServiceDescription("");
+                          setNewServiceDuration("30");
+                          setNewServicePrice("0");
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="field field-wide">
+                <div className={styles.fieldHeader}>
+                  <span>Profesional</span>
+                  <Link to="/profesionales" className={styles.headerActionLink}>
+                    + Crear profesional
+                  </Link>
+                </div>
+                {professionals.length === 0 ? (
+                  <span className="field-empty-message">
+                    Primero agregá profesionales desde la sección Profesionales.
+                  </span>
+                ) : (
+                  <Select
+                    options={professionalOptions}
+                    value={professionalOptions.find((option) => option.value === professionalId) ?? null}
+                    onChange={(option) => setProfessionalId(option?.value ?? "")}
+                    placeholder="Buscar o seleccionar profesional..."
+                    noOptionsMessage={() => "No se encontraron profesionales"}
+                    isSearchable
+                    closeMenuOnSelect
+                    styles={selectStyles}
+                  />
+                )}
+              </div>
                 <div className={styles.formSectionTitle}>4. Notas adicionales</div>
                 <label className="field field-wide">
                   <span>Notas</span>

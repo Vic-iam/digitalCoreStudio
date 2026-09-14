@@ -420,11 +420,10 @@ export default function PublicBusiness() {
             </div>
           </div>
           <div className={styles.heroVisual}>
-            <div
+            <img
               className={styles.heroImage}
-              role="img"
-              aria-label={`Imagen de ${business.name}`}
-              style={{ backgroundImage: `linear-gradient(135deg, #102a4366, #102a4310), url("${content.heroImageUrl}")` }}
+              src={content.heroImageUrl}
+              alt={`Imagen de ${business.name}`}
             />
             <span className={styles.heroStamp}>
               {content.heroStampTop}

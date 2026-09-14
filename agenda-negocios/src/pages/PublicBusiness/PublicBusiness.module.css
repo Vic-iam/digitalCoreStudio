@@ -249,10 +249,12 @@
 .heroImage {
   position: absolute;
   inset: 0;
-  background-position: center;
-  background-size: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   filter: saturate(0.85);
-  opacity: 0.82;
+  opacity: 0.85;
   transition: transform 700ms cubic-bezier(.22, 1, .36, 1), filter 300ms ease;
 }
 .heroVisual:hover .heroImage {
