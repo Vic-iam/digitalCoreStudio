@@ -156,6 +156,7 @@ export default function Appointments() {
   const [successMessage, setSuccessMessage] = useState("");
   const [error, setError] = useState("");
   const knownAppointmentIds = useRef(new Set<string>());
+  const scheduleScrollRef = useRef<HTMLDivElement>(null);
   const isSubmitDisabled =
     isSaving ||
     services.length === 0 ||
@@ -223,6 +224,23 @@ export default function Appointments() {
     },
     [displayedDays, selectedDate, timeSlots, view],
   );
+
+  useEffect(() => {
+    if (!scheduleScrollRef.current) return;
+    const now = new Date();
+    const currentHourStr = `${String(now.getHours()).padStart(2, "0")}:00`;
+    const targetElement = scheduleScrollRef.current.querySelector<HTMLElement>(`[data-slot="${currentHourStr}"]`);
+    if (targetElement) {
+      const topPos = targetElement.offsetTop - 64;
+      scheduleScrollRef.current.scrollTop = Math.max(0, topPos);
+    } else {
+      const firstActiveSlot = scheduleScrollRef.current.querySelector<HTMLElement>('.schedule-appointment, .free-slot:not(.past)');
+      if (firstActiveSlot) {
+        const topPos = firstActiveSlot.offsetTop - 64;
+        scheduleScrollRef.current.scrollTop = Math.max(0, topPos);
+      }
+    }
+  }, [view, selectedDate, visibleTimeSlots]);
   const formSchedule = business
     ? getScheduleForDate(business.working_hours, dateFromKey(formDate) ?? new Date())
     : undefined;
@@ -1350,7 +1368,10 @@ export default function Appointments() {
               <Clock3 size={16} /> Horarios configurados del negocio
             </span>
           </div>
-          <div className={`schedule-scroll ${view === "day" ? "day-scroll" : ""}`}>
+          <div
+            className={`schedule-scroll ${view === "day" ? "day-scroll" : ""}`}
+            ref={scheduleScrollRef}
+          >
             <div className={`schedule-grid ${view === "day" ? "day-view" : ""}`}>
               <div className="schedule-time-column" />
               {displayedDays.map((day) => {
@@ -1375,7 +1396,7 @@ export default function Appointments() {
               })}
               {visibleTimeSlots.map((slot) => (
                 <Fragment key={`slot-${slot}`}>
-                  <div className="schedule-time">{slot}</div>
+                  <div className="schedule-time" data-slot={slot}>{slot}</div>
 
                   {displayedDays.map((day) => {
                     const appointment = appointmentAt(day, slot);
