@@ -5,19 +5,39 @@ import { useLocation } from "react-router";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 
-const Login = lazy(() => import("./pages/Login/Login"));
-const PublicBusiness = lazy(() => import("./pages/PublicBusiness/PublicBusiness"));
-const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
-const Services = lazy(() => import("./pages/Services/Services"));
-const Clients = lazy(() => import("./pages/Clients/Clients"));
-const DashboardLayout = lazy(() => import("./layouts/DashboardLayout/DashboardLayout"));
-const CashRegister = lazy(() => import("./pages/CashRegister/CashRegister"));
-const Reports = lazy(() => import("./pages/Reports/Reports"));
-const AdminCreateUser = lazy(() => import("./pages/AdminCreateUser/AdminCreateUser"));
-const AdminEditBusiness = lazy(() => import("./pages/AdminEditBusiness/AdminEditBusiness"));
-const Inventory = lazy(() => import("./pages/Inventory/Inventory"));
-const Appointments = lazy(() => import("./pages/Appointments/Appointments"));
-const Professionals = lazy(() => import("./pages/Professionals/Professionals"));
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  componentImport: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    const pageHasBeenReloaded = sessionStorage.getItem("page-reloaded-for-chunk-error");
+    try {
+      const component = await componentImport();
+      sessionStorage.removeItem("page-reloaded-for-chunk-error");
+      return component;
+    } catch (error) {
+      if (!pageHasBeenReloaded) {
+        sessionStorage.setItem("page-reloaded-for-chunk-error", "true");
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw error;
+    }
+  });
+}
+
+const Login = lazyWithRetry(() => import("./pages/Login/Login"));
+const PublicBusiness = lazyWithRetry(() => import("./pages/PublicBusiness/PublicBusiness"));
+const Dashboard = lazyWithRetry(() => import("./pages/Dashboard/Dashboard"));
+const Services = lazyWithRetry(() => import("./pages/Services/Services"));
+const Clients = lazyWithRetry(() => import("./pages/Clients/Clients"));
+const DashboardLayout = lazyWithRetry(() => import("./layouts/DashboardLayout/DashboardLayout"));
+const CashRegister = lazyWithRetry(() => import("./pages/CashRegister/CashRegister"));
+const Reports = lazyWithRetry(() => import("./pages/Reports/Reports"));
+const AdminCreateUser = lazyWithRetry(() => import("./pages/AdminCreateUser/AdminCreateUser"));
+const AdminEditBusiness = lazyWithRetry(() => import("./pages/AdminEditBusiness/AdminEditBusiness"));
+const Inventory = lazyWithRetry(() => import("./pages/Inventory/Inventory"));
+const Appointments = lazyWithRetry(() => import("./pages/Appointments/Appointments"));
+const Professionals = lazyWithRetry(() => import("./pages/Professionals/Professionals"));
 
 function NavigationLoader() {
   const location = useLocation();
