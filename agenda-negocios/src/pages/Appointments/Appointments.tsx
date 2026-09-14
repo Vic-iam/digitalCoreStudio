@@ -925,18 +925,20 @@ export default function Appointments() {
             </div>
             {error && <p className="error-message" style={{ margin: "12px 24px 0" }}>{error}</p>}
             <div className="booking-date-preview">
-              <strong>
-                {new Date(`${formDate}T${formTime}:00`).toLocaleDateString(
-                  "es-AR",
-                )}{" "}
-                a las {formTime}hs
-              </strong>
-              <span>
-                (
-                {services.find((service) => service.id === serviceId)
-                  ?.duration_minutes ?? 30}{" "}
-                min)
-              </span>
+              <CalendarDays size={18} style={{ color: "var(--business-primary, #102a43)" }} />
+              <div>
+                <strong>
+                  {new Date(`${formDate}T${formTime}:00`).toLocaleDateString(
+                    "es-AR",
+                    { weekday: "long", day: "numeric", month: "long" }
+                  )}{" "}
+                  a las {formTime} hs
+                </strong>
+                <span>
+                  Duración: {services.find((service) => service.id === serviceId)?.duration_minutes ?? 30} min
+                  {selectedService ? ` · ${formatCurrency(selectedService.price, currency)}` : ""}
+                </span>
+              </div>
             </div>
             {editingAppointment && (
               <section className={styles.appointmentDetails} aria-label="Detalle del turno recibido">
@@ -988,36 +990,74 @@ export default function Appointments() {
               </section>
             )}
             <div className="form-grid">
+              {/* 1. FECHA Y HORA */}
+              <div className={styles.formSectionTitle}>1. Fecha y hora del turno</div>
+              <label className="field">
+                <span>Fecha</span>
+                <DatePicker
+                  selected={dateFromKey(formDate)}
+                  onChange={(value: Date | null) => setFormDate(value ? dateKey(value) : "")}
+                  minDate={new Date()}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="Elegí una fecha"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>Hora</span>
+                <DatePicker
+                  selected={timeFromValue(formTime)}
+                  onChange={(value: Date | null) => setFormTime(timeKeyFromDate(value))}
+                  showTimeSelect
+                  showTimeSelectOnly
+                  timeIntervals={30}
+                  minTime={formSchedule?.open ? timeFromValue(formSchedule.open) ?? undefined : undefined}
+                  maxTime={formSchedule?.close && selectedService ? timeFromValue(minutesToTime(timeToMinutes(formSchedule.close) - selectedService.duration_minutes)) ?? undefined : undefined}
+                  timeCaption="Hora"
+                  dateFormat="HH:mm"
+                  placeholderText="Elegí una hora"
+                  showPopperArrow={false}
+                  withPortal
+                  shouldCloseOnSelect
+                  required
+                />
+              </label>
+
+              {/* 2. CLIENTE */}
+              <div className={styles.formSectionTitle}>2. Cliente</div>
               <label className="field field-wide">
-                Cliente
-                {!showClientForm && (
-                  <div className={styles.selectionCard}>
-                    {clients.length === 0 ? (
-                      <span className="field-empty-message">
-                        No hay clientes cargados.
-                      </span>
-                    ) : (
-                      <Select
-                        options={clientOptions}
-                        value={clientOptions.find((option) => option.value === clientId) ?? null}
-                        onChange={(option) => setClientId(option?.value ?? "")}
-                        placeholder="Buscar cliente..."
-                        noOptionsMessage={() => "No se encontraron clientes"}
-                        isSearchable
-                        closeMenuOnSelect
-                        styles={selectStyles}
-                      />
-                    )}
+                <div className={styles.fieldHeader}>
+                  <span>Cliente</span>
+                  {!showClientForm && (
                     <button
-                      className={styles.inlineAddButton}
+                      className={styles.headerActionButton}
                       type="button"
                       onClick={() => setShowClientForm(true)}
                     >
-                      {clients.length === 0
-                        ? "Agregar un cliente"
-                        : "Nuevo cliente"}
+                      {clients.length === 0 ? "+ Agregar cliente" : "+ Nuevo cliente"}
                     </button>
-                  </div>
+                  )}
+                </div>
+                {!showClientForm && (
+                  clients.length === 0 ? (
+                    <span className="field-empty-message">
+                      No hay clientes cargados.
+                    </span>
+                  ) : (
+                    <Select
+                      options={clientOptions}
+                      value={clientOptions.find((option) => option.value === clientId) ?? null}
+                      onChange={(option) => setClientId(option?.value ?? "")}
+                      placeholder="Buscar o seleccionar cliente..."
+                      noOptionsMessage={() => "No se encontraron clientes"}
+                      isSearchable
+                      closeMenuOnSelect
+                      styles={selectStyles}
+                    />
+                  )
                 )}
                 {showClientForm && (
                   <div className={styles.quickAddForm}>
@@ -1075,59 +1115,39 @@ export default function Appointments() {
                   </div>
                 )}
               </label>
+
+              {/* 3. SERVICIO Y PROFESIONAL */}
+              <div className={styles.formSectionTitle}>3. Servicio y Profesional</div>
               <label className="field field-wide">
-                Profesional
-                <div className={styles.selectionCard}>
-                  {professionals.length === 0 ? (
+                <div className={styles.fieldHeader}>
+                  <span>Servicio</span>
+                  {!showServiceForm && (
+                    <button
+                      className={styles.headerActionButton}
+                      type="button"
+                      onClick={() => setShowServiceForm(true)}
+                    >
+                      {services.length === 0 ? "+ Agregar servicio" : "+ Nuevo servicio"}
+                    </button>
+                  )}
+                </div>
+                {!showServiceForm && (
+                  services.length === 0 ? (
                     <span className="field-empty-message">
-                      Primero agregá profesionales desde la sección Profesionales.
+                      No hay servicios cargados.
                     </span>
                   ) : (
                     <Select
-                      options={professionalOptions}
-                      value={professionalOptions.find((option) => option.value === professionalId) ?? null}
-                      onChange={(option) => setProfessionalId(option?.value ?? "")}
-                      placeholder="Buscar profesional..."
-                      noOptionsMessage={() => "No se encontraron profesionales"}
+                      options={serviceOptions}
+                      value={serviceOptions.find((option) => option.value === serviceId) ?? null}
+                      onChange={(option) => setServiceId(option?.value ?? "")}
+                      placeholder="Buscar o seleccionar servicio..."
+                      noOptionsMessage={() => "No se encontraron servicios"}
                       isSearchable
                       closeMenuOnSelect
                       styles={selectStyles}
                     />
-                  )}
-                  <Link to="/profesionales">Crear profesional</Link>
-                </div>
-              </label>
-              
-              <label className="field field-wide">
-                Servicio
-                {!showServiceForm && (
-                  <div className={styles.selectionCard}>
-                    {services.length === 0 ? (
-                      <span className="field-empty-message">
-                        No hay servicios cargados.
-                      </span>
-                    ) : (
-                      <Select
-                        options={serviceOptions}
-                        value={serviceOptions.find((option) => option.value === serviceId) ?? null}
-                        onChange={(option) => setServiceId(option?.value ?? "")}
-                        placeholder="Buscar servicio..."
-                        noOptionsMessage={() => "No se encontraron servicios"}
-                        isSearchable
-                        closeMenuOnSelect
-                        styles={selectStyles}
-                      />
-                    )}
-                    <button
-                      className={styles.inlineAddButton}
-                      type="button"
-                      onClick={() => setShowServiceForm(true)}
-                    >
-                      {services.length === 0
-                        ? "Agregar un servicio"
-                        : "Nuevo servicio"}
-                    </button>
-                  </div>
+                  )
                 )}
                 {showServiceForm && (
                   <div className={styles.quickAddForm}>
@@ -1201,43 +1221,38 @@ export default function Appointments() {
                   </div>
                 )}
               </label>
-              <label className="field">
-                Fecha
-                <DatePicker
-                  selected={dateFromKey(formDate)}
-                  onChange={(value: Date | null) => setFormDate(value ? dateKey(value) : "")}
-                  minDate={new Date()}
-                  dateFormat="dd/MM/yyyy"
-                  placeholderText="Elegí una fecha"
-                  showPopperArrow={false}
-                  withPortal
-                  shouldCloseOnSelect
-                  required
-                />
-              </label>
-              <label className="field">
-                Hora
-                <DatePicker
-                  selected={timeFromValue(formTime)}
-                  onChange={(value: Date | null) => setFormTime(timeKeyFromDate(value))}
-                  showTimeSelect
-                  showTimeSelectOnly
-                  timeIntervals={30}
-                  minTime={formSchedule?.open ? timeFromValue(formSchedule.open) ?? undefined : undefined}
-                  maxTime={formSchedule?.close && selectedService ? timeFromValue(minutesToTime(timeToMinutes(formSchedule.close) - selectedService.duration_minutes)) ?? undefined : undefined}
-                  timeCaption="Hora"
-                  dateFormat="HH:mm"
-                  placeholderText="Elegí una hora"
-                  showPopperArrow={false}
-                  withPortal
-                  shouldCloseOnSelect
-                  required
-                />
-              </label>
+
               <label className="field field-wide">
-                Notas
+                <div className={styles.fieldHeader}>
+                  <span>Profesional</span>
+                  <Link to="/profesionales" className={styles.headerActionLink}>
+                    + Crear profesional
+                  </Link>
+                </div>
+                {professionals.length === 0 ? (
+                  <span className="field-empty-message">
+                    Primero agregá profesionales desde la sección Profesionales.
+                  </span>
+                ) : (
+                  <Select
+                    options={professionalOptions}
+                    value={professionalOptions.find((option) => option.value === professionalId) ?? null}
+                    onChange={(option) => setProfessionalId(option?.value ?? "")}
+                    placeholder="Buscar o seleccionar profesional..."
+                    noOptionsMessage={() => "No se encontraron profesionales"}
+                    isSearchable
+                    closeMenuOnSelect
+                    styles={selectStyles}
+                  />
+                )}
+              </label>
+
+              {/* 4. NOTAS */}
+              <div className={styles.formSectionTitle}>4. Notas adicionales</div>
+              <label className="field field-wide">
+                <span>Notas</span>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder="Información adicional del turno"

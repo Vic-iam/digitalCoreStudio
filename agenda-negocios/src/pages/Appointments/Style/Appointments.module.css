@@ -658,6 +658,49 @@
   color: #8f2525;
 }
 
+.formSectionTitle {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+  color: var(--business-primary, #102a43);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.formSectionTitle:first-child {
+  margin-top: 0;
+}
+
+.fieldHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.headerActionButton,
+.headerActionLink {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--business-primary, #102a43);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.headerActionButton:hover,
+.headerActionLink:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
 .selectionCard {
   display: grid;
   gap: 10px;
