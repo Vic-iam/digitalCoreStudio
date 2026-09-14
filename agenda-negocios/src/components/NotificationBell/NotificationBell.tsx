@@ -115,6 +115,16 @@ export default function NotificationBell() {
     };
   }, []);
 
+  useEffect(() => {
+    if (selectedNotification) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [selectedNotification]);
+
   function clearNotifications() {
     setNotifications([]);
     setUnreadIds(new Set());

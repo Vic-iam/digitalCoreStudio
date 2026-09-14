@@ -346,6 +346,16 @@ export default function Appointments() {
   }, [business]);
 
   useEffect(() => {
+    if (showForm || showBlockForm) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [showForm, showBlockForm]);
+
+  useEffect(() => {
     if (!showForm) return;
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
