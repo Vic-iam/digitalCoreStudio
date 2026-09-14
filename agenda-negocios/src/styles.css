@@ -2200,52 +2200,179 @@ button:disabled {
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 10px;
 }
-@media (max-width: 540px) {
+@media (max-width: 768px) {
+  .appointments-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
   .appointment-header-actions {
-    justify-items: stretch;
-  }
-  .appointment-header-actions .button-primary {
-    justify-content: center;
-  }
-  .appointment-navigation {
     width: 100%;
-    justify-content: space-between;
-    margin-top: 2px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
+
+  .appointment-header-actions .button-primary,
+  .appointment-header-actions .button-secondary {
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .agenda-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px;
+    gap: 10px;
+  }
+
   .appointment-tabs {
     width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    justify-content: space-between;
   }
+
   .appointment-tabs button {
+    flex: 1 0 auto;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 12px;
     white-space: nowrap;
   }
-  .schedule-summary {
-    display: block;
-    padding: 18px;
-  }
-  .schedule-date-picker {
-    margin-top: 10px;
-  }
-  .schedule-summary span {
-    margin-top: 8px;
-  }
-  .schedule-scroll.day-scroll {
-    max-height: calc(100vh - 320px);
-  }
-  .slot-date-picker > input {
+
+  .agenda-date-controls {
     width: 100%;
+    justify-content: space-between;
+    gap: 8px;
   }
+
+  .appointment-navigation {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .date-range-badge {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .schedule-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .schedule-scroll {
+    max-height: clamp(360px, calc(100vh - 250px), 600px);
+  }
+
+  /* Week view on mobile: 720px min-width is smooth to scroll */
+  .schedule-grid {
+    min-width: 720px;
+    grid-template-columns: 50px repeat(7, minmax(95px, 1fr));
+  }
+
+  /* Day view on mobile: 100% width with NO horizontal scrollbar */
+  .schedule-grid.day-view {
+    min-width: 100% !important;
+    width: 100% !important;
+    grid-template-columns: 50px 1fr !important;
+  }
+
+  .schedule-grid.day-view .schedule-time-column,
+  .schedule-grid.day-view .schedule-time {
+    min-height: 40px;
+  }
+
+  .schedule-grid.day-view .free-slot,
+  .schedule-grid.day-view .schedule-appointment,
+  .schedule-grid.day-view .closed-slot {
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  .schedule-grid.day-view .schedule-appointment {
+    padding: 5px 8px;
+  }
+
+  .schedule-grid.day-view .schedule-appointment small:last-child {
+    display: block;
+  }
+
+  .professional-workload-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
   .modal-backdrop {
     justify-content: center;
     align-items: flex-end;
     padding: 0;
   }
+
   .booking-modal {
     width: 100vw;
-    height: auto;
+    height: 90vh;
     max-height: 90vh;
     border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     animation: drawer-slide-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .booking-modal .panel-header {
+    padding: 16px 18px;
+  }
+
+  .booking-modal-body {
+    padding: 0;
+  }
+
+  .booking-modal .form-grid {
+    padding: 16px 18px;
+    grid-template-columns: 1fr;
+  }
+
+  .booking-modal .booking-date-preview {
+    margin: 12px 18px 0;
+  }
+
+  .booking-form > .form-actions {
+    padding: 12px 18px 18px;
+    flex-direction: column;
+  }
+
+  .booking-form > .form-actions .button-primary,
+  .booking-form > .form-actions .icon-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .slot-date-picker > input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .appointment-header-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .date-range-badge strong {
+    font-size: 11px;
+  }
+
+  .today-button {
+    padding: 6px 10px;
+    font-size: 11px;
   }
 }
 

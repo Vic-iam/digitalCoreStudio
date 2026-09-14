@@ -160,8 +160,8 @@ export function getBusinessPageContent(
   const typeContent = businessTypeContent[normalizedType] ?? {};
 
   const heroImageUrl =
-    customContent.heroImageUrl ??
     (business.logo_url?.trim() || undefined) ??
+    customContent.heroImageUrl ??
     typeContent.heroImageUrl ??
     defaultContent.heroImageUrl;
 
