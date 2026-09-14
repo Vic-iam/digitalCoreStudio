@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock3, PauseCircle } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock3, PauseCircle, Plus } from "lucide-react";
 import Select from "react-select";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -780,7 +780,7 @@ export default function Appointments() {
         <div>
           <p className="eyebrow">Organización diaria</p>
           <h1>Agenda de turnos</h1>
-          <p>Gestioná los turnos y horarios disponibles.</p>
+          <p>Gestioná los turnos y horarios disponibles en tiempo real.</p>
         </div>
         <div className="appointment-header-actions">
           <button
@@ -788,7 +788,7 @@ export default function Appointments() {
             type="button"
             onClick={() => openBooking()}
           >
-            <CalendarPlus size={17} /> Agregar agenda
+            <CalendarPlus size={16} /> Nuevo turno
           </button>
           <button
             className="button-secondary"
@@ -798,33 +798,8 @@ export default function Appointments() {
               setShowBlockForm(true);
             }}
           >
-            <PauseCircle size={17} /> Bloquear horario
+            <PauseCircle size={16} /> Bloquear horario
           </button>
-          <div className="appointment-navigation">
-            <button
-              className="icon-button"
-              type="button"
-              title="Semana anterior"
-              aria-label="Semana anterior"
-              onClick={() => shiftCalendar(-1)}
-            >
-              <ChevronLeft size={19} />
-            </button>
-            <strong>
-              {view === "day"
-                ? formatDay(displayedDays[0])
-                : `${formatDay(weekStart)} - ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
-            </strong>
-            <button
-              className="icon-button"
-              type="button"
-              title="Semana siguiente"
-              aria-label="Semana siguiente"
-              onClick={() => shiftCalendar(1)}
-            >
-              <ChevronRight size={19} />
-            </button>
-          </div>
         </div>
       </header>
       {error && <p className="error-message">{error}</p>}
@@ -1295,79 +1270,111 @@ export default function Appointments() {
           </form>
         </div>
       )}
-      <div className="appointment-tabs">
-        <button
-          className={view === "week" ? "active" : ""}
-          type="button"
-          onClick={() => setView("week")}
-        >
-          Semana
-        </button>
-        <button
-          className={view === "day" ? "active" : ""}
-          type="button"
-          onClick={() => setView("day")}
-        >
-          Día
-        </button>
-        <button
-          className={view === "list" ? "active" : ""}
-          type="button"
-          onClick={() => setView("list")}
-        >
-          Lista
-        </button>
-        <button
-          className={view === "slots" ? "active" : ""}
-          type="button"
-          onClick={() => setView("slots")}
-        >
-          Horarios disponibles
-        </button>
+      {/* Unified Control Toolbar */}
+      <div className="agenda-toolbar">
+        <div className="appointment-tabs">
+          <button
+            className={view === "week" ? "active" : ""}
+            type="button"
+            onClick={() => setView("week")}
+          >
+            Semana
+          </button>
+          <button
+            className={view === "day" ? "active" : ""}
+            type="button"
+            onClick={() => setView("day")}
+          >
+            Día
+          </button>
+          <button
+            className={view === "list" ? "active" : ""}
+            type="button"
+            onClick={() => setView("list")}
+          >
+            Lista
+          </button>
+          <button
+            className={view === "slots" ? "active" : ""}
+            type="button"
+            onClick={() => setView("slots")}
+          >
+            Horarios libres
+          </button>
+        </div>
+
+        <div className="agenda-date-controls">
+          <button
+            className="today-button"
+            type="button"
+            onClick={() => setSelectedDate(dateKey(new Date()))}
+            title="Ir al día de hoy"
+          >
+            Hoy
+          </button>
+
+          <div className="appointment-navigation">
+            <button
+              className="icon-button"
+              type="button"
+              title="Anterior"
+              aria-label="Anterior"
+              onClick={() => shiftCalendar(-1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <span className="date-range-badge">
+              <CalendarDays size={15} />
+              <strong>
+                {view === "day"
+                  ? formatDay(displayedDays[0])
+                  : `${formatDay(weekStart)} - ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
+              </strong>
+            </span>
+            <button
+              className="icon-button"
+              type="button"
+              title="Siguiente"
+              aria-label="Siguiente"
+              onClick={() => shiftCalendar(1)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+
+          {view === "day" && (
+            <label className="schedule-date-picker">
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(event) => setSelectedDate(event.target.value)}
+              />
+            </label>
+          )}
+        </div>
       </div>
+
       {(view === "week" || view === "day") && (
         <>
         <div className="panel schedule-panel">
           <div className="schedule-summary">
-            <h2>
-              {view === "day"
-                ? `Día ${formatDay(displayedDays[0])}`
-                : `Semana del ${formatDay(weekStart)} al ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
-            </h2>
-            {view === "day" && (
-              <div className="day-view-navigation" aria-label="Cambiar día">
-                <button
-                  className="day-navigation-button"
-                  type="button"
-                  title="Día anterior"
-                  aria-label="Día anterior"
-                  onClick={() => shiftCalendar(-1)}
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <label className="schedule-date-picker">
-                  <span>Elegir día</span>
-                  <input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(event) => setSelectedDate(event.target.value)}
-                  />
-                </label>
-                <button
-                  className="day-navigation-button"
-                  type="button"
-                  title="Día siguiente"
-                  aria-label="Día siguiente"
-                  onClick={() => shiftCalendar(1)}
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </div>
-            )}
-            <span>
-              <Clock3 size={16} /> Horarios configurados del negocio
-            </span>
+            <div className="schedule-summary-info">
+              <h2>
+                {view === "day"
+                  ? `Día ${formatDay(displayedDays[0])}`
+                  : `Semana del ${formatDay(weekStart)} al ${formatDay(new Date(weekEnd.getTime() - 86400000))}`}
+              </h2>
+              <span>
+                <Clock3 size={14} /> Horarios configurados del negocio
+              </span>
+            </div>
+            <div className="schedule-summary-stats">
+              <span className="stat-badge">
+                <strong>{appointments.length}</strong> turnos registrados
+              </span>
+            </div>
           </div>
+
           <div
             className={`schedule-scroll ${view === "day" ? "day-scroll" : ""}`}
             ref={scheduleScrollRef}
@@ -1379,14 +1386,19 @@ export default function Appointments() {
                 const freeCount = visibleTimeSlots.filter(
                   (slot) => isWithinBusinessHours(day, slot) && !appointmentAt(day, slot) && !blockAt(day, slot),
                 ).length;
+                const isToday = dateKey(day) === dateKey(new Date());
+
                 return (
                   <div
-                    className={`schedule-day-heading ${dateKey(day) === dateKey(new Date()) ? "today" : ""}`}
+                    className={`schedule-day-heading ${isToday ? "today" : ""}`}
                     key={dateKey(day)}
                   >
-                    <span>
-                      {day.toLocaleDateString("es-AR", { weekday: "short" })}
-                    </span>
+                    <div className="day-heading-top">
+                      <span>
+                        {day.toLocaleDateString("es-AR", { weekday: "short" })}
+                      </span>
+                      {isToday && <span className="today-chip">Hoy</span>}
+                    </div>
                     <strong>{day.getDate()}</strong>
                     <small>
                       {dayAppointments.length} turnos · {freeCount} libres
@@ -1394,6 +1406,7 @@ export default function Appointments() {
                   </div>
                 );
               })}
+
               {visibleTimeSlots.map((slot) => (
                 <Fragment key={`slot-${slot}`}>
                   <div className="schedule-time" data-slot={slot}>{slot}</div>
@@ -1416,20 +1429,30 @@ export default function Appointments() {
                         onClick={() => openAppointmentEditor(appointment)}
                         aria-label={`Editar turno de ${appointment.client?.name ?? "cliente"}`}
                       >
-                        <strong>{formatTime(appointment.starts_at)}</strong>
-                        <span>{appointment.client?.name ?? "Cliente"}</span>
-                        <small>{appointment.service?.name ?? "Servicio"}</small>
-                        <small>{professionalName(appointment.professional_id)}</small>
+                        <div className="appointment-time-tag">
+                          {formatTime(appointment.starts_at)}
+                        </div>
+                        <strong className="appointment-client-name">
+                          {appointment.client?.name ?? "Cliente"}
+                        </strong>
+                        <span className="appointment-service-name">
+                          {appointment.service?.name ?? "Servicio"}
+                        </span>
+                        {appointment.professional_id && (
+                          <small className="appointment-prof-name">
+                            {professionalName(appointment.professional_id)}
+                          </small>
+                        )}
                       </button>
                     ) : !withinBusinessHours ? (
                       <div className="closed-slot" key={`${dateKey(day)}-${slot}`}>
-                        Cerrado
+                        <span>Cerrado</span>
                       </div>
                     ) : block ? (
                       <button className="blocked-slot" type="button" key={`${dateKey(day)}-${slot}`} onClick={() => void handleBlockDelete(block)} title="Eliminar bloqueo">
+                        <PauseCircle size={13} />
                         <strong>{slot}</strong>
                         <span>{block.label ?? "Pausa"}</span>
-                        <small>Bloqueado · quitar</small>
                       </button>
                     ) : (
                       <button
@@ -1438,8 +1461,12 @@ export default function Appointments() {
                         disabled={pastSlot}
                         key={`${dateKey(day)}-${slot}`}
                         onClick={() => openBooking(dateKey(day), slot)}
+                        title={pastSlot ? "Horario pasado" : `Reservar a las ${slot}`}
                       >
-                        {slot} libre
+                        <span className="free-slot-content">
+                          <Plus size={13} />
+                          <small>{slot}</small>
+                        </span>
                       </button>
                     );
                   })}
