@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { Building2, Check, Copy, ShieldCheck, UserRound, Zap } from "lucide-react";
+import { Building2, Check, Copy, Image, ShieldCheck, Trash2, Upload, UserRound, Zap } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { createBusinessAccount } from "../../services/admin.service";
 import type { WorkingHours } from "../../services/admin.service";
@@ -31,6 +31,7 @@ export default function AdminCreateUser() {
   const [businessType, setBusinessType] = useState("Veterinaria");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#102a43");
   const [secondaryColor, setSecondaryColor] = useState("#285273");
   const [backgroundColor, setBackgroundColor] = useState("#ffffff");
@@ -65,6 +66,23 @@ export default function AdminCreateUser() {
     });
   }
 
+  function handleImageFileSelect(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage("Elegí un archivo de imagen válido (JPG, PNG, WebP, SVG).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result;
+      if (typeof result === "string") {
+        setLogoUrl(result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
@@ -95,6 +113,7 @@ export default function AdminCreateUser() {
         businessType,
         phone,
         address,
+        logoUrl,
         currencyCode,
         primaryColor,
         secondaryColor,
@@ -193,6 +212,53 @@ export default function AdminCreateUser() {
               Dirección
               <input type="text" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Escribe la dirección del negocio" required />
             </label>
+            
+            <div className={styles.imagePickerSection}>
+              <div className={styles.imagePickerHeader}>
+                <Image size={18} />
+                <span>Foto del negocio / Logo principal</span>
+              </div>
+              <div className={styles.imagePickerBody}>
+                <div className={styles.imagePreview}>
+                  {logoUrl ? (
+                    <img src={logoUrl} alt="Vista previa de la foto del negocio" />
+                  ) : (
+                    <div className={styles.imagePreviewPlaceholder}>
+                      <Image size={24} />
+                      <span>Sin foto</span>
+                    </div>
+                  )}
+                </div>
+                <div className={styles.imagePickerControls}>
+                  <label className={styles.uploadFileBtn}>
+                    <Upload size={16} /> Elegir foto desde tu dispositivo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className={styles.hiddenFileInput}
+                      onChange={handleImageFileSelect}
+                    />
+                  </label>
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      className={styles.removeImageBtn}
+                      onClick={() => setLogoUrl("")}
+                    >
+                      <Trash2 size={14} /> Quitar foto
+                    </button>
+                  )}
+                  <label className="field" style={{ marginTop: 4 }}>
+                    <span className={styles.fieldHint}>O pegá un enlace URL directo a la imagen:</span>
+                    <input
+                      value={logoUrl}
+                      onChange={(event) => setLogoUrl(event.target.value)}
+                      placeholder="https://ejemplo.com/foto.jpg o /publicidad/foto.jpg"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
           <div className={styles.sectionTitle}>
             <Building2 size={18} />

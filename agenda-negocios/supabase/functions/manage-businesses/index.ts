@@ -67,6 +67,7 @@ Deno.serve(async (request) => {
       business_type: businessType,
       phone: String(body.phone ?? "").trim() || null,
       address: String(body.address ?? "").trim() || null,
+      logo_url: String(body.logoUrl ?? "").trim() || null,
       currency_code: currencyCode,
       primary_color: colors[0],
       secondary_color: colors[1],

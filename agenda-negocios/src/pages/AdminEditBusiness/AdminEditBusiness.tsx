@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
 import { Navigate } from "react-router";
-import { Building2, Save } from "lucide-react";
+import { Building2, Image, Save, Trash2, Upload } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { getAdminBusinesses, updateAdminBusiness } from "../../services/admin.service";
 import { currencyOptions, type CurrencyCode } from "../../lib/currency";
@@ -14,7 +14,7 @@ export default function AdminEditBusiness() {
   const isAdmin = user?.id === import.meta.env.VITE_ADMIN_USER_ID;
   const [businesses, setBusinesses] = useState<EditableBusiness[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", businessType: "", phone: "", address: "", currencyCode: "ARS" as CurrencyCode, primaryColor: "#102a43", secondaryColor: "#285273", backgroundColor: "#ffffff", textColor: "#17221d", titleColor: "#102a43" });
+  const [form, setForm] = useState({ name: "", email: "", businessType: "", phone: "", address: "", logoUrl: "", currencyCode: "ARS" as CurrencyCode, primaryColor: "#102a43", secondaryColor: "#285273", backgroundColor: "#ffffff", textColor: "#17221d", titleColor: "#102a43" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,12 +28,29 @@ export default function AdminEditBusiness() {
 
   function selectBusiness(business: EditableBusiness) {
     setSelectedId(business.id);
-    setForm({ name: business.name, email: business.owner_email, businessType: business.business_type, phone: business.phone ?? "", address: business.address ?? "", currencyCode: business.currency_code, primaryColor: business.primary_color, secondaryColor: business.secondary_color ?? "#285273", backgroundColor: business.background_color ?? "#ffffff", textColor: business.text_color ?? "#17221d", titleColor: business.title_color ?? "#102a43" });
+    setForm({ name: business.name, email: business.owner_email, businessType: business.business_type, phone: business.phone ?? "", address: business.address ?? "", logoUrl: business.logo_url ?? "", currencyCode: business.currency_code, primaryColor: business.primary_color, secondaryColor: business.secondary_color ?? "#285273", backgroundColor: business.background_color ?? "#ffffff", textColor: business.text_color ?? "#17221d", titleColor: business.title_color ?? "#102a43" });
     setMessage("");
   }
 
   function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function handleImageFileSelect(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage("Elegí un archivo de imagen válido (JPG, PNG, WebP, SVG).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result;
+      if (typeof result === "string") {
+        updateField("logoUrl", result);
+      }
+    };
+    reader.readAsDataURL(file);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -81,6 +98,54 @@ export default function AdminEditBusiness() {
           </select></label>
           <label className="field">Teléfono<input value={form.phone} onChange={(event) => updateField("phone", event.target.value)} /></label>
           <label className="field">Dirección<input value={form.address} onChange={(event) => updateField("address", event.target.value)} /></label>
+          
+          <div className={styles.imagePickerSection}>
+            <div className={styles.imagePickerHeader}>
+              <Image size={18} />
+              <span>Foto del negocio / Logo principal</span>
+            </div>
+            <div className={styles.imagePickerBody}>
+              <div className={styles.imagePreview}>
+                {form.logoUrl ? (
+                  <img src={form.logoUrl} alt="Vista previa de la foto del negocio" />
+                ) : (
+                  <div className={styles.imagePreviewPlaceholder}>
+                    <Image size={24} />
+                    <span>Sin foto</span>
+                  </div>
+                )}
+              </div>
+              <div className={styles.imagePickerControls}>
+                <label className={styles.uploadFileBtn}>
+                  <Upload size={16} /> Elegir foto desde tu dispositivo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className={styles.hiddenFileInput}
+                    onChange={handleImageFileSelect}
+                  />
+                </label>
+                {form.logoUrl && (
+                  <button
+                    type="button"
+                    className={styles.removeImageBtn}
+                    onClick={() => updateField("logoUrl", "")}
+                  >
+                    <Trash2 size={14} /> Quitar foto
+                  </button>
+                )}
+                <label className="field" style={{ marginTop: 4 }}>
+                  <span className={styles.fieldHint}>O pegá un enlace URL directo a la imagen:</span>
+                  <input
+                    value={form.logoUrl}
+                    onChange={(event) => updateField("logoUrl", event.target.value)}
+                    placeholder="https://ejemplo.com/foto.jpg o /publicidad/foto.jpg"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
           <label className="field">Moneda<select value={form.currencyCode} onChange={(event) => updateField("currencyCode", event.target.value as CurrencyCode)}>{currencyOptions.map((currency) => <option value={currency.code} key={currency.code}>{currency.label} ({currency.code})</option>)}</select></label>
           
           <div className={styles.sectionTitle}><Building2 size={18} /><div><strong>Identidad visual</strong><span>Colores del panel y de la página pública</span></div></div>

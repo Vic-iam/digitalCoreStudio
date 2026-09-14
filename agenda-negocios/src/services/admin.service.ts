@@ -12,6 +12,7 @@ export type NewBusinessAccountData = NewUserData & {
   businessType: string;
   phone?: string;
   address?: string;
+  logoUrl?: string;
   currencyCode?: CurrencyCode;
   primaryColor?: string;
   secondaryColor?: string;
@@ -63,6 +64,7 @@ export async function getAdminBusinesses() {
     business_type: string;
     phone: string | null;
     address: string | null;
+    logo_url: string | null;
     currency_code: CurrencyCode;
     primary_color: string;
     secondary_color?: string;
@@ -79,6 +81,7 @@ export async function updateAdminBusiness(input: {
   businessType: string;
   phone: string;
   address: string;
+  logoUrl?: string;
   currencyCode: CurrencyCode;
   primaryColor: string;
   secondaryColor: string;

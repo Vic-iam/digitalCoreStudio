@@ -40,6 +40,7 @@ Deno.serve(async (request) => {
     const businessType = String(body.businessType ?? "").trim();
     const phone = String(body.phone ?? "").trim();
     const address = String(body.address ?? "").trim();
+    const logoUrl = String(body.logoUrl ?? "").trim();
     const currencyCode = String(body.currencyCode ?? "ARS").trim().toUpperCase();
     const primaryColor = String(body.primaryColor ?? "#102a43").trim();
     const secondaryColor = String(body.secondaryColor ?? "#285273").trim();
@@ -101,6 +102,7 @@ Deno.serve(async (request) => {
         business_type: businessType,
         phone: phone || null,
         address: address || null,
+        logo_url: logoUrl || null,
         primary_color: /^#[0-9a-f]{6}$/i.test(primaryColor) ? primaryColor : "#102a43",
         secondary_color: validColor(secondaryColor) ? secondaryColor : "#285273",
         background_color: validColor(backgroundColor) ? backgroundColor : "#ffffff",

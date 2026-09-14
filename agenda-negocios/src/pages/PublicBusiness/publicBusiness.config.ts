@@ -136,20 +136,22 @@ const businessTypeContent: Record<string, BusinessPageContent> = {
 };
 
 const businessOverrides: Record<string, BusinessPageContent> = {
-  // Agrega aca un bloque por negocio usando su UUID:
-  // "uuid-del-negocio": {
-  //   heroImageUrl: "https://tu-dominio.com/imagen-del-negocio.jpg",
-  // },
-
+  // Podés configurar una imagen personalizada por el UUID o el slug del negocio (ej. "ciaobella"):
   "4563ff7c-3237-454a-955b-ef91b5112f29": {
-    heroImageUrl: "/publicidad/kotitas/kotitas.png",
+    heroImageUrl: "/publicidad/kotitas/kotitas.jpg",
   },
 };
 
 export function getBusinessPageContent(
-  business: Pick<Business, "id" | "business_type" | "name">,
+  business: Pick<Business, "id" | "business_type" | "name"> & {
+    logo_url?: string | null;
+    public_slug?: string | null;
+  },
 ) {
-  const customContent = businessOverrides[business.id] ?? {};
+  const customContent =
+    businessOverrides[business.id] ??
+    (business.public_slug ? businessOverrides[business.public_slug] : undefined) ??
+    {};
   const normalizedType = business.business_type
     .trim()
     .toLowerCase()
@@ -157,10 +159,17 @@ export function getBusinessPageContent(
     .replace(/[\u0300-\u036f]/g, "");
   const typeContent = businessTypeContent[normalizedType] ?? {};
 
+  const heroImageUrl =
+    customContent.heroImageUrl ??
+    (business.logo_url?.trim() || undefined) ??
+    typeContent.heroImageUrl ??
+    defaultContent.heroImageUrl;
+
   return {
     ...defaultContent,
     ...typeContent,
     ...customContent,
+    heroImageUrl,
     heroKicker:
       customContent.heroKicker ??
       typeContent.heroKicker ??
