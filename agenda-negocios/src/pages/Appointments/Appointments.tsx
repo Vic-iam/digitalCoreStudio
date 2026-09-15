@@ -847,7 +847,7 @@ export default function Appointments() {
                     dateFormat="dd/MM/yyyy"
                     placeholderText="Elegí una fecha"
                     showPopperArrow={false}
-                    withPortal
+                    popperProps={{ strategy: "fixed" }}
                     shouldCloseOnSelect
                     required
                   />
@@ -1027,7 +1027,7 @@ export default function Appointments() {
                     dateFormat="dd/MM/yyyy"
                     placeholderText="Elegí una fecha"
                     showPopperArrow={false}
-                    withPortal
+                    popperProps={{ strategy: "fixed" }}
                     shouldCloseOnSelect
                     required
                   />
@@ -1046,7 +1046,7 @@ export default function Appointments() {
                     dateFormat="HH:mm"
                     placeholderText="Elegí una hora"
                     showPopperArrow={false}
-                    withPortal
+                    popperProps={{ strategy: "fixed" }}
                     shouldCloseOnSelect
                     required
                   />
