@@ -495,7 +495,7 @@
 }
 :global(.react-datepicker__portal) {
   z-index: 100;
-  background: #17324d38;
+  background: rgba(23, 50, 77, 0.12);
 }
 :global(.react-datepicker__portal .react-datepicker) {
   max-width: calc(100vw - 24px);

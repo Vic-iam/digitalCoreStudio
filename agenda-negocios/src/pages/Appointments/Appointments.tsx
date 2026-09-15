@@ -211,10 +211,6 @@ export default function Appointments() {
     () => getBusinessTimeSlots(business?.working_hours ?? {}),
     [business],
   );
-  const blockTimeOptions = useMemo(
-    () => Array.from({ length: 24 * 4 }, (_, index) => minutesToTime(index * 15)),
-    [],
-  );
   const visibleTimeSlots = useMemo(
     () => {
       const shouldHidePastSlots = view === "day" || view === "slots";
@@ -248,6 +244,9 @@ export default function Appointments() {
   }, [view, selectedDate, visibleTimeSlots, showForm, showBlockForm]);
   const formSchedule = business
     ? getScheduleForDate(business.working_hours, dateFromKey(formDate) ?? new Date())
+    : undefined;
+  const blockSchedule = business
+    ? getScheduleForDate(business.working_hours, dateFromKey(blockDate) ?? new Date())
     : undefined;
   const selectedService = services.find((service) => service.id === serviceId);
   const clientOptions: SelectOption[] = clients.map((client) => ({
@@ -859,19 +858,41 @@ export default function Appointments() {
                 </label>
                 <label className="field">
                   Desde
-                  <select value={blockStart} onChange={(event) => setBlockStart(event.target.value)} required>
-                    {blockTimeOptions.map((slot) => (
-                      <option key={slot} value={slot}>{slot}</option>
-                    ))}
-                  </select>
+                  <DatePicker
+                    selected={timeFromValue(blockStart)}
+                    onChange={(value: Date | null) => setBlockStart(timeKeyFromDate(value))}
+                    showTimeSelect
+                    showTimeSelectOnly
+                    timeIntervals={15}
+                    minTime={blockSchedule?.open ? timeFromValue(blockSchedule.open) ?? undefined : undefined}
+                    maxTime={blockSchedule?.close ? timeFromValue(blockSchedule.close) ?? undefined : undefined}
+                    timeCaption="Hora"
+                    dateFormat="HH:mm"
+                    placeholderText="Desde"
+                    showPopperArrow={false}
+                    withPortal
+                    shouldCloseOnSelect
+                    required
+                  />
                 </label>
                 <label className="field">
                   Hasta
-                  <select value={blockEnd} onChange={(event) => setBlockEnd(event.target.value)} required>
-                    {blockTimeOptions.map((slot) => (
-                      <option key={slot} value={slot}>{slot}</option>
-                    ))}
-                  </select>
+                  <DatePicker
+                    selected={timeFromValue(blockEnd)}
+                    onChange={(value: Date | null) => setBlockEnd(timeKeyFromDate(value))}
+                    showTimeSelect
+                    showTimeSelectOnly
+                    timeIntervals={15}
+                    minTime={blockSchedule?.open ? timeFromValue(blockSchedule.open) ?? undefined : undefined}
+                    maxTime={blockSchedule?.close ? timeFromValue(blockSchedule.close) ?? undefined : undefined}
+                    timeCaption="Hora"
+                    dateFormat="HH:mm"
+                    placeholderText="Hasta"
+                    showPopperArrow={false}
+                    withPortal
+                    shouldCloseOnSelect
+                    required
+                  />
                 </label>
               </div>
             </div>
