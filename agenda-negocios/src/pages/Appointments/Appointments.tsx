@@ -211,6 +211,10 @@ export default function Appointments() {
     () => getBusinessTimeSlots(business?.working_hours ?? {}),
     [business],
   );
+  const blockTimeOptions = useMemo(
+    () => Array.from({ length: 24 * 4 }, (_, index) => minutesToTime(index * 15)),
+    [],
+  );
   const visibleTimeSlots = useMemo(
     () => {
       const shouldHidePastSlots = view === "day" || view === "slots";
@@ -816,7 +820,13 @@ export default function Appointments() {
       {error && <p className="error-message">{error}</p>}
       {successMessage && <p className="success-message">{successMessage}</p>}
       {showBlockForm && (
-        <div className="modal-backdrop" role="presentation">
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowBlockForm(false);
+          }}
+        >
           <form className="panel booking-form booking-modal" onSubmit={(event) => void handleBlockCreate(event)} role="dialog" aria-modal="true">
             <div className="panel-header">
               <div>
@@ -849,37 +859,19 @@ export default function Appointments() {
                 </label>
                 <label className="field">
                   Desde
-                  <DatePicker
-                    selected={timeFromValue(blockStart)}
-                    onChange={(value: Date | null) => setBlockStart(timeKeyFromDate(value))}
-                    showTimeSelect
-                    showTimeSelectOnly
-                    timeIntervals={30}
-                    timeCaption="Hora"
-                    dateFormat="HH:mm"
-                    placeholderText="Desde"
-                    showPopperArrow={false}
-                    withPortal
-                    shouldCloseOnSelect
-                    required
-                  />
+                  <select value={blockStart} onChange={(event) => setBlockStart(event.target.value)} required>
+                    {blockTimeOptions.map((slot) => (
+                      <option key={slot} value={slot}>{slot}</option>
+                    ))}
+                  </select>
                 </label>
                 <label className="field">
                   Hasta
-                  <DatePicker
-                    selected={timeFromValue(blockEnd)}
-                    onChange={(value: Date | null) => setBlockEnd(timeKeyFromDate(value))}
-                    showTimeSelect
-                    showTimeSelectOnly
-                    timeIntervals={30}
-                    timeCaption="Hora"
-                    dateFormat="HH:mm"
-                    placeholderText="Hasta"
-                    showPopperArrow={false}
-                    withPortal
-                    shouldCloseOnSelect
-                    required
-                  />
+                  <select value={blockEnd} onChange={(event) => setBlockEnd(event.target.value)} required>
+                    {blockTimeOptions.map((slot) => (
+                      <option key={slot} value={slot}>{slot}</option>
+                    ))}
+                  </select>
                 </label>
               </div>
             </div>
@@ -1682,6 +1674,8 @@ export default function Appointments() {
                     type="button"
                     disabled={isPastSlot(new Date(`${selectedDate}T12:00:00`), slot)}
                     key={slot}
+                    onClick={() => openBooking(selectedDate, slot)}
+                    title={`Reservar a las ${slot}`}
                   >
                     {slot} libre
                   </button>
