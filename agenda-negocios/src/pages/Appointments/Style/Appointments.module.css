@@ -493,6 +493,9 @@
   border-color: #4279a4;
   box-shadow: 0 0 0 3px #4279a41f;
 }
+:global(.react-datepicker-popper) {
+  z-index: 1001;
+}
 :global(.react-datepicker__portal) {
   z-index: 100;
   background: rgba(23, 50, 77, 0.12);

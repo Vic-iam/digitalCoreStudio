@@ -870,7 +870,7 @@ export default function Appointments() {
                     dateFormat="HH:mm"
                     placeholderText="Desde"
                     showPopperArrow={false}
-                    withPortal
+                    popperProps={{ strategy: "fixed" }}
                     shouldCloseOnSelect
                     required
                   />
@@ -889,7 +889,7 @@ export default function Appointments() {
                     dateFormat="HH:mm"
                     placeholderText="Hasta"
                     showPopperArrow={false}
-                    withPortal
+                    popperProps={{ strategy: "fixed" }}
                     shouldCloseOnSelect
                     required
                   />
