@@ -423,32 +423,25 @@
 }
 
 .page :global(.booking-modal) {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 1000;
-
   display: flex;
   flex-direction: column;
 
+  /* Tamaño de la ventana */
   width: min(760px, calc(100vw - 32px));
   height: min(820px, calc(100vh - 48px));
   max-height: calc(100vh - 48px);
 
+  /* Importante: el modal queda independiente del scroll de la agenda */
   margin: 0;
 
   overflow: hidden;
 
-  transform: translate(-50%, -50%);
-
   border: 1px solid #d7e3ef;
   border-radius: 16px;
-
   background: #ffffff;
 
   box-shadow: 0 24px 70px rgba(23, 50, 77, 0.22);
 }
-
 
 .page :global(.booking-modal .panel-header) {
   flex-shrink: 0;
