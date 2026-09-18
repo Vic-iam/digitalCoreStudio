@@ -474,8 +474,8 @@
 .bookingChoices {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  padding-bottom: 8px;
+  gap: 18px;
+  padding: 4px 0 14px;
 }
 .bookingChoices label {
   display: grid;
@@ -484,6 +484,74 @@
   font-size: 12px;
   font-weight: 800;
 }
+
+.bookingChoices select {
+  width: 100%;
+  min-height: 54px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  border-radius: 12px;
+  padding: 0 44px 0 15px;
+  color: var(--ink);
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--brand) 50%),
+    linear-gradient(135deg, var(--brand) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 23px,
+    calc(100% - 13px) 23px;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--brand) 7%, transparent),
+    inset 0 1px 0 #ffffff;
+  outline: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+
+.bookingChoices select:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  box-shadow:
+    0 7px 18px color-mix(in srgb, var(--brand) 10%, transparent),
+    inset 0 1px 0 #ffffff;
+  transform: translateY(-1px);
+}
+
+.bookingChoices select:focus {
+  border-color: var(--brand);
+  background-color: color-mix(in srgb, var(--brand) 3%, #fff);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand) 12%, transparent),
+    0 8px 20px color-mix(in srgb, var(--brand) 9%, transparent);
+}
+
+.bookingChoices select:disabled {
+  color: #91a0ad;
+  background-color: #f1f4f6;
+  border-color: #dce3e8;
+  cursor: not-allowed;
+  opacity: 0.75;
+  box-shadow: none;
+}
+
+.bookingChoices select option {
+  color: var(--ink);
+  background: #fff;
+  font-weight: 600;
+}
+
+.bookingChoices select option:first-child {
+  color: var(--muted);
+}
+
 .bookingSteps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
