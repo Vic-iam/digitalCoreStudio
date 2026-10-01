@@ -2387,6 +2387,11 @@ button:disabled {
     max-height: clamp(360px, calc(100vh - 250px), 600px);
   }
 
+  .schedule-scroll.day-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
   /* Week view on mobile: 720px min-width is smooth to scroll */
   .schedule-grid {
     min-width: 720px;

@@ -120,7 +120,9 @@ function timeKeyFromDate(value: Date | null) {
 
 export default function Appointments() {
   const [selectedDate, setSelectedDate] = useState(dateKey(new Date()));
-  const [view, setView] = useState<ViewMode>("week");
+  const [view, setView] = useState<ViewMode>(() =>
+    window.matchMedia("(max-width: 768px)").matches ? "day" : "week",
+  );
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [professionals, setProfessionals] = useState<Professional[]>([]);
@@ -231,6 +233,17 @@ export default function Appointments() {
         (slot) => !isPastSlot(scheduleDate, slot) || Boolean(appointmentAt(scheduleDate, slot)),
       )
     : timeSlots;
+
+  useEffect(() => {
+    const mobileViewport = window.matchMedia("(max-width: 768px)");
+    const switchToDayView = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setView((current) => current === "week" ? "day" : current);
+      }
+    };
+    mobileViewport.addEventListener("change", switchToDayView);
+    return () => mobileViewport.removeEventListener("change", switchToDayView);
+  }, []);
 
   useEffect(() => {
     if (showForm || showBlockForm) return;
