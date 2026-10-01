@@ -32,6 +32,14 @@ create policy "Public can view business profile"
   on public.businesses for select to public
   using (id is not null);
 
+revoke select on table public.businesses from anon, public;
+grant select (
+  id, name, public_slug, business_type, phone, address, logo_url, primary_color,
+  secondary_color, background_color, text_color, title_color, currency_code,
+  working_hours
+) on table public.businesses to anon;
+grant select on table public.businesses to authenticated;
+
 drop policy if exists "Public can view active services" on public.services;
 create policy "Public can view active services"
   on public.services for select to public
@@ -41,6 +49,11 @@ drop policy if exists "Public can view active professionals" on public.professio
 create policy "Public can view active professionals"
   on public.professionals for select to public
   using (active);
+
+revoke select on table public.professionals from anon, public;
+grant select (id, business_id, name, position, active, created_at)
+  on table public.professionals to anon;
+grant select on table public.professionals to authenticated;
 
 create or replace function public.request_public_appointment(
   p_business_id uuid,
@@ -62,17 +75,29 @@ as $$
 declare
   v_client_id uuid;
   v_appointment_id uuid;
+  v_service public.services%rowtype;
+  v_ends_at timestamptz;
 begin
   if nullif(trim(p_client_name), '') is null or nullif(trim(p_client_phone), '') is null then
     raise exception 'Completá tu nombre y teléfono.' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1 from services
-    where id = p_service_id and business_id = p_business_id and active and kind = 'service'
-  ) then
+  if p_starts_at is null or p_starts_at <= now() then
+    raise exception 'Elegí un horario futuro para solicitar el turno.' using errcode = '22023';
+  end if;
+
+  select * into v_service from services
+  where id = p_service_id and business_id = p_business_id and active and kind = 'service';
+
+  if not found then
     raise exception 'El servicio seleccionado no está disponible.' using errcode = '22023';
   end if;
+
+  if v_service.duration_minutes <= 0 then
+    raise exception 'El servicio no tiene una duración válida.' using errcode = '22023';
+  end if;
+
+  v_ends_at := p_starts_at + make_interval(mins => v_service.duration_minutes);
 
   if p_professional_id is not null and not exists (
     select 1 from professionals
@@ -85,12 +110,12 @@ begin
     select 1 from appointments
     where business_id = p_business_id
       and status <> 'cancelled'
-      and starts_at < p_ends_at and ends_at > p_starts_at
+      and starts_at < v_ends_at and ends_at > p_starts_at
       and (p_professional_id is null or professional_id is null or professional_id = p_professional_id)
   ) or exists (
     select 1 from availability_blocks
     where business_id = p_business_id
-      and starts_at < p_ends_at and ends_at > p_starts_at
+      and starts_at < v_ends_at and ends_at > p_starts_at
   ) then
     raise exception 'Ese horario ya está reservado o bloqueado. Elegí otro momento.' using errcode = '23P01';
   end if;
@@ -108,7 +133,7 @@ begin
   end if;
 
   insert into appointments (business_id, client_id, service_id, professional_id, starts_at, ends_at, status, price, notes)
-  values (p_business_id, v_client_id, p_service_id, p_professional_id, p_starts_at, p_ends_at, 'pending', p_price, p_notes)
+  values (p_business_id, v_client_id, p_service_id, p_professional_id, p_starts_at, v_ends_at, 'pending', v_service.price, p_notes)
   returning id into v_appointment_id;
 
   return v_appointment_id;

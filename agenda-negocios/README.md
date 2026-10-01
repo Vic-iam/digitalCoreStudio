@@ -19,9 +19,10 @@ Cada negocio tiene una página pública independiente en
 compartirse con clientes: no requiere iniciar sesión para consultar servicios
 ni solicitar turnos.
 
-Ejecuta `supabase/public-business.sql` una vez en el SQL Editor de Supabase
-para habilitar el acceso público a negocios, servicios, profesionales y
-solicitudes de turnos.
+Ejecuta `supabase/public-business.sql` en el SQL Editor de Supabase para
+habilitar el acceso público a negocios, servicios, profesionales y solicitudes
+de turnos. Vuelve a ejecutarlo al actualizarlo para aplicar sus cambios de
+seguridad y validación.
 
 Ejecuta también `supabase/availability-blocks.sql` para habilitar pausas y
 bloqueos de agenda. En la agenda, usá **Bloquear horario** para cerrar una

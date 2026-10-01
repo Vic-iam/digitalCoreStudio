@@ -24,6 +24,11 @@ function getProfessionalErrorMessage(error: { code?: string; message?: string } 
   return error.message || "No se pudo guardar el profesional";
 }
 
+export type PublicProfessional = Pick<
+  Professional,
+  "id" | "business_id" | "name" | "position" | "active" | "created_at"
+>;
+
 export async function getProfessionals(businessId: string) {
   const { data, error } = await supabase
     .from("professionals")
@@ -41,13 +46,13 @@ export async function getProfessionals(businessId: string) {
 export async function getPublicProfessionals(businessId: string) {
   const { data, error } = await supabase
     .from("professionals")
-    .select("id, business_id, name, email, phone, position, active, created_at")
+    .select("id, business_id, name, position, active, created_at")
     .eq("business_id", businessId)
     .eq("active", true)
     .order("name");
 
   if (error) throw error;
-  return (data ?? []) as Professional[];
+  return (data ?? []) as PublicProfessional[];
 }
 
 export async function createProfessional(

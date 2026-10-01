@@ -303,11 +303,9 @@ button {
 @keyframes pageFadeIn {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1639,11 +1637,8 @@ button:disabled {
 
 .professional-workload {
   margin-top: 20px;
-  padding: 22px 24px;
-  border: 1px solid #e1e9e0;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 8px 24px #19352d0b;
+  padding: 22px 0 0;
+  border-top: 1px solid #e1e9e0;
 }
 
 .professional-workload-header {
@@ -1664,44 +1659,117 @@ button:disabled {
   font: 600 19px "Space Grotesk", sans-serif;
 }
 
-.professional-workload-header > strong {
-  color: #39714d;
+.professional-workload-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.professional-workload-summary span,
+.professional-workload-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #dfe9df;
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: #52665a;
+  background: #f7faf7;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.professional-workload-summary strong {
+  color: #19352d;
   font-size: 13px;
 }
 
 .professional-workload-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  gap: 14px;
 }
 
 .professional-workload-card {
   min-width: 0;
-  padding: 15px;
+  padding: 16px;
   border: 1px solid #dfe9df;
-  border-radius: 9px;
-  background: #fbfdfb;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #ffffff, #f8fbf8);
 }
 
 .professional-workload-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.professional-workload-person {
+  display: flex;
+  min-width: 0;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+}
+
+.professional-workload-avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid #d4e2d5;
+  border-radius: 50%;
+  color: #285b3c;
+  background: #eaf3eb;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .professional-workload-card h3 {
+  min-width: 0;
   overflow: hidden;
   font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.professional-workload-card-header span,
+.professional-workload-count {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  color: #285b3c;
+  background: #edf5ee;
+  font-weight: 700;
+}
+
+.professional-workload-meter {
+  height: 4px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: #e8eee8;
+}
+
+.professional-workload-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4c855c;
+  transition: width 180ms ease;
+}
+
 .professional-workload-empty {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px dashed #d4e2d5;
+  border-radius: 7px;
   color: #728078;
+  background: #fbfdfb;
   font-size: 12px;
+  text-align: center;
 }
 
 .professional-client-list {
@@ -2352,8 +2420,21 @@ button:disabled {
     display: block;
   }
 
-  .professional-workload-grid {
-    grid-template-columns: 1fr;
+}
+
+@media (max-width: 540px) {
+  .professional-workload-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .professional-workload-summary {
+    justify-content: flex-start;
+  }
+
+  .professional-workload-summary span {
+    padding: 5px 8px;
+    font-size: 11px;
   }
 }
 

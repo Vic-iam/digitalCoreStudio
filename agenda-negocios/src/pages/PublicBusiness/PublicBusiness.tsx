@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   Clock3,
   Home,
   MapPin,
@@ -9,15 +10,16 @@ import {
   Menu,
   Phone,
   Sparkles,
+  UserRound,
   X,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useParams } from "react-router";
 import { getPublicBusyRanges, requestPublicAppointment } from "../../services/appointments.service";
 import { getPublicBusiness } from "../../services/businesses.service";
-import { getPublicProfessionals } from "../../services/professionals.service";
+import { getPublicProfessionals, type PublicProfessional } from "../../services/professionals.service";
 import { getPublicServices } from "../../services/services.service";
-import type { Business, Professional, Service } from "../../types";
+import type { Business, Service } from "../../types";
 import { formatCurrency } from "../../lib/currency";
 import { getScheduleForDate } from "../../lib/working-hours";
 import { applyBusinessBranding } from "../../lib/branding";
@@ -75,7 +77,7 @@ export default function PublicBusiness() {
   );
   const [business, setBusiness] = useState<PublicBusinessData | null>(null);
   const [services, setServices] = useState<Service[]>([]);
-  const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [professionals, setProfessionals] = useState<PublicProfessional[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -139,6 +141,14 @@ export default function PublicBusiness() {
     setValue("date", dateKey(value), { shouldValidate: true });
     setValue("time", "", { shouldValidate: false });
     setBookingStep(2);
+  }
+
+  function handleBookingChoiceChange() {
+    setValue("time", "", { shouldValidate: false });
+    setBookingStep(selectedDate && bookingStep > 1 ? 2 : 1);
+    setError("");
+    setSuccess("");
+    setWhatsappUrl("");
   }
 
   useEffect(() => {
@@ -231,19 +241,25 @@ export default function PublicBusiness() {
 
   useEffect(() => {
     if (!business || !selectedDate) return;
+    let isCurrentRequest = true;
     const from = new Date(`${selectedDate}T00:00:00`).toISOString();
     const to = new Date(`${selectedDate}T23:59:59`).toISOString();
     void (async () => {
       try {
         setIsLoadingAvailability(true);
-        setBusyRanges(await getPublicBusyRanges(business.id, from, to, professionalId || null));
+        const ranges = await getPublicBusyRanges(business.id, from, to, professionalId || null);
+        if (isCurrentRequest) setBusyRanges(ranges);
       } catch (availabilityError) {
+        if (!isCurrentRequest) return;
         setBusyRanges([]);
         setError(availabilityError instanceof Error ? availabilityError.message : "No se pudo consultar la disponibilidad.");
       } finally {
-        setIsLoadingAvailability(false);
+        if (isCurrentRequest) setIsLoadingAvailability(false);
       }
     })();
+    return () => {
+      isCurrentRequest = false;
+    };
   }, [business, professionalId, selectedDate]);
   const content = business
     ? getBusinessPageContent(business)
@@ -526,27 +542,50 @@ export default function PublicBusiness() {
               </div>
             )}
             <div className={styles.bookingChoices}>
-              <label>
-                Servicio
-                <select {...register("serviceId", { required: "Elegí un servicio." })}>
-                  <option value="">Elegí un servicio</option>
-                  {services.map((service) => (
-                    <option value={service.id} key={service.id}>
-                      {service.name} · {service.duration_minutes > 0 ? `${service.duration_minutes} min` : "Sin tiempo estimado"}
-                    </option>
-                  ))}
-                </select>
+              <label className={styles.bookingChoice}>
+                <span className={styles.bookingChoiceLabel}>
+                  <span className={styles.bookingChoiceIcon} aria-hidden="true"><Sparkles size={17} /></span>
+                  <span className={styles.bookingChoiceCopy}>Servicio<small>Consulta y tratamiento</small></span>
+                </span>
+                <span className={styles.bookingSelectWrap}>
+                  <select {...register("serviceId", { required: "Elegí un servicio.", onChange: handleBookingChoiceChange })}>
+                    <option value="">Elegí un servicio</option>
+                    {services.map((service) => (
+                      <option value={service.id} key={service.id}>
+                        {service.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={17} aria-hidden="true" />
+                </span>
+                {selectedService && (
+                  <span className={styles.serviceSelectionMeta}>
+                    <span><Clock3 size={14} />{selectedService.duration_minutes > 0 ? `${selectedService.duration_minutes} min` : "Duración a confirmar"}</span>
+                    <strong>{formatCurrency(selectedService.price, business?.currency_code ?? "ARS")}</strong>
+                  </span>
+                )}
               </label>
-              <label>
-                Profesional <span>(opcional)</span>
-                <select {...register("professionalId")} disabled={professionals.length === 0}>
-                  <option value="">
-                    {professionals.length > 0 ? "Cualquier profesional" : "No hay profesionales disponibles"}
-                  </option>
-                  {professionals.map((professional) => (
-                    <option value={professional.id} key={professional.id}>{professional.name}</option>
-                  ))}
-                </select>
+              <label className={styles.bookingChoice}>
+                <span className={styles.bookingChoiceLabel}>
+                  <span className={styles.bookingChoiceIcon} aria-hidden="true"><UserRound size={17} /></span>
+                  <span className={styles.bookingChoiceCopy}>Profesional<small>Opcional, según disponibilidad</small></span>
+                </span>
+                <span className={styles.bookingSelectWrap}>
+                  <select {...register("professionalId", { onChange: handleBookingChoiceChange })} disabled={professionals.length === 0}>
+                    <option value="">
+                      {professionals.length > 0 ? "Cualquier profesional" : "Sin profesionales disponibles"}
+                    </option>
+                    {professionals.map((professional) => (
+                      <option value={professional.id} key={professional.id}>{professional.name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={17} aria-hidden="true" />
+                </span>
+                <span className={styles.bookingChoiceHint}>
+                  {professionals.length > 0
+                    ? "Si elegís cualquiera, te mostraremos más horarios."
+                    : "El negocio todavía no publicó profesionales para reservar."}
+                </span>
               </label>
             </div>
             <div className={styles.bookingSteps} aria-label="Pasos para solicitar un turno">

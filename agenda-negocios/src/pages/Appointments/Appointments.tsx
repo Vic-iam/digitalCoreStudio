@@ -205,25 +205,32 @@ export default function Appointments() {
     if (unassigned.length > 0) {
       groups.push({ id: "unassigned", name: "Sin profesional asignado", appointments: unassigned });
     }
-    return groups;
+    return groups.sort(
+      (first, second) =>
+        second.appointments.length - first.appointments.length ||
+        first.name.localeCompare(second.name),
+    );
   }, [professionals, selectedDayAppointments]);
+  const professionalsWithAppointments = professionalWorkload.filter(
+    (group) => group.id !== "unassigned" && group.appointments.length > 0,
+  ).length;
+  const maxProfessionalAppointments = Math.max(
+    0,
+    ...professionalWorkload.map((group) => group.appointments.length),
+  );
   const timeSlots = useMemo(
     () => getBusinessTimeSlots(business?.working_hours ?? {}),
     [business],
   );
-  const visibleTimeSlots = useMemo(
-    () => {
-      const shouldHidePastSlots = view === "day" || view === "slots";
-      if (!shouldHidePastSlots) return timeSlots;
-      const scheduleDate = view === "day"
-        ? displayedDays[0]
-        : dateFromKey(selectedDate) ?? new Date();
-      return timeSlots.filter(
+  const shouldHidePastSlots = view === "day" || view === "slots";
+  const scheduleDate = view === "day"
+    ? displayedDays[0]
+    : dateFromKey(selectedDate) ?? new Date();
+  const visibleTimeSlots = shouldHidePastSlots
+    ? timeSlots.filter(
         (slot) => !isPastSlot(scheduleDate, slot) || Boolean(appointmentAt(scheduleDate, slot)),
-      );
-    },
-    [displayedDays, selectedDate, timeSlots, view],
-  );
+      )
+    : timeSlots;
 
   useEffect(() => {
     if (showForm || showBlockForm) return;
@@ -1521,11 +1528,13 @@ export default function Appointments() {
             <div className="professional-workload-header">
               <div>
                 <p className="eyebrow">Distribución del día</p>
-                <h2 id="professional-workload-title">Profesionales y clientes</h2>
+                <h2 id="professional-workload-title">Turnos por profesional</h2>
               </div>
-              <strong>
-                {selectedDayAppointments.length} {selectedDayAppointments.length === 1 ? "cliente" : "clientes"}
-              </strong>
+              <div className="professional-workload-summary" aria-label="Resumen de turnos por profesional">
+                <span><strong>{professionals.length}</strong> profesionales</span>
+                <span><strong>{selectedDayAppointments.length}</strong> turnos</span>
+                <span><strong>{professionalsWithAppointments}</strong> con agenda</span>
+              </div>
             </div>
             <div className="professional-workload-grid">
               {professionalWorkload.length === 0 ? (
@@ -1533,11 +1542,32 @@ export default function Appointments() {
               ) : professionalWorkload.map((group) => (
                 <article className="professional-workload-card" key={group.id}>
                   <div className="professional-workload-card-header">
-                    <h3>{group.name}</h3>
-                    <span>{group.appointments.length} {group.appointments.length === 1 ? "cliente" : "clientes"}</span>
+                    <div className="professional-workload-person">
+                      <span className="professional-workload-avatar" aria-hidden="true">
+                        {group.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+                      </span>
+                      <h3>{group.name}</h3>
+                    </div>
+                    <span className="professional-workload-count">
+                      {group.appointments.length} {group.appointments.length === 1 ? "turno" : "turnos"}
+                    </span>
+                  </div>
+                  <div
+                    className="professional-workload-meter"
+                    role="meter"
+                    aria-label={`Carga de ${group.name}`}
+                    aria-valuemin={0}
+                    aria-valuemax={Math.max(1, maxProfessionalAppointments)}
+                    aria-valuenow={group.appointments.length}
+                  >
+                    <span
+                      style={{
+                        width: `${maxProfessionalAppointments ? (group.appointments.length / maxProfessionalAppointments) * 100 : 0}%`,
+                      }}
+                    />
                   </div>
                   {group.appointments.length === 0 ? (
-                    <p className="professional-workload-empty">Sin turnos asignados</p>
+                    <p className="professional-workload-empty">Agenda libre</p>
                   ) : (
                     <div className="professional-client-list">
                       {group.appointments.map((appointment) => (
