@@ -1190,7 +1190,9 @@
   .bookingForm {
     padding: 20px;
   }
-  .bookingChoices,
+  .bookingChoices {
+    grid-template-columns: 1fr;
+  }
   .timeGrid {
     grid-template-columns: 1fr 1fr;
   }
