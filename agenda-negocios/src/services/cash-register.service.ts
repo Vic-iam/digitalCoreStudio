@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabase";
-import type { CashRegisterEntry, PaymentMethod } from "../types";
+import type { CashRegisterEntry, CashRegisterItemType, PaymentMethod } from "../types";
 
 export async function getCashRegisterEntries(businessId: string, date: string) {
   const { data, error } = await supabase
@@ -19,6 +19,7 @@ export async function createCashRegisterEntry(input: {
   description: string;
   amount: number;
   paymentMethod: PaymentMethod;
+  itemType?: CashRegisterItemType | null;
   clientName?: string | null;
   clientEmail?: string | null;
   notes?: string | null;
@@ -31,6 +32,7 @@ export async function createCashRegisterEntry(input: {
       description: input.description,
       amount: input.amount,
       payment_method: input.paymentMethod,
+      item_type: input.itemType ?? null,
       client_name: input.clientName ?? null,
       client_email: input.clientEmail ?? null,
       notes: input.notes ?? null,
@@ -42,14 +44,22 @@ export async function createCashRegisterEntry(input: {
   return data as CashRegisterEntry;
 }
 
-export async function updateCashRegisterEntryPaymentMethod(
-  id: string,
-  paymentMethod: PaymentMethod,
-) {
+export async function updateCashRegisterEntry(input: {
+  id: string;
+  description: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  itemType: CashRegisterItemType | null;
+}) {
   const { data, error } = await supabase
     .from("cash_register_entries")
-    .update({ payment_method: paymentMethod })
-    .eq("id", id)
+    .update({
+      description: input.description,
+      amount: input.amount,
+      payment_method: input.paymentMethod,
+      item_type: input.itemType,
+    })
+    .eq("id", input.id)
     .select()
     .single();
 

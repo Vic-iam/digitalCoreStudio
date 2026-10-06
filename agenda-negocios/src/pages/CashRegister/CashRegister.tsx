@@ -18,13 +18,18 @@ import {
   createCashRegisterEntry,
   deleteCashRegisterEntry,
   getCashRegisterEntries,
-  updateCashRegisterEntryPaymentMethod,
+  updateCashRegisterEntry,
 } from "../../services/cash-register.service";
 import {
   createProduct,
   getProducts,
 } from "../../services/inventory.service";
-import type { CashRegisterEntry, PaymentMethod, Product } from "../../types";
+import type {
+  CashRegisterEntry,
+  CashRegisterItemType,
+  PaymentMethod,
+  Product,
+} from "../../types";
 import { createService, getServices } from "../../services/services.service";
 import type { Service } from "../../types";
 import Loading from "../../components/Loading/Loading";
@@ -48,6 +53,7 @@ const ReactSwal = withReactContent(Swal);
 type CartLine = {
   item: SaleItem;
   quantity: number;
+  unitPrice: string;
 };
 
 type SaleItem = {
@@ -56,6 +62,13 @@ type SaleItem = {
   price: number;
   kind: "service" | "product";
   detail: string;
+};
+
+type SaleEditDraft = {
+  description: string;
+  amount: string;
+  paymentMethod: PaymentMethod;
+  itemType: CashRegisterItemType | "";
 };
 
 function localDateKey(value: Date) {
@@ -82,8 +95,8 @@ export default function CashRegister() {
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newProductQuantity, setNewProductQuantity] = useState("1");
   const [newServiceDuration, setNewServiceDuration] = useState("30");
-  const [editingPaymentEntryId, setEditingPaymentEntryId] = useState<string | null>(null);
-  const [editedPaymentMethod, setEditedPaymentMethod] = useState<PaymentMethod>("cash");
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [saleEditDraft, setSaleEditDraft] = useState<SaleEditDraft | null>(null);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isCreatingItem, setIsCreatingItem] = useState(false);
@@ -144,7 +157,7 @@ export default function CashRegister() {
     item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   );
   const total = cart.reduce(
-    (sum, line) => sum + line.item.price * line.quantity,
+    (sum, line) => sum + (Number(line.unitPrice) || 0) * line.quantity,
     0,
   );
   const salesTotal = entries.reduce((sum, entry) => sum + entry.amount, 0);
@@ -168,7 +181,7 @@ export default function CashRegister() {
             : line,
         );
       }
-      return [...current, { item, quantity: 1 }];
+      return [...current, { item, quantity: 1, unitPrice: String(item.price) }];
     });
     setSearch("");
   }
@@ -182,6 +195,31 @@ export default function CashRegister() {
     setCart((current) =>
       current.map((line, itemIndex) =>
         itemIndex === index ? { ...line, quantity } : line,
+      ),
+    );
+  }
+
+  function updateCartPrice(index: number, unitPrice: string) {
+    setCart((current) =>
+      current.map((line, lineIndex) =>
+        lineIndex === index ? { ...line, unitPrice } : line,
+      ),
+    );
+  }
+
+  function updateCartKind(index: number, kind: SaleItem["kind"]) {
+    setCart((current) =>
+      current.map((line, lineIndex) =>
+        lineIndex === index
+          ? {
+              ...line,
+              item: {
+                ...line.item,
+                kind,
+                detail: kind === "product" ? "Producto para esta venta" : "Servicio para esta venta",
+              },
+            }
+          : line,
       ),
     );
   }
@@ -234,6 +272,7 @@ export default function CashRegister() {
               detail: `${service.duration_minutes} min`,
             },
             quantity: 1,
+            unitPrice: String(service.price),
           },
         ]);
       } else {
@@ -261,6 +300,7 @@ export default function CashRegister() {
               detail: `${product.stock} ${product.unit} en inventario`,
             },
             quantity,
+            unitPrice: String(product.sale_price),
           },
         ]);
       }
@@ -288,6 +328,15 @@ export default function CashRegister() {
       );
       return;
     }
+    if (
+      cart.some((line) => {
+        const unitPrice = Number(line.unitPrice);
+        return !Number.isFinite(unitPrice) || unitPrice < 0;
+      }) || total <= 0
+    ) {
+      setError("Revisá los precios: deben ser válidos y el total debe ser mayor a cero.");
+      return;
+    }
     try {
       setIsSaving(true);
       const business = await getMyBusiness();
@@ -300,6 +349,9 @@ export default function CashRegister() {
           .join(", "),
         amount: total,
         paymentMethod,
+        itemType: cart.every((line) => line.item.kind === cart[0].item.kind)
+          ? cart[0].item.kind
+          : "mixed",
         clientName: clientName.trim() || null,
         clientEmail: clientEmail.trim() || null,
         notes: notes.trim() || null,
@@ -349,23 +401,34 @@ export default function CashRegister() {
     }
   }
 
-  async function savePaymentMethod(id: string) {
+  async function saveSaleChanges() {
+    if (!editingEntryId || !saleEditDraft) return;
+    const amount = Number(saleEditDraft.amount);
+    if (!saleEditDraft.description.trim() || !Number.isFinite(amount) || amount <= 0) {
+      setError("Ingresá un detalle y un importe mayor a cero.");
+      return;
+    }
+
     try {
       setError("");
       setIsUpdatingPayment(true);
-      const updatedEntry = await updateCashRegisterEntryPaymentMethod(
-        id,
-        editedPaymentMethod,
-      );
+      const updatedEntry = await updateCashRegisterEntry({
+        id: editingEntryId,
+        description: saleEditDraft.description.trim(),
+        amount,
+        paymentMethod: saleEditDraft.paymentMethod,
+        itemType: saleEditDraft.itemType || null,
+      });
       setEntries((current) =>
-        current.map((entry) => entry.id === id ? updatedEntry : entry),
+        current.map((entry) => entry.id === editingEntryId ? updatedEntry : entry),
       );
-      setEditingPaymentEntryId(null);
+      setEditingEntryId(null);
+      setSaleEditDraft(null);
     } catch (updateError) {
       setError(
         updateError instanceof Error
           ? updateError.message
-          : "No se pudo actualizar el medio de pago",
+          : "No se pudo actualizar la venta",
       );
     } finally {
       setIsUpdatingPayment(false);
@@ -516,12 +579,25 @@ export default function CashRegister() {
                 Agregá productos para iniciar la venta
               </p>
             ) : (
-              cart.map(({ item, quantity }, index) => (
+              cart.map(({ item, quantity, unitPrice }, index) => (
                 <div className="cart-row" key={item.key}>
                   <div>
                     <strong>{item.name}</strong>
                     <small>{item.detail}</small>
                   </div>
+                  <label className="cart-line-field">
+                    Tipo
+                    <select
+                      value={item.kind}
+                      aria-label={`Tipo de ${item.name}`}
+                      onChange={(event) =>
+                        updateCartKind(index, event.target.value as SaleItem["kind"])
+                      }
+                    >
+                      <option value="service">Servicio</option>
+                      <option value="product">Producto</option>
+                    </select>
+                  </label>
                   <label className="cart-quantity">
                     Cant.
                     <input
@@ -535,7 +611,18 @@ export default function CashRegister() {
                       }
                     />
                   </label>
-                  <strong>{formatCurrency(item.price * quantity, currency)}</strong>
+                  <label className="cart-line-field cart-line-price">
+                    Precio unitario
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={unitPrice}
+                      aria-label={`Precio unitario de ${item.name}`}
+                      onChange={(event) => updateCartPrice(index, event.target.value)}
+                    />
+                    <small>{formatCurrency((Number(unitPrice) || 0) * quantity, currency)} subtotal</small>
+                  </label>
                   <button
                     className="icon-button"
                     type="button"
@@ -670,6 +757,7 @@ export default function CashRegister() {
                 <tr>
                   <th>Detalle</th>
                   <th>Cliente</th>
+                  <th>Tipo</th>
                   <th>Medio</th>
                   <th>Total</th>
                   <th aria-label="Acciones" />
@@ -679,8 +767,20 @@ export default function CashRegister() {
                 {entries.map((entry) => (
                   <tr key={entry.id}>
                     <td>
-                      <strong>{entry.description}</strong>
-                      {entry.notes && (
+                      {editingEntryId === entry.id ? (
+                        <input
+                          className="cash-entry-edit-input cash-entry-description-input"
+                          value={saleEditDraft?.description ?? ""}
+                          aria-label={`Detalle de ${entry.description}`}
+                          onChange={(event) =>
+                            setSaleEditDraft((current) => current ? {
+                              ...current,
+                              description: event.target.value,
+                            } : current)
+                          }
+                        />
+                      ) : <strong>{entry.description}</strong>}
+                      {entry.notes && editingEntryId !== entry.id && (
                         <>
                           <br />
                           <small className="muted">{entry.notes}</small>
@@ -689,13 +789,46 @@ export default function CashRegister() {
                     </td>
                     <td>{entry.client_name ?? "Consumidor final"}</td>
                     <td>
-                      {editingPaymentEntryId === entry.id ? (
+                      {editingEntryId === entry.id ? (
                         <select
                           className="payment-method-select"
-                          value={editedPaymentMethod}
+                          value={saleEditDraft?.itemType ?? ""}
+                          aria-label={`Tipo de ${entry.description}`}
+                          onChange={(event) =>
+                            setSaleEditDraft((current) => current ? {
+                              ...current,
+                              itemType: event.target.value as CashRegisterItemType | "",
+                            } : current)
+                          }
+                        >
+                          <option value="">Sin clasificar</option>
+                          <option value="service">Servicio</option>
+                          <option value="product">Producto</option>
+                          <option value="mixed">Mixta</option>
+                        </select>
+                      ) : (
+                        <span className="payment-badge">
+                          {entry.item_type === "service"
+                            ? "Servicio"
+                            : entry.item_type === "product"
+                              ? "Producto"
+                              : entry.item_type === "mixed"
+                                ? "Mixta"
+                                : "Sin clasificar"}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {editingEntryId === entry.id ? (
+                        <select
+                          className="payment-method-select"
+                          value={saleEditDraft?.paymentMethod ?? entry.payment_method}
                           aria-label={`Medio de pago de ${entry.description}`}
                           onChange={(event) =>
-                            setEditedPaymentMethod(event.target.value as PaymentMethod)
+                            setSaleEditDraft((current) => current ? {
+                              ...current,
+                              paymentMethod: event.target.value as PaymentMethod,
+                            } : current)
                           }
                         >
                           {(Object.keys(paymentLabels) as PaymentMethod[]).map((method) => (
@@ -709,19 +842,34 @@ export default function CashRegister() {
                       )}
                     </td>
                     <td>
-                      <strong>{formatCurrency(entry.amount, currency)}</strong>
+                      {editingEntryId === entry.id ? (
+                        <input
+                          className="cash-entry-edit-input cash-entry-amount-input"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={saleEditDraft?.amount ?? ""}
+                          aria-label={`Importe de ${entry.description}`}
+                          onChange={(event) =>
+                            setSaleEditDraft((current) => current ? {
+                              ...current,
+                              amount: event.target.value,
+                            } : current)
+                          }
+                        />
+                      ) : <strong>{formatCurrency(entry.amount, currency)}</strong>}
                     </td>
                     <td>
                       <div className="cash-entry-actions">
-                        {editingPaymentEntryId === entry.id ? (
+                        {editingEntryId === entry.id ? (
                           <>
                             <button
                               className="icon-button"
                               type="button"
-                              title="Guardar medio de pago"
-                              aria-label={`Guardar medio de pago de ${entry.description}`}
+                              title="Guardar cambios de venta"
+                              aria-label={`Guardar cambios de ${entry.description}`}
                               disabled={isUpdatingPayment}
-                              onClick={() => void savePaymentMethod(entry.id)}
+                              onClick={() => void saveSaleChanges()}
                             >
                               <Check size={16} />
                             </button>
@@ -731,7 +879,10 @@ export default function CashRegister() {
                               title="Cancelar edición"
                               aria-label={`Cancelar edición de ${entry.description}`}
                               disabled={isUpdatingPayment}
-                              onClick={() => setEditingPaymentEntryId(null)}
+                              onClick={() => {
+                                setEditingEntryId(null);
+                                setSaleEditDraft(null);
+                              }}
                             >
                               <X size={16} />
                             </button>
@@ -740,11 +891,16 @@ export default function CashRegister() {
                           <button
                             className="icon-button"
                             type="button"
-                            title="Editar medio de pago"
-                            aria-label={`Editar medio de pago de ${entry.description}`}
+                            title="Editar venta"
+                            aria-label={`Editar venta ${entry.description}`}
                             onClick={() => {
-                              setEditedPaymentMethod(entry.payment_method);
-                              setEditingPaymentEntryId(entry.id);
+                              setSaleEditDraft({
+                                description: entry.description,
+                                amount: String(entry.amount),
+                                paymentMethod: entry.payment_method,
+                                itemType: entry.item_type ?? "",
+                              });
+                              setEditingEntryId(entry.id);
                             }}
                           >
                             <Pencil size={16} />

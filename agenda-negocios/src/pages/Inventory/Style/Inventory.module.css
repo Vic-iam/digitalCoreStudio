@@ -137,6 +137,54 @@
   margin-bottom: 24px;
 }
 
+.tablePanel :global(.table-wrap tbody tr) {
+  transition: background-color 140ms ease;
+}
+
+.tablePanel :global(.table-wrap tbody tr:hover) {
+  background: #f7faf7;
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rowAction {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #e1e9e0;
+  border-radius: 6px;
+  background: #fff;
+  color: #39714d;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.rowAction:hover,
+.rowAction:focus-visible {
+  border-color: #b8d2bf;
+  background: #e5f1e6;
+  outline: none;
+}
+
+.deleteAction {
+  color: #a04d45;
+}
+
+.deleteAction:hover,
+.deleteAction:focus-visible {
+  border-color: #f0ceca;
+  background: #fbe8e5;
+}
+
+.stockInput:focus {
+  border-color: #39714d;
+  outline: 2px solid #39714d35;
+}
+
 @media (max-width: 900px) {
   .summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));

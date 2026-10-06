@@ -4,6 +4,7 @@ create table if not exists public.cash_register_entries (
   entry_date date not null default current_date,
   description text not null check (char_length(trim(description)) > 0),
   amount numeric(12, 2) not null check (amount > 0),
+  item_type text check (item_type in ('service', 'product', 'mixed')),
   payment_method text not null check (payment_method in ('cash', 'transfer', 'card')),
   client_name text,
   client_email text,

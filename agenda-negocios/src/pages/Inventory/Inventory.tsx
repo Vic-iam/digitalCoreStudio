@@ -8,17 +8,23 @@ import {
 } from "react";
 import {
   Download,
+  Pencil,
   FileUp,
   Package,
   Plus,
   RefreshCw,
+  Trash2,
   Wrench,
 } from "lucide-react";
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import { createService, getServices } from "../../services/services.service";
 import {
   createProduct,
+  deleteProduct,
   getProducts,
+  updateProduct,
   updateProductBySku,
   updateProductStock,
 } from "../../services/inventory.service";
@@ -29,6 +35,7 @@ import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
 type Tab = "products" | "services";
 type ImportMode = "new" | "upsert";
+const ReactSwal = withReactContent(Swal);
 const normalize = (value: string) => value.trim().toLocaleLowerCase();
 
 function parseCsv(text: string) {
@@ -62,6 +69,7 @@ export default function Inventory() {
   const [services, setServices] = useState<Service[]>([]);
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("new");
@@ -117,6 +125,7 @@ export default function Inventory() {
   );
 
   function resetForm() {
+    setEditingProductId(null);
     setName("");
     setSku("");
     setCategory("");
@@ -137,7 +146,7 @@ export default function Inventory() {
       if (!business) return;
       setCurrency(business.currency_code ?? "ARS");
       if (tab === "products") {
-        const product = await createProduct({
+        const productInput = {
           business_id: business.id,
           name,
           sku: sku || null,
@@ -148,10 +157,20 @@ export default function Inventory() {
           cost_price: Number(costPrice),
           sale_price: Number(salePrice),
           description: description || null,
-        });
+        };
+        const isEditingProduct = editingProductId !== null;
+        const product = isEditingProduct
+          ? await updateProduct(editingProductId, productInput)
+          : await createProduct(productInput);
         setProducts((current) =>
-          [...current, product].sort((a, b) => a.name.localeCompare(b.name)),
+          (isEditingProduct
+            ? current.map((item) => item.id === product.id ? product : item)
+            : [...current, product]
+          ).sort((a, b) => a.name.localeCompare(b.name)),
         );
+        resetForm();
+        setShowForm(false);
+        setMessage(isEditingProduct ? "Producto actualizado." : "Producto agregado al inventario.");
       } else {
         const service = await createService({
           business_id: business.id,
@@ -165,14 +184,10 @@ export default function Inventory() {
         setServices((current) =>
           [...current, service].sort((a, b) => a.name.localeCompare(b.name)),
         );
+        resetForm();
+        setShowForm(false);
+        setMessage("Servicio agregado al catálogo.");
       }
-      resetForm();
-      setShowForm(false);
-      setMessage(
-        tab === "products"
-          ? "Producto agregado al inventario."
-          : "Servicio agregado al catálogo.",
-      );
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -181,6 +196,54 @@ export default function Inventory() {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  }
+  function editProduct(product: Product) {
+    setError("");
+    setMessage("");
+    setEditingProductId(product.id);
+    setName(product.name);
+    setSku(product.sku ?? "");
+    setCategory(product.category ?? "");
+    setStock(String(product.stock));
+    setMinimumStock(String(product.minimum_stock));
+    setUnit(product.unit);
+    setCostPrice(String(product.cost_price));
+    setSalePrice(String(product.sale_price));
+    setDescription(product.description ?? "");
+    setTab("products");
+    setShowForm(true);
+  }
+
+  async function removeProduct(product: Product) {
+    const confirmation = await ReactSwal.fire({
+      title: "¿Eliminar producto?",
+      text: `Se eliminará ${product.name} del inventario. Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#a04d45",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      setError("");
+      await deleteProduct(product.id);
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      if (editingProductId === product.id) {
+        resetForm();
+        setShowForm(false);
+      }
+      setMessage(`Producto eliminado: ${product.name}.`);
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "No se pudo eliminar el producto",
+      );
     }
   }
   async function changeStock(product: Product, amount: string) {
@@ -437,7 +500,13 @@ export default function Inventory() {
         <button
           className={tab === "services" ? "selected" : ""}
           type="button"
-          onClick={() => setTab("services")}
+          onClick={() => {
+            if (editingProductId) {
+              resetForm();
+              setShowForm(false);
+            }
+            setTab("services");
+          }}
         >
           Servicios sin stock
         </button>
@@ -498,7 +567,11 @@ export default function Inventory() {
         >
           <div className="panel-header">
             <div>
-              <h2>Agregar {tab === "products" ? "producto" : "servicio"}</h2>
+                <h2>
+                  {editingProductId
+                    ? "Editar producto"
+                    : `Agregar ${tab === "products" ? "producto" : "servicio"}`}
+                </h2>
               <p className="panel-subtitle">
                 {tab === "products"
                   ? "Definí el stock y los precios."
@@ -603,12 +676,15 @@ export default function Inventory() {
             <button
               className="button-secondary"
               type="button"
-              onClick={() => setShowForm(false)}
+              onClick={() => {
+                resetForm();
+                setShowForm(false);
+              }}
             >
               Cancelar
             </button>
             <button className="button-primary" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? <Loading label="Guardando..." inline size="sm" /> : `Guardar ${tab === "products" ? "producto" : "servicio"}`}
+              {isSubmitting ? <Loading label="Guardando..." inline size="sm" /> : editingProductId ? "Guardar cambios" : `Guardar ${tab === "products" ? "producto" : "servicio"}`}
             </button>
           </div>
         </form>
@@ -632,6 +708,7 @@ export default function Inventory() {
                   <th>Stock</th>
                   <th>Precio venta</th>
                   <th>Estado</th>
+                  <th aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody>
@@ -665,6 +742,28 @@ export default function Inventory() {
                           ? "Stock bajo"
                           : "Disponible"}
                       </span>
+                    </td>
+                    <td>
+                      <div className={styles.rowActions}>
+                        <button
+                          className={styles.rowAction}
+                          type="button"
+                          title={`Editar ${product.name}`}
+                          aria-label={`Editar ${product.name}`}
+                          onClick={() => editProduct(product)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          className={`${styles.rowAction} ${styles.deleteAction}`}
+                          type="button"
+                          title={`Eliminar ${product.name}`}
+                          aria-label={`Eliminar ${product.name}`}
+                          onClick={() => void removeProduct(product)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
