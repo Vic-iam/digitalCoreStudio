@@ -398,12 +398,39 @@ export default function Appointments() {
   }
 
   function appointmentAt(day: Date, slot: string) {
+    return appointmentsAt(day, slot)[0];
+  }
+
+  function appointmentsAt(day: Date, slot: string) {
     const slotDate = new Date(`${dateKey(day)}T${slot}:00`);
-    return appointmentsForDay(day).find((appointment) => {
+    return appointmentsForDay(day).filter((appointment) => {
+      if (appointment.status === "cancelled") return false;
       const start = new Date(appointment.starts_at).getTime();
       const end = new Date(appointment.ends_at).getTime();
       return slotDate.getTime() >= start && slotDate.getTime() < end;
     });
+  }
+
+  function hasAvailableProfessional(day: Date, slot: string) {
+    const start = new Date(`${dateKey(day)}T${slot}:00`).getTime();
+    const selectedDuration =
+      services.find((service) => service.id === serviceId)?.duration_minutes ?? 30;
+    const end = start + Math.max(30, selectedDuration) * 60 * 1000;
+
+    return professionals.some((professional) =>
+      !appointments.some((appointment) => {
+        if (
+          appointment.status === "cancelled" ||
+          (appointment.professional_id && appointment.professional_id !== professional.id)
+        ) {
+          return false;
+        }
+        return (
+          start < new Date(appointment.ends_at).getTime() &&
+          end > new Date(appointment.starts_at).getTime()
+        );
+      }),
+    );
   }
 
   function blockAt(day: Date, slot: string) {
@@ -472,6 +499,27 @@ export default function Appointments() {
     setEditingAppointment(null);
     setFormDate(date);
     setFormTime(time ?? (date === dateKey(new Date()) ? currentTimeKey() : "10:00"));
+    if (time) {
+      const start = new Date(`${date}T${time}:00`).getTime();
+      const selectedDuration =
+        services.find((service) => service.id === serviceId)?.duration_minutes ?? 30;
+      const end = start + Math.max(30, selectedDuration) * 60 * 1000;
+      const availableProfessional = professionals.find((professional) =>
+        !appointments.some((appointment) => {
+          if (
+            appointment.status === "cancelled" ||
+            (appointment.professional_id && appointment.professional_id !== professional.id)
+          ) {
+            return false;
+          }
+          return (
+            start < new Date(appointment.ends_at).getTime() &&
+            end > new Date(appointment.starts_at).getTime()
+          );
+        }),
+      );
+      if (availableProfessional) setProfessionalId(availableProfessional.id);
+    }
     setNotes("");
     setShowForm(true);
   }
@@ -498,11 +546,6 @@ export default function Appointments() {
 
     if (!clientName) {
       setError("Completá el nombre del cliente para continuar.");
-      return;
-    }
-
-    if (!clientPhone && !clientEmail) {
-      setError("Agregá al menos un teléfono o un email para guardar el cliente.");
       return;
     }
 
@@ -655,13 +698,30 @@ export default function Appointments() {
           return false;
         }
         if (editingAppointment?.id === appointment.id) return false;
-        if (dateKey(new Date(appointment.starts_at)) === formDate) return true;
         const appointmentStart = new Date(appointment.starts_at).getTime();
         const appointmentEnd = new Date(appointment.ends_at).getTime();
         return start.getTime() < appointmentEnd && end.getTime() > appointmentStart;
       });
       if (clientHasConflict) {
-        setError("Este cliente ya tiene un turno agendado para ese día.");
+        setError("Este cliente ya tiene un turno que se superpone con ese horario.");
+        return;
+      }
+      const professionalHasConflict = appointments.some((appointment) => {
+        if (
+          (appointment.professional_id !== null &&
+            appointment.professional_id !== professionalId) ||
+          appointment.status === "cancelled" ||
+          editingAppointment?.id === appointment.id
+        ) {
+          return false;
+        }
+        return (
+          start.getTime() < new Date(appointment.ends_at).getTime() &&
+          end.getTime() > new Date(appointment.starts_at).getTime()
+        );
+      });
+      if (professionalHasConflict) {
+        setError("Ese profesional ya tiene un turno en ese horario. Elegí otro profesional u horario.");
         return;
       }
 
@@ -1118,7 +1178,7 @@ export default function Appointments() {
                         />
                       </label>
                       <label className="field">
-                        Teléfono
+                        Teléfono (opcional)
                         <input
                           type="tel"
                           value={newClientPhone}
@@ -1445,7 +1505,7 @@ export default function Appointments() {
               {displayedDays.map((day) => {
                 const dayAppointments = appointmentsForDay(day);
                 const freeCount = visibleTimeSlots.filter(
-                  (slot) => isWithinBusinessHours(day, slot) && !appointmentAt(day, slot) && !blockAt(day, slot),
+                  (slot) => isWithinBusinessHours(day, slot) && hasAvailableProfessional(day, slot) && !blockAt(day, slot),
                 ).length;
                 const isToday = dateKey(day) === dateKey(new Date());
 
@@ -1473,38 +1533,67 @@ export default function Appointments() {
                   <div className="schedule-time" data-slot={slot}>{slot}</div>
 
                   {displayedDays.map((day) => {
-                    const appointment = appointmentAt(day, slot);
+                    const slotAppointments = appointmentsAt(day, slot);
                     const block = blockAt(day, slot);
                     const withinBusinessHours = isWithinBusinessHours(day, slot);
                     const pastSlot = isPastSlot(day, slot);
-                    const appointmentPast = appointment
-                      ? isPastAppointment(appointment)
-                      : pastSlot;
 
-                    return appointment ? (
-                      <button
-                        className={`schedule-appointment ${appointment.status} ${appointmentPast ? "past" : ""}`}
-                        type="button"
-                        disabled={appointmentPast}
+                    return slotAppointments.length > 0 ? (
+                      <div
+                        className={`schedule-slot-stack ${slotAppointments.length > 1 ? "has-parallel" : ""}`}
                         key={`${dateKey(day)}-${slot}`}
-                        onClick={() => openAppointmentEditor(appointment)}
-                        aria-label={`Editar turno de ${appointment.client?.name ?? "cliente"}`}
                       >
-                        <div className="appointment-time-tag">
-                          {formatTime(appointment.starts_at)}
-                        </div>
-                        <strong className="appointment-client-name">
-                          {appointment.client?.name ?? "Cliente"}
-                        </strong>
-                        <span className="appointment-service-name">
-                          {appointment.service?.name ?? "Servicio"}
-                        </span>
-                        {appointment.professional_id && (
-                          <small className="appointment-prof-name">
-                            {professionalName(appointment.professional_id)}
-                          </small>
+                        {slotAppointments.length > 1 && (
+                          <div
+                            className="schedule-parallel-heading"
+                            aria-label={`${slotAppointments.length} turnos simultáneos`}
+                          >
+                            <span><Clock3 size={12} /> Simultáneos</span>
+                            <strong>{slotAppointments.length}</strong>
+                          </div>
                         )}
-                      </button>
+                        {slotAppointments.map((appointment) => {
+                          const appointmentPast = isPastAppointment(appointment);
+                          return (
+                            <button
+                              className={`schedule-appointment ${appointment.status} ${appointmentPast ? "past" : ""}`}
+                              type="button"
+                              disabled={appointmentPast}
+                              key={appointment.id}
+                              onClick={() => openAppointmentEditor(appointment)}
+                              aria-label={`Editar turno de ${appointment.client?.name ?? "cliente"}`}
+                            >
+                              <div className="appointment-time-tag">
+                                {formatTime(appointment.starts_at)}
+                              </div>
+                              <strong className="appointment-client-name">
+                                {appointment.client?.name ?? "Cliente"}
+                              </strong>
+                              <span className="appointment-service-name">
+                                {appointment.service?.name ?? "Servicio"}
+                              </span>
+                              {appointment.professional_id && (
+                                <small className="appointment-prof-name">
+                                  {professionalName(appointment.professional_id)}
+                                </small>
+                              )}
+                            </button>
+                          );
+                        })}
+                        {withinBusinessHours &&
+                          hasAvailableProfessional(day, slot) &&
+                          !block &&
+                          !pastSlot && (
+                          <button
+                            className="free-slot add-parallel-slot"
+                            type="button"
+                            onClick={() => openBooking(dateKey(day), slot)}
+                            title={`Agregar otro turno a las ${slot}`}
+                          >
+                            <Plus size={13} /> Otro turno
+                          </button>
+                        )}
+                      </div>
                     ) : !withinBusinessHours ? (
                       <div className="closed-slot" key={`${dateKey(day)}-${slot}`}>
                         <span>Cerrado</span>
@@ -1729,7 +1818,7 @@ export default function Appointments() {
                 .filter(
                   (slot) =>
                     isWithinBusinessHours(new Date(`${selectedDate}T12:00:00`), slot) &&
-                    !appointmentAt(new Date(`${selectedDate}T12:00:00`), slot) &&
+                    hasAvailableProfessional(new Date(`${selectedDate}T12:00:00`), slot) &&
                     !blockAt(new Date(`${selectedDate}T12:00:00`), slot),
                 )
                 .map((slot) => (

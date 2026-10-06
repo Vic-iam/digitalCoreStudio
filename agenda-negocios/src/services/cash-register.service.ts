@@ -42,6 +42,21 @@ export async function createCashRegisterEntry(input: {
   return data as CashRegisterEntry;
 }
 
+export async function updateCashRegisterEntryPaymentMethod(
+  id: string,
+  paymentMethod: PaymentMethod,
+) {
+  const { data, error } = await supabase
+    .from("cash_register_entries")
+    .update({ payment_method: paymentMethod })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as CashRegisterEntry;
+}
+
 export async function deleteCashRegisterEntry(id: string) {
   const { error } = await supabase
     .from("cash_register_entries")

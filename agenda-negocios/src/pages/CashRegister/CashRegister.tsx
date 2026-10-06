@@ -4,10 +4,12 @@ import {
   Check,
   CreditCard,
   Landmark,
+  Pencil,
   Plus,
   Search,
   Trash2,
   UserRound,
+  X,
 } from "lucide-react";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
@@ -16,6 +18,7 @@ import {
   createCashRegisterEntry,
   deleteCashRegisterEntry,
   getCashRegisterEntries,
+  updateCashRegisterEntryPaymentMethod,
 } from "../../services/cash-register.service";
 import {
   createProduct,
@@ -79,9 +82,12 @@ export default function CashRegister() {
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newProductQuantity, setNewProductQuantity] = useState("1");
   const [newServiceDuration, setNewServiceDuration] = useState("30");
+  const [editingPaymentEntryId, setEditingPaymentEntryId] = useState<string | null>(null);
+  const [editedPaymentMethod, setEditedPaymentMethod] = useState<PaymentMethod>("cash");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isCreatingItem, setIsCreatingItem] = useState(false);
+  const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -340,6 +346,29 @@ export default function CashRegister() {
           ? deleteError.message
           : "No se pudo eliminar el movimiento",
       );
+    }
+  }
+
+  async function savePaymentMethod(id: string) {
+    try {
+      setError("");
+      setIsUpdatingPayment(true);
+      const updatedEntry = await updateCashRegisterEntryPaymentMethod(
+        id,
+        editedPaymentMethod,
+      );
+      setEntries((current) =>
+        current.map((entry) => entry.id === id ? updatedEntry : entry),
+      );
+      setEditingPaymentEntryId(null);
+    } catch (updateError) {
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : "No se pudo actualizar el medio de pago",
+      );
+    } finally {
+      setIsUpdatingPayment(false);
     }
   }
 
@@ -660,23 +689,77 @@ export default function CashRegister() {
                     </td>
                     <td>{entry.client_name ?? "Consumidor final"}</td>
                     <td>
-                      <span className="payment-badge">
-                        {paymentLabels[entry.payment_method]}
-                      </span>
+                      {editingPaymentEntryId === entry.id ? (
+                        <select
+                          className="payment-method-select"
+                          value={editedPaymentMethod}
+                          aria-label={`Medio de pago de ${entry.description}`}
+                          onChange={(event) =>
+                            setEditedPaymentMethod(event.target.value as PaymentMethod)
+                          }
+                        >
+                          {(Object.keys(paymentLabels) as PaymentMethod[]).map((method) => (
+                            <option key={method} value={method}>{paymentLabels[method]}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="payment-badge">
+                          {paymentLabels[entry.payment_method]}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <strong>{formatCurrency(entry.amount, currency)}</strong>
                     </td>
                     <td>
-                      <button
-                        className="icon-button"
-                        type="button"
-                        title="Eliminar venta"
-                        aria-label={`Eliminar ${entry.description}`}
-                        onClick={() => void removeEntry(entry.id)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div className="cash-entry-actions">
+                        {editingPaymentEntryId === entry.id ? (
+                          <>
+                            <button
+                              className="icon-button"
+                              type="button"
+                              title="Guardar medio de pago"
+                              aria-label={`Guardar medio de pago de ${entry.description}`}
+                              disabled={isUpdatingPayment}
+                              onClick={() => void savePaymentMethod(entry.id)}
+                            >
+                              <Check size={16} />
+                            </button>
+                            <button
+                              className="icon-button"
+                              type="button"
+                              title="Cancelar edición"
+                              aria-label={`Cancelar edición de ${entry.description}`}
+                              disabled={isUpdatingPayment}
+                              onClick={() => setEditingPaymentEntryId(null)}
+                            >
+                              <X size={16} />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="icon-button"
+                            type="button"
+                            title="Editar medio de pago"
+                            aria-label={`Editar medio de pago de ${entry.description}`}
+                            onClick={() => {
+                              setEditedPaymentMethod(entry.payment_method);
+                              setEditingPaymentEntryId(entry.id);
+                            }}
+                          >
+                            <Pencil size={16} />
+                          </button>
+                        )}
+                        <button
+                          className="icon-button"
+                          type="button"
+                          title="Eliminar venta"
+                          aria-label={`Eliminar ${entry.description}`}
+                          onClick={() => void removeEntry(entry.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

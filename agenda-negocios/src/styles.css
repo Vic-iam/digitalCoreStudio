@@ -734,6 +734,26 @@ tr:last-child td {
   font-size: 12px;
   font-weight: 700;
 }
+.payment-method-select {
+  min-height: 34px;
+  max-width: 150px;
+  border: 1px solid var(--business-primary, #39714d);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: #fff;
+  color: var(--business-text, #17221d);
+}
+.cash-entry-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.cash-entry-actions .icon-button {
+  color: var(--business-primary, #39714d);
+}
+.cash-entry-actions .icon-button:last-child:hover {
+  color: #a04d45;
+}
 .icon-button {
   border: 0;
   background: transparent;
@@ -2066,40 +2086,115 @@ button:disabled {
   opacity: 0.4;
 }
 
+.schedule-slot-stack {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px;
+  border-bottom: 1px solid #edf1ed;
+  background: #f8faf9;
+}
+
+.schedule-parallel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  color: #506057;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.schedule-parallel-heading span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.schedule-parallel-heading strong {
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--business-primary, #39714d) 12%, #ffffff);
+  color: var(--business-primary, #39714d);
+  font-size: 10px;
+}
+
+.schedule-slot-stack.has-parallel {
+  gap: 6px;
+  border-left: 2px solid color-mix(in srgb, var(--business-primary, #39714d) 32%, #dce7df);
+  background: color-mix(in srgb, var(--business-primary, #39714d) 3%, #ffffff);
+}
+
+.schedule-slot-stack.has-parallel .schedule-appointment {
+  min-height: 62px;
+}
+
+.add-parallel-slot {
+  min-height: 30px;
+  margin: 0;
+  border: 1px dashed color-mix(in srgb, var(--business-primary, #39714d) 48%, #dce7df);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--business-primary, #39714d) 5%, #ffffff);
+  color: var(--business-primary, #102a43);
+  font-size: 11px;
+  font-weight: 700;
+  gap: 5px;
+}
+
+.add-parallel-slot:hover:not(:disabled) {
+  border-color: var(--business-primary, #39714d);
+  background: color-mix(in srgb, var(--business-primary, #39714d) 12%, #ffffff);
+}
+
 /* Booked Appointment Card */
 .schedule-appointment {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 48px;
-  margin: 2px;
-  padding: 6px 8px;
-  border: 0;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 68px;
+  margin: 0;
+  padding: 7px 8px;
+  border: 1px solid #e0e8e2;
   border-left: 3px solid #3b82f6;
-  border-radius: 8px;
-  background: #eff6ff;
+  border-radius: 6px;
+  background: #ffffff;
   color: #1e3a8a;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-  transition: transform 160ms ease, box-shadow 160ms ease;
-  animation: appointment-enter 300ms ease-out both;
+  box-shadow: 0 1px 3px rgba(23, 34, 29, 0.06);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .schedule-appointment:hover:not(:disabled) {
-  z-index: 10;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+  z-index: 1;
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--business-primary, #39714d) 35%, #dce7df);
+  box-shadow: 0 4px 10px rgba(23, 34, 29, 0.1);
 }
 
 .appointment-time-tag {
+  align-self: flex-start;
+  border-radius: 4px;
+  padding: 2px 5px;
+  background: #f0f4f1;
+  color: #506057;
   font-size: 10px;
   font-weight: 800;
-  opacity: 0.85;
+  line-height: 1.2;
 }
 
 .appointment-client-name {
+  display: block;
+  max-width: 100%;
+  color: #17221d;
   font-size: 12px;
   font-weight: 700;
   overflow: hidden;
@@ -2108,16 +2203,28 @@ button:disabled {
 }
 
 .appointment-service-name {
+  display: block;
+  max-width: 100%;
+  color: #64736a;
   font-size: 11px;
-  opacity: 0.8;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .appointment-prof-name {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid #e4ebe5;
+  border-radius: 999px;
+  padding: 2px 6px;
+  background: #f7faf7;
+  color: #506057;
   font-size: 10px;
-  opacity: 0.7;
+  font-weight: 700;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2126,20 +2233,17 @@ button:disabled {
 /* Appointment Statuses */
 .schedule-appointment.pending {
   border-left-color: #d97706;
-  background: #fffbeb;
-  color: #78350f;
+  background: #fffdf7;
 }
 
 .schedule-appointment.confirmed {
   border-left-color: #2563eb;
-  background: #eff6ff;
-  color: #1e3a8a;
+  background: #f8fbff;
 }
 
 .schedule-appointment.completed {
   border-left-color: #16a34a;
-  background: #f0fdf4;
-  color: #14532d;
+  background: #f8fcf8;
 }
 
 .schedule-appointment.cancelled {
@@ -2215,15 +2319,15 @@ button:disabled {
 }
 .schedule-appointment.confirmed {
   border-left-color: #4279a4;
-  background: #e9f1f8;
+  background: #f8fbfd;
 }
 .schedule-appointment.completed {
   border-left-color: #7a8b56;
-  background: #eff3e5;
+  background: #fafbf7;
 }
 .schedule-appointment.cancelled {
   border-left-color: #a04d45;
-  background: #fbe8e5;
+  background: #fffafa;
   opacity: 0.7;
 }
 .slots-preview {

@@ -86,6 +86,9 @@ export async function updateAppointment(input: {
 		.select("*, client:clients(name, phone, email), service:services(name, description, duration_minutes, price)")
 		.single();
 
+	if (error?.code === "23P01") {
+		throw new Error("El cliente o el profesional ya tiene un turno que se superpone con ese horario.");
+	}
 	if (error) throw error;
 	return data as Appointment;
 }
@@ -119,7 +122,7 @@ export async function createAppointment(input: {
 			);
 		}
 		if (error.code === "23P01") {
-			throw new Error("Este cliente ya tiene un turno que se superpone con ese horario.");
+			throw new Error("El cliente o el profesional ya tiene un turno que se superpone con ese horario.");
 		}
 		throw error;
 	}
