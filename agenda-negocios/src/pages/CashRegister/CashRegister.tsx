@@ -18,7 +18,7 @@ import {
   getCashRegisterEntries,
 } from "../../services/cash-register.service";
 import type { CashRegisterEntry, PaymentMethod } from "../../types";
-import { getServices } from "../../services/services.service";
+import { createService, getServices } from "../../services/services.service";
 import type { Service } from "../../types";
 import Loading from "../../components/Loading/Loading";
 import styles from "./Style/CashRegister.module.css";
@@ -38,6 +38,11 @@ const paymentIcons: Record<PaymentMethod, typeof Banknote> = {
 
 const ReactSwal = withReactContent(Swal);
 
+type CartLine = {
+  service: Service;
+  quantity: number;
+};
+
 function localDateKey(value: Date) {
   const year = value.getFullYear();
   const month = String(value.getMonth() + 1).padStart(2, "0");
@@ -52,13 +57,16 @@ export default function CashRegister() {
   const [services, setServices] = useState<Service[]>([]);
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState<Service[]>([]);
+  const [cart, setCart] = useState<CartLine[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [newProductPrice, setNewProductPrice] = useState("");
+  const [newProductQuantity, setNewProductQuantity] = useState("1");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isCreatingProduct, setIsCreatingProduct] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -94,7 +102,10 @@ export default function CashRegister() {
   const filteredServices = services.filter((service) =>
     service.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   );
-  const total = cart.reduce((sum, service) => sum + service.price, 0);
+  const total = cart.reduce(
+    (sum, line) => sum + line.service.price * line.quantity,
+    0,
+  );
   const salesTotal = entries.reduce((sum, entry) => sum + entry.amount, 0);
   const paymentTotals = (Object.keys(paymentLabels) as PaymentMethod[]).reduce(
     (totals, method) => {
@@ -107,12 +118,75 @@ export default function CashRegister() {
   );
 
   function addToCart(service: Service) {
-    setCart((current) => [...current, service]);
+    setCart((current) => {
+      const existingLine = current.find((line) => line.service.id === service.id);
+      if (existingLine) {
+        return current.map((line) =>
+          line.service.id === service.id
+            ? { ...line, quantity: line.quantity + 1 }
+            : line,
+        );
+      }
+      return [...current, { service, quantity: 1 }];
+    });
     setSearch("");
   }
 
   function removeFromCart(index: number) {
     setCart((current) => current.filter((_, itemIndex) => itemIndex !== index));
+  }
+
+  function updateCartQuantity(index: number, quantity: number) {
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+    setCart((current) =>
+      current.map((line, itemIndex) =>
+        itemIndex === index ? { ...line, quantity } : line,
+      ),
+    );
+  }
+
+  async function createAndAddProduct() {
+    const name = search.trim();
+    const price = Number(newProductPrice);
+    const quantity = Number(newProductQuantity);
+    if (
+      !name ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      !Number.isInteger(quantity) ||
+      quantity < 1
+    ) {
+      setError("Ingresá un nombre, un precio válido y una cantidad mayor a cero.");
+      return;
+    }
+
+    try {
+      setError("");
+      setIsCreatingProduct(true);
+      const business = await getMyBusiness();
+      if (!business) return;
+      const product = await createService({
+        business_id: business.id,
+        name,
+        kind: "product",
+        duration_minutes: 0,
+        price,
+        active: true,
+      });
+      setServices((current) => [...current, product]);
+      setCart((current) => [...current, { service: product, quantity }]);
+      setSearch("");
+      setNewProductPrice("");
+      setNewProductQuantity("1");
+    } catch (createError) {
+      setError(
+        createError instanceof Error
+          ? createError.message
+          : "No se pudo crear el producto",
+      );
+    } finally {
+      setIsCreatingProduct(false);
+    }
   }
 
   async function addEntry(event: FormEvent<HTMLFormElement>) {
@@ -131,7 +205,9 @@ export default function CashRegister() {
       const entry = await createCashRegisterEntry({
         businessId: business.id,
         date,
-        description: cart.map((service) => service.name).join(", "),
+        description: cart
+          .map(({ service, quantity }) => `${service.name} x ${quantity}`)
+          .join(", "),
         amount: total,
         paymentMethod,
         clientName: clientName.trim() || null,
@@ -238,7 +314,42 @@ export default function CashRegister() {
           {search && (
             <div className="service-results">
               {filteredServices.length === 0 ? (
-                <span>No encontramos servicios.</span>
+                <div className="quick-product-form">
+                  <strong>No encontramos “{search.trim()}”.</strong>
+                  <span>Crealo y agregalo a esta venta.</span>
+                  <label className="field">
+                    Precio por unidad
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      value={newProductPrice}
+                      onChange={(event) => setNewProductPrice(event.target.value)}
+                      placeholder="0,00"
+                    />
+                  </label>
+                  <label className="field">
+                    Cantidad llevada
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      value={newProductQuantity}
+                      onChange={(event) => setNewProductQuantity(event.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="button-primary"
+                    disabled={isCreatingProduct}
+                    onClick={() => void createAndAddProduct()}
+                  >
+                    <Plus size={16} />
+                    {isCreatingProduct ? "Creando..." : "Crear y agregar"}
+                  </button>
+                </div>
               ) : (
                 filteredServices.map((service) => (
                   <button
@@ -266,8 +377,8 @@ export default function CashRegister() {
                 Agregá productos para iniciar la venta
               </p>
             ) : (
-              cart.map((service, index) => (
-                <div className="cart-row" key={`${service.id}-${index}`}>
+              cart.map(({ service, quantity }, index) => (
+                <div className="cart-row" key={service.id}>
                   <div>
                     <strong>{service.name}</strong>
                     <small>
@@ -276,7 +387,20 @@ export default function CashRegister() {
                         : `${service.duration_minutes} min`}
                     </small>
                   </div>
-                  <strong>{formatCurrency(service.price, currency)}</strong>
+                  <label className="cart-quantity">
+                    Cant.
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={quantity}
+                      aria-label={`Cantidad de ${service.name}`}
+                      onChange={(event) =>
+                        updateCartQuantity(index, Number(event.target.value))
+                      }
+                    />
+                  </label>
+                  <strong>{formatCurrency(service.price * quantity, currency)}</strong>
                   <button
                     className="icon-button"
                     type="button"
