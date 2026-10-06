@@ -40,12 +40,13 @@
 }
 
 .panel {
-  position: absolute;
-  top: calc(100% + 10px);
+  position: fixed;
   right: 0;
-  z-index: 20;
+  z-index: 1040;
   width: min(320px, calc(100vw - 32px));
-  overflow: hidden;
+  max-height: calc(100vh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid #d7e3ef;
   border-radius: 10px;
   background: #fff;
@@ -179,7 +180,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 1050;
   display: grid;
   place-items: center;
   padding: 20px;

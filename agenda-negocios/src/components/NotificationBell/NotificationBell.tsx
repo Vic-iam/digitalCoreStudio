@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bell, Check, Trash2, X } from "lucide-react";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
@@ -31,6 +32,9 @@ function localDateKey(date: Date) {
 }
 
 export default function NotificationBell() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [notifications, setNotifications] = useState<Appointment[]>([]);
   const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
@@ -38,6 +42,7 @@ export default function NotificationBell() {
   const [businessId, setBusinessId] = useState<string>("");
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [panelPosition, setPanelPosition] = useState({ top: 0, right: 16 });
 
   useEffect(() => {
     let cancelled = false;
@@ -124,6 +129,54 @@ export default function NotificationBell() {
       };
     }
   }, [selectedNotification]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const updatePanelPosition = () => {
+      const buttonRect = buttonRef.current?.getBoundingClientRect();
+      if (!buttonRect) return;
+      const panelHeight = panelRef.current?.getBoundingClientRect().height ?? 0;
+      const belowButton = buttonRect.bottom + 10;
+      const top =
+        belowButton + panelHeight <= window.innerHeight - 16
+          ? belowButton
+          : Math.max(16, buttonRect.top - panelHeight - 10);
+      setPanelPosition({
+        top,
+        right: Math.max(16, window.innerWidth - buttonRect.right),
+      });
+    };
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (
+        containerRef.current?.contains(target) ||
+        panelRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setIsOpen(false);
+    };
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+
+    updatePanelPosition();
+    window.addEventListener("resize", updatePanelPosition);
+    window.addEventListener("scroll", updatePanelPosition, true);
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      window.removeEventListener("resize", updatePanelPosition);
+      window.removeEventListener("scroll", updatePanelPosition, true);
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isOpen]);
 
   function clearNotifications() {
     setNotifications([]);
@@ -250,9 +303,10 @@ export default function NotificationBell() {
   }
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} ref={containerRef}>
       <button
         className={styles.button}
+        ref={buttonRef}
         type="button"
         onClick={() => setIsOpen((current) => !current)}
         aria-label={unreadIds.size > 0 ? `${unreadIds.size} noficiaciones sin leer` : "Notificaciones"}
@@ -264,7 +318,13 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className={styles.panel} role="status">
+        createPortal(
+        <div
+          className={styles.panel}
+          ref={panelRef}
+          role="status"
+          style={{ top: panelPosition.top, right: panelPosition.right }}
+        >
           <div className={styles.panelHeader}>
             <strong>Nuevos turnos</strong>
             {notifications.length > 0 && (
@@ -323,97 +383,102 @@ export default function NotificationBell() {
               </div>
             ))
           )}
-        </div>
+        </div>,
+        document.body,
+        )
       )}
 
       {selectedNotification && (
-        <div
-          className={styles.backdrop}
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedNotification(null);
-          }}
-        >
-          <section
-            className={styles.details}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="notification-details-title"
+        createPortal(
+          <div
+            className={styles.backdrop}
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setSelectedNotification(null);
+            }}
           >
-            <div className={styles.detailsHeader}>
-              <div>
-                <p>Solicitud recibida</p>
-                <h2 id="notification-details-title">Detalle del turno</h2>
+            <section
+              className={styles.details}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="notification-details-title"
+            >
+              <div className={styles.detailsHeader}>
+                <div>
+                  <p>Solicitud recibida</p>
+                  <h2 id="notification-details-title">Detalle del turno</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedNotification(null)}
+                  aria-label="Cerrar detalle"
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedNotification(null)}
-                aria-label="Cerrar detalle"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className={styles.date}>
-              <strong>
-                {new Date(selectedNotification.starts_at).toLocaleDateString("es-AR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-              </strong>
-              <span>{formatTime(selectedNotification.starts_at)} hs</span>
-            </div>
-            <dl className={styles.detailsGrid}>
-              <div>
-                <dt>Cliente</dt>
-                <dd>{selectedNotification.client?.name ?? "Sin nombre"}</dd>
+              <div className={styles.date}>
+                <strong>
+                  {new Date(selectedNotification.starts_at).toLocaleDateString("es-AR", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}
+                </strong>
+                <span>{formatTime(selectedNotification.starts_at)} hs</span>
               </div>
-              <div>
-                <dt>Teléfono</dt>
-                <dd>{selectedNotification.client?.phone || "No informado"}</dd>
+              <dl className={styles.detailsGrid}>
+                <div>
+                  <dt>Cliente</dt>
+                  <dd>{selectedNotification.client?.name ?? "Sin nombre"}</dd>
+                </div>
+                <div>
+                  <dt>Teléfono</dt>
+                  <dd>{selectedNotification.client?.phone || "No informado"}</dd>
+                </div>
+                <div>
+                  <dt>Correo</dt>
+                  <dd>{selectedNotification.client?.email || "No informado"}</dd>
+                </div>
+                <div>
+                  <dt>Servicio solicitado</dt>
+                  <dd>{selectedNotification.service?.name ?? "No informado"}</dd>
+                </div>
+                <div>
+                  <dt>Monto / Precio</dt>
+                  <dd className={styles.itemPrice}>
+                    {formatCurrency(
+                      selectedNotification.price || selectedNotification.service?.price || 0,
+                      currency,
+                    )}
+                  </dd>
+                </div>
+                <div className={styles.wide}>
+                  <dt>Notas</dt>
+                  <dd>{selectedNotification.notes || "Sin detalles adicionales"}</dd>
+                </div>
+              </dl>
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  className={styles.deleteModalBtn}
+                  onClick={(e) => void handleDeleteAppointment(selectedNotification, e)}
+                  disabled={isProcessing}
+                >
+                  <Trash2 size={16} /> Eliminar turno
+                </button>
+                <button
+                  type="button"
+                  className={styles.confirmModalBtn}
+                  onClick={(e) => void handleConfirmAppointment(selectedNotification, e)}
+                  disabled={isProcessing}
+                >
+                  <Check size={16} /> Confirmar y registrar en caja
+                </button>
               </div>
-              <div>
-                <dt>Correo</dt>
-                <dd>{selectedNotification.client?.email || "No informado"}</dd>
-              </div>
-              <div>
-                <dt>Servicio solicitado</dt>
-                <dd>{selectedNotification.service?.name ?? "No informado"}</dd>
-              </div>
-              <div>
-                <dt>Monto / Precio</dt>
-                <dd className={styles.itemPrice}>
-                  {formatCurrency(
-                    selectedNotification.price || selectedNotification.service?.price || 0,
-                    currency,
-                  )}
-                </dd>
-              </div>
-              <div className={styles.wide}>
-                <dt>Notas</dt>
-                <dd>{selectedNotification.notes || "Sin detalles adicionales"}</dd>
-              </div>
-            </dl>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.deleteModalBtn}
-                onClick={(e) => void handleDeleteAppointment(selectedNotification, e)}
-                disabled={isProcessing}
-              >
-                <Trash2 size={16} /> Eliminar turno
-              </button>
-              <button
-                type="button"
-                className={styles.confirmModalBtn}
-                onClick={(e) => void handleConfirmAppointment(selectedNotification, e)}
-                disabled={isProcessing}
-              >
-                <Check size={16} /> Confirmar y registrar en caja
-              </button>
-            </div>
-          </section>
-        </div>
+            </section>
+          </div>,
+          document.body,
+        )
       )}
     </div>
   );
