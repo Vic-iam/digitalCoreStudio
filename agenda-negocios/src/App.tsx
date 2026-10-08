@@ -49,13 +49,31 @@ function NavigationLoader() {
 
     previousLocationKey.current = location.key;
     setIsNavigating(true);
-    const timeoutId = window.setTimeout(() => setIsNavigating(false), 700);
+    const timeoutId = window.setTimeout(() => setIsNavigating(false), 2000);
 
     return () => window.clearTimeout(timeoutId);
   }, [location.key]);
 
+  useEffect(() => {
+    if (!isNavigating) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+    };
+  }, [isNavigating]);
+
   return isNavigating ? (
-    <div className="navigation-loader" role="status" aria-label="Cargando sesión" />
+    <>
+      <div className="navigation-loader" aria-hidden="true" />
+      <div className="navigation-overlay" role="status" aria-label="Cargando página">
+        <span className="route-loading-spinner" aria-hidden="true" />
+        Cargando...
+      </div>
+    </>
   ) : null;
 }
 
@@ -63,6 +81,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <NavigationLoader />
         <Suspense
           fallback={
             <main className="route-loading" aria-live="polite">
@@ -71,7 +90,6 @@ function App() {
             </main>
           }
         >
-          <NavigationLoader />
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
 

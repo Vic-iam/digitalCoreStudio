@@ -13,6 +13,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
   Wrench,
 } from "lucide-react";
@@ -71,6 +72,9 @@ export default function Inventory() {
   const [showForm, setShowForm] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [file, setFile] = useState<File | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("new");
   const [name, setName] = useState("");
@@ -123,6 +127,28 @@ export default function Inventory() {
         .length,
     [products],
   );
+  const filteredProducts = useMemo(() => {
+    const query = normalize(search);
+    return products.filter((product) => {
+      const matchesSearch =
+        !query ||
+        [product.name, product.sku ?? "", product.category ?? ""]
+          .some((value) => normalize(value).includes(query));
+      const matchesStock =
+        !showLowStockOnly || product.stock <= product.minimum_stock;
+      return matchesSearch && matchesStock;
+    });
+  }, [products, search, showLowStockOnly]);
+  const filteredServices = useMemo(() => {
+    const query = normalize(search);
+    return services.filter(
+      (service) =>
+        !query ||
+        [service.name, service.description ?? ""].some((value) =>
+          normalize(value).includes(query),
+        ),
+    );
+  }, [services, search]);
 
   function resetForm() {
     setEditingProductId(null);
@@ -250,10 +276,16 @@ export default function Inventory() {
     const next = Number(amount);
     if (!Number.isFinite(next) || next < 0) return;
     try {
+      setError("");
       const updated = await updateProductStock(product.id, next);
       setProducts((current) =>
         current.map((item) => (item.id === product.id ? updated : item)),
       );
+      setStockDrafts((current) => {
+        const { [product.id]: _savedDraft, ...remaining } = current;
+        return remaining;
+      });
+      setMessage(`Stock actualizado: ${product.name}.`);
     } catch (stockError) {
       setError(
         stockError instanceof Error
@@ -261,6 +293,27 @@ export default function Inventory() {
           : "No se pudo actualizar el stock",
       );
     }
+  }
+  function saveStockDraft(product: Product) {
+    const draft = stockDrafts[product.id];
+    if (draft === undefined) return;
+    const next = Number(draft);
+    if (!draft.trim() || !Number.isFinite(next) || next < 0) {
+      setError("Ingresá una cantidad de stock válida (igual o mayor a cero).");
+      setStockDrafts((current) => {
+        const { [product.id]: _invalidDraft, ...remaining } = current;
+        return remaining;
+      });
+      return;
+    }
+    if (next === product.stock) {
+      setStockDrafts((current) => {
+        const { [product.id]: _unchangedDraft, ...remaining } = current;
+        return remaining;
+      });
+      return;
+    }
+    void changeStock(product, draft);
   }
   async function exportExcel() {
     setIsExporting(true);
@@ -479,12 +532,25 @@ export default function Inventory() {
           <strong>{services.length}</strong>
           <span>servicios</span>
         </div>
-        <div className={`${styles.summaryItem} ${lowStock ? styles.warning : ""}`}>
+        <button
+          className={`${styles.summaryItem} ${styles.summaryButton} ${lowStock ? styles.warning : ""} ${showLowStockOnly ? styles.summarySelected : ""}`}
+          type="button"
+          aria-pressed={showLowStockOnly}
+          onClick={() => {
+            setTab("products");
+            setShowLowStockOnly((current) => !current);
+          }}
+        >
           <RefreshCw size={19} />
           <strong>{lowStock}</strong>
           <span>stock bajo</span>
-        </div>
-        <button className={styles.exportButton} type="button" onClick={() => void exportExcel()} disabled={isExporting}>
+        </button>
+        <button
+          className={styles.exportButton}
+          type="button"
+          onClick={() => void exportExcel()}
+          disabled={isExporting}
+        >
           <Download size={17} />
           {isExporting ? <Loading label="Exportando..." inline size="sm" /> : "Exportar Excel"}
         </button>
@@ -691,11 +757,47 @@ export default function Inventory() {
       )}
       <div className={`panel ${styles.tablePanel}`}>
         <div className="panel-header">
-          <h2>
-            {tab === "products"
-              ? `${products.length} productos`
-              : `${services.length} servicios`}
-          </h2>
+          <div>
+            <h2>
+              {tab === "products"
+                ? `${filteredProducts.length} de ${products.length} productos`
+                : `${filteredServices.length} de ${services.length} servicios`}
+            </h2>
+            <p className="panel-subtitle">
+              {tab === "products"
+                ? "Actualizá cantidades, revisá alertas y administrá tus productos."
+                : "Consultá los servicios disponibles en tu catálogo."}
+            </p>
+          </div>
+          <div className={styles.tableTools}>
+            <label className={styles.searchField}>
+              <Search size={17} aria-hidden="true" />
+              <span className={styles.visuallyHidden}>
+                Buscar {tab === "products" ? "productos" : "servicios"}
+              </span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={
+                  tab === "products"
+                    ? "Nombre, SKU o categoría"
+                    : "Nombre o descripción"
+                }
+              />
+            </label>
+            {tab === "products" && (
+              <button
+                className={`${styles.filterButton} ${showLowStockOnly ? styles.filterSelected : ""}`}
+                type="button"
+                aria-pressed={showLowStockOnly}
+                onClick={() => setShowLowStockOnly((current) => !current)}
+              >
+                <RefreshCw size={15} />
+                Solo stock bajo
+              </button>
+            )}
+          </div>
         </div>
         {tab === "products" ? (
           <div className="table-wrap">
@@ -712,7 +814,7 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody>
-                {products.map((product) => (
+                {filteredProducts.map((product) => (
                   <tr key={product.id}>
                     <td>
                       <strong>{product.name}</strong>
@@ -726,10 +828,20 @@ export default function Inventory() {
                         className={styles.stockInput}
                         type="number"
                         min="0"
-                        value={product.stock}
+                        aria-label={`Stock de ${product.name}`}
+                        value={stockDrafts[product.id] ?? product.stock}
                         onChange={(event) =>
-                          void changeStock(product, event.target.value)
+                          setStockDrafts((current) => ({
+                            ...current,
+                            [product.id]: event.target.value,
+                          }))
                         }
+                        onBlur={() => saveStockDraft(product)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.currentTarget.blur();
+                          }
+                        }}
                       />{" "}
                       <small>/ mín. {product.minimum_stock}</small>
                     </td>
@@ -767,6 +879,17 @@ export default function Inventory() {
                     </td>
                   </tr>
                 ))}
+                {filteredProducts.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className={styles.emptyCell}>
+                      {products.length === 0
+                        ? "Todavía no hay productos. Agregá uno o importá un archivo CSV."
+                        : showLowStockOnly && lowStock === 0
+                          ? "No hay productos con stock bajo."
+                          : "No encontramos productos con esos criterios."}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -782,7 +905,7 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody>
-                {services.map((service) => (
+                {filteredServices.map((service) => (
                   <tr key={service.id}>
                     <td>
                       <strong>{service.name}</strong>
@@ -798,10 +921,21 @@ export default function Inventory() {
                     </td>
                     <td>{formatCurrency(service.price, currency)}</td>
                     <td>
-                      <span className="status">Activo</span>
+                      <span className="status">
+                        {service.active ? "Activo" : "Inactivo"}
+                      </span>
                     </td>
                   </tr>
                 ))}
+                {filteredServices.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className={styles.emptyCell}>
+                      {services.length === 0
+                        ? "Todavía no hay servicios en el catálogo."
+                        : "No encontramos servicios con esos criterios."}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

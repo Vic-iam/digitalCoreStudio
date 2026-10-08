@@ -25,12 +25,33 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 46px;
-  padding: 10px 13px;
+  min-height: 64px;
+  padding: 13px 16px;
   border: 1px solid #e1e9e0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: #fff;
   color: #39714d;
+}
+
+.summaryButton {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 140ms ease, background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.summaryButton:hover,
+.summaryButton:focus-visible {
+  border-color: #b8d2bf;
+  box-shadow: 0 4px 14px #17324d0d;
+  outline: none;
+}
+
+.summarySelected {
+  border-color: #39714d;
+  background: #f0f7f0;
 }
 
 .summaryItem strong {
@@ -137,6 +158,97 @@
   margin-bottom: 24px;
 }
 
+.tablePanel :global(.panel-header) {
+  align-items: flex-end;
+}
+
+.tablePanel :global(.panel-subtitle) {
+  margin: 6px 0 0;
+  color: #728078;
+  font-size: 13px;
+}
+
+.tableTools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.searchField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(290px, 32vw);
+  padding: 0 11px;
+  border: 1px solid #d4dfd5;
+  border-radius: 7px;
+  background: #fff;
+  color: #728078;
+}
+
+.searchField:focus-within {
+  border-color: #39714d;
+  box-shadow: 0 0 0 3px #39714d1a;
+}
+
+.searchField input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #17221d;
+  font: inherit;
+  font-size: 13px;
+}
+
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid #d4dfd5;
+  border-radius: 7px;
+  background: #fff;
+  color: #506057;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filterButton:hover,
+.filterButton:focus-visible,
+.filterSelected {
+  border-color: #b8d2bf;
+  background: #f0f7f0;
+  color: #39714d;
+  outline: none;
+}
+
+.emptyCell {
+  padding: 32px 18px !important;
+  color: #728078;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .tablePanel :global(.table-wrap tbody tr) {
   transition: background-color 140ms ease;
 }
@@ -193,6 +305,20 @@
   .exportButton {
     grid-column: 1 / -1;
   }
+
+  .tablePanel :global(.panel-header) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tableTools {
+    width: 100%;
+  }
+
+  .searchField {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 540px) {
@@ -212,6 +338,10 @@
     grid-template-columns: 1fr;
   }
 
+  .summaryItem {
+    min-height: 56px;
+  }
+
   .exportButton {
     grid-column: auto;
   }
@@ -223,5 +353,18 @@
 
   .tabs button {
     white-space: nowrap;
+  }
+
+  .tableTools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .searchField {
+    min-height: 42px;
+  }
+
+  .filterButton {
+    width: 100%;
   }
 }

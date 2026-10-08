@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { clearBusinessesCache } from "./businesses.service";
 import type { CurrencyCode } from "../lib/currency";
 
 export type NewUserData = {
@@ -45,6 +46,7 @@ export async function createBusinessAccount(account: NewBusinessAccountData) {
     throw error;
   }
   if (data?.error) throw new Error(data.error);
+  clearBusinessesCache();
   return data as {
     user: { id: string; email: string };
     business: { id: string; name: string; public_slug?: string | null };
@@ -123,6 +125,7 @@ export async function updateAdminBusiness(input: {
       body: { ...input },
     });
     if (!error && data?.business) {
+      clearBusinessesCache();
       return data.business;
     }
   } catch {
@@ -149,6 +152,7 @@ export async function updateAdminBusiness(input: {
     .single();
 
   if (error) throw error;
+  clearBusinessesCache();
   return data;
 }
 

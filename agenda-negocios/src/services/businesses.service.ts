@@ -3,15 +3,40 @@ import type { Business } from "../types";
 
 const selectedBusinessKey = "agenda-selected-business";
 
+const businessesCacheTtlMs = 30_000;
+let businessesCache: { userId: string; expiresAt: number; promise: Promise<Business[]> } | null = null;
+
+export function clearBusinessesCache() {
+  businessesCache = null;
+}
+
 export async function getMyBusinesses() {
+  // getSession lee la sesión local; getUser haría una llamada de red en cada consulta.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
 
   if (!user) {
+    clearBusinessesCache();
     throw new Error("No hay un usuario autenticado");
   }
 
+  if (businessesCache && businessesCache.userId === user.id && businessesCache.expiresAt > Date.now()) {
+    return businessesCache.promise;
+  }
+
+  const promise = fetchBusinesses(user.id);
+  const entry = { userId: user.id, expiresAt: Date.now() + businessesCacheTtlMs, promise };
+  businessesCache = entry;
+  promise.catch(() => {
+    if (businessesCache === entry) businessesCache = null;
+  });
+  return promise;
+}
+
+async function fetchBusinesses(userId: string) {
+  const user = { id: userId };
   const [{ data: ownedBusinesses, error: ownedError }, { data: memberships, error: membershipsError }] =
     await Promise.all([
       supabase.from("businesses").select("*").eq("owner_id", user.id),

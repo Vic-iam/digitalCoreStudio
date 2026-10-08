@@ -160,9 +160,25 @@ body {
   border-radius: 50%;
   animation: route-loading-spin 700ms linear infinite;
 }
+.navigation-overlay {
+  position: fixed;
+  z-index: 9998;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #285273;
+  background: #ffffff;
+  overscroll-behavior: contain;
+  touch-action: none;
+  font-size: 15px;
+  font-weight: 700;
+  animation: navigation-loader-enter 180ms ease-out;
+}
 .navigation-loader {
   position: fixed;
-  z-index: 40;
+  z-index: 9999;
   top: 0;
   right: 0;
   left: 0;

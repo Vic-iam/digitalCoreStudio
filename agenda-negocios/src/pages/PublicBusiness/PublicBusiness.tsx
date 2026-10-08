@@ -122,6 +122,7 @@ export default function PublicBusiness() {
   const serviceId = watch("serviceId");
   const professionalId = watch("professionalId");
   const selectedDate = watch("date");
+  const selectedTime = watch("time");
 
   const calendarDays = useMemo(() => {
     const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
@@ -668,14 +669,16 @@ export default function PublicBusiness() {
                 </label>
               </div>
             )}
-            <button
-              className={styles.submitButton}
-              type="submit"
-              disabled={isSaving || services.length === 0 || bookingStep !== 3}
-            >
-              {isSaving ? "Enviando solicitud..." : "Solicitar turno"}{" "}
-              <ArrowRight size={17} />
-            </button>
+            {selectedDate && selectedTime && bookingStep === 3 && (
+              <button
+                className={styles.submitButton}
+                type="submit"
+                disabled={isSaving || services.length === 0}
+              >
+                {isSaving ? "Enviando solicitud..." : "Solicitar turno"}{" "}
+                <ArrowRight size={17} />
+              </button>
+            )}
           </form>
         </section>
       </main>

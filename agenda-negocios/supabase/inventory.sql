@@ -19,21 +19,25 @@ create index if not exists products_business_name_idx on public.products (busine
 
 alter table public.products enable row level security;
 
+drop policy if exists "Members can view products" on public.products;
 create policy "Members can view products"
   on public.products for select using (exists (
     select 1 from public.business_members
     where business_members.business_id = products.business_id and business_members.user_id = auth.uid()
   ));
+drop policy if exists "Members can create products" on public.products;
 create policy "Members can create products"
   on public.products for insert with check (exists (
     select 1 from public.business_members
     where business_members.business_id = products.business_id and business_members.user_id = auth.uid()
   ));
+drop policy if exists "Members can update products" on public.products;
 create policy "Members can update products"
   on public.products for update using (exists (
     select 1 from public.business_members
     where business_members.business_id = products.business_id and business_members.user_id = auth.uid()
   ));
+drop policy if exists "Members can delete products" on public.products;
 create policy "Members can delete products"
   on public.products for delete using (exists (
     select 1 from public.business_members
