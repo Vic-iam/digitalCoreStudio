@@ -30,9 +30,9 @@ export default function DashboardLayout() {
       style={{
         "--business-primary": business?.primary_color ?? "#102a43",
         "--business-secondary": business?.secondary_color ?? "#285273",
-        "--business-background": business?.background_color ?? "#ffffff",
-        "--business-text": business?.text_color ?? "#17221d",
-        "--business-title": business?.title_color ?? "#102a43",
+        "--business-background": "#ffffff",
+        "--business-text": "#000000",
+        "--business-title": "#000000",
       } as CSSProperties}
     >
       <Sidebar />

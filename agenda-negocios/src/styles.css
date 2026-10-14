@@ -183,7 +183,7 @@ body {
   right: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--business-primary, #39714d), var(--business-secondary, #285273), var(--business-primary, #39714d));
+  background: linear-gradient(90deg, #000000, #6b7280, #000000);
   background-size: 200% 100%;
   animation: navigation-loader-enter 180ms ease-out, navigation-loader-progress 900ms ease-in-out infinite;
 }
@@ -2835,4 +2835,28 @@ button:disabled {
 /* SweetAlert popups must always appear above all modals and overlays */
 .swal2-container {
   z-index: 10000 !important;
+}
+
+/* Keep business colors on the navigation and primary action buttons only. */
+.business-theme .page-content,
+.business-theme .page-content * {
+  color: #000000 !important;
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+}
+
+.business-theme .page-content .button-primary,
+.business-theme .page-content .button-primary:hover,
+.business-theme .page-content .button-primary:focus-visible {
+  border-color: var(--business-primary, #102a43) !important;
+  background: var(--business-primary, #102a43) !important;
+  color: #ffffff !important;
+}
+
+.business-theme .page-content .button-secondary,
+.business-theme .page-content .button-secondary:hover,
+.business-theme .page-content .button-secondary:focus-visible {
+  border-color: var(--business-secondary, #285273) !important;
+  background: #ffffff !important;
+  color: #000000 !important;
 }

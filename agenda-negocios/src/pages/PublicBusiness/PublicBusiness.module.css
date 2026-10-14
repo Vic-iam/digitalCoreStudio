@@ -989,6 +989,214 @@
     transition: none;
   }
 }
+
+.site {
+  --ink: #000000;
+  --muted: #000000;
+  --line: #e5e7eb;
+  color: #000000;
+  background: #ffffff;
+}
+
+.site h1,
+.site h2,
+.site h3 {
+  color: #000000;
+}
+
+.site .navbar {
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: max(24px, calc((100% - 1160px) / 2));
+  color: #ffffff;
+  background: var(--brand);
+}
+
+.site .logo,
+.site .navLinks a,
+.site .navLinks a:hover,
+.site .menuButton {
+  color: #ffffff;
+}
+
+.site .navLinks a:not(.navCta)::after {
+  background: #ffffff;
+}
+
+.site .navLinks .navCta {
+  color: #ffffff;
+  background: var(--secondary, var(--brand));
+}
+
+.site .navLinks .navCta:hover {
+  color: #ffffff;
+  background: color-mix(in srgb, var(--secondary, var(--brand)) 82%, #000000);
+}
+
+.site .menuButton {
+  border-color: #ffffff80;
+  background: transparent;
+}
+
+.site .menuButton:hover,
+.site .menuButton:focus-visible {
+  color: #ffffff;
+  background: color-mix(in srgb, #ffffff 18%, var(--brand));
+}
+
+.site .navLinks.navOpen {
+  border-color: color-mix(in srgb, var(--brand) 75%, #ffffff);
+  background: var(--brand);
+}
+
+.site .navLinks a:hover,
+.site .navLinks a:focus-visible {
+  color: #ffffff;
+  background: color-mix(in srgb, var(--brand) 82%, #000000);
+}
+
+.site .navLinks .navCta:hover,
+.site .navLinks .navCta:focus-visible {
+  color: #ffffff;
+}
+
+.site .kicker,
+.site .heroDetails,
+.site .serviceNumber,
+.site .serviceMeta,
+.site .aboutLink,
+.site .bookingNote,
+.site .bookingChoiceIcon,
+.site .bookingSelectWrap > svg,
+.site .serviceSelectionMeta,
+.site .bookingStep,
+.site .bookingStepActive,
+.site .calendarArrow,
+.site .calendarWeekdays,
+.site .selectedBookingSummary,
+.site .selectedBookingSummary button,
+.site .dateTimeControl,
+.site .formSuccess {
+  color: #000000;
+}
+
+.site .heroVisual,
+.site .heroStamp,
+.site .aboutMark,
+.site .bookingNote,
+.site .bookingChoice,
+.site .bookingChoiceIcon,
+.site .selectedBookingSummary,
+.site .formSuccess {
+  background: #ffffff;
+}
+
+.site .heroStamp,
+.site .aboutMark {
+  color: #000000;
+}
+
+.site .serviceCard:hover {
+  border-color: var(--line);
+  box-shadow: 0 10px 24px #0000000d;
+}
+
+.site .bookingChoice,
+.site .bookingChoices .bookingSelectWrap select,
+.site .bookingForm input,
+.site .bookingForm select,
+.site .bookingForm textarea,
+.site .dateTimeControl {
+  border-color: var(--line);
+  background-color: #ffffff;
+}
+
+.site .bookingChoice:focus-within,
+.site .bookingChoices .bookingSelectWrap select:focus-visible,
+.site .bookingChoices .bookingSelectWrap select:hover:not(:disabled),
+.site .bookingForm input:focus,
+.site .bookingForm select:focus,
+.site .bookingForm textarea:focus,
+.site .dateTimeControl:focus-within {
+  border-color: #000000;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px #0000001a;
+}
+
+.site .bookingChoices .bookingSelectWrap select:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+.site .aboutDetails span {
+  color: #000000;
+  background: #ffffff;
+}
+
+.site .serviceSelectionMeta svg,
+.site .serviceSelectionMeta strong {
+  color: #000000;
+}
+
+.site .bookingStep span {
+  color: #000000;
+  background: #e5e7eb;
+}
+
+.site .bookingStepActive span {
+  color: #ffffff;
+  background: #000000;
+  box-shadow: 0 0 0 5px #0000001a;
+  animation: none;
+}
+
+.site .calendarArrow {
+  border-color: var(--line);
+  background: #ffffff;
+}
+
+.site .calendarArrow:hover,
+.site .calendarArrow:focus-visible {
+  border-color: #000000;
+  background: #f3f4f6;
+}
+
+.site .calendarDay:hover,
+.site .calendarDay:focus-visible {
+  border-color: #000000;
+  color: #000000;
+  background: #f3f4f6;
+}
+
+.site .selectedBookingSummary button:hover {
+  color: #000000;
+}
+
+.site .timeOption {
+  color: #000000;
+}
+
+.site .timeOption:hover,
+.site .timeOption:focus-visible {
+  border-color: var(--brand);
+  color: #ffffff;
+  background: var(--brand);
+}
+
+.site .dateTimeControl:has(select:disabled) {
+  color: #000000;
+  background: #f3f4f6;
+}
+
+.site .formSuccess {
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 980px) {
+  .site .navbar {
+    width: 100%;
+    padding-inline: 16px;
+  }
+}
 .footer {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
