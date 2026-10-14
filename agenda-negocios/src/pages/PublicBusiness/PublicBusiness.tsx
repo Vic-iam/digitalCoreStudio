@@ -351,9 +351,9 @@ export default function PublicBusiness() {
         {
           "--brand": business.primary_color || "#102a43",
           "--secondary": business.secondary_color || "#285273",
-          "--page-background": "#ffffff",
-          "--text": "#000000",
-          "--title": "#000000",
+          "--page-background": business.background_color || "#ffffff",
+          "--text": business.text_color || "#17324d",
+          "--title": business.title_color || business.primary_color || "#102a43",
         } as CSSProperties
       }
     >
