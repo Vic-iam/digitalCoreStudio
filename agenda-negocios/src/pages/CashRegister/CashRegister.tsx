@@ -194,6 +194,7 @@ export default function CashRegister() {
     setCart((current) => {
       const existingLine = current.find((line) => line.item.key === item.key);
       if (existingLine) {
+        if (item.kind === "service") return current;
         return current.map((line) =>
           line.item.key === item.key
             ? { ...line, quantity: line.quantity + 1 }
@@ -639,7 +640,7 @@ export default function CashRegister() {
               </p>
             ) : (
               cart.map(({ item, quantity, unitPrice }, index) => (
-                <div className="cart-row" key={item.key}>
+                <div className="cart-row" data-kind={item.kind} key={item.key}>
                   <div>
                     <strong>{item.name}</strong>
                     <small>{item.detail}</small>
@@ -648,24 +649,26 @@ export default function CashRegister() {
                     Tipo
                     <strong>{item.kind === "product" ? "Producto" : "Servicio"}</strong>
                   </span>
-                  <label className="cart-quantity">
-                    Cant.
-                    <input
-                      type="number"
-                      min="1"
-                      max={
-                        item.productId
-                          ? products.find((product) => product.id === item.productId)?.stock
-                          : undefined
-                      }
-                      step="1"
-                      value={quantity}
-                      aria-label={`Cantidad de ${item.name}`}
-                      onChange={(event) =>
-                        updateCartQuantity(index, Number(event.target.value))
-                      }
-                    />
-                  </label>
+                  {item.kind === "product" && (
+                    <label className="cart-quantity">
+                      Cant.
+                      <input
+                        type="number"
+                        min="1"
+                        max={
+                          item.productId
+                            ? products.find((product) => product.id === item.productId)?.stock
+                            : undefined
+                        }
+                        step="1"
+                        value={quantity}
+                        aria-label={`Cantidad de ${item.name}`}
+                        onChange={(event) =>
+                          updateCartQuantity(index, Number(event.target.value))
+                        }
+                      />
+                    </label>
+                  )}
                   <label className="cart-line-field cart-line-price">
                     Precio unitario
                     {item.productId ? (
