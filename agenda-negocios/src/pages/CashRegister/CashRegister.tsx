@@ -15,9 +15,9 @@ import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
-  createCashRegisterEntry,
   deleteCashRegisterEntry,
   getCashRegisterEntries,
+  registerCashSale,
   updateCashRegisterEntry,
 } from "../../services/cash-register.service";
 import {
@@ -62,6 +62,7 @@ type SaleItem = {
   price: number;
   kind: "service" | "product";
   detail: string;
+  productId: string | null;
 };
 
 type SaleEditDraft = {
@@ -94,6 +95,7 @@ export default function CashRegister() {
   const [newItemType, setNewItemType] = useState<"service" | "product">("product");
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newProductQuantity, setNewProductQuantity] = useState("1");
+  const [newProductStock, setNewProductStock] = useState("1");
   const [newServiceDuration, setNewServiceDuration] = useState("30");
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [saleEditDraft, setSaleEditDraft] = useState<SaleEditDraft | null>(null);
@@ -144,6 +146,7 @@ export default function CashRegister() {
         price: service.price,
         kind: "service" as const,
         detail: `${service.duration_minutes} min`,
+        productId: null,
       })),
     ...products.map((product) => ({
       key: `product:${product.id}`,
@@ -151,6 +154,7 @@ export default function CashRegister() {
       price: product.sale_price,
       kind: "product" as const,
       detail: `${product.stock} ${product.unit} en inventario`,
+      productId: product.id,
     })),
   ];
   const filteredItems = saleItems.filter((item) =>
@@ -172,6 +176,21 @@ export default function CashRegister() {
   );
 
   function addToCart(item: SaleItem) {
+    if (item.productId) {
+      const product = products.find((candidate) => candidate.id === item.productId);
+      const currentQuantity =
+        cart.find((line) => line.item.key === item.key)?.quantity ?? 0;
+      if (!product || currentQuantity >= product.stock) {
+        setError(
+          product
+            ? `Stock insuficiente de ${product.name}. Disponible: ${product.stock} ${product.unit}.`
+            : "No se encontró el producto en el inventario.",
+        );
+        return;
+      }
+    }
+
+    setError("");
     setCart((current) => {
       const existingLine = current.find((line) => line.item.key === item.key);
       if (existingLine) {
@@ -192,6 +211,19 @@ export default function CashRegister() {
 
   function updateCartQuantity(index: number, quantity: number) {
     if (!Number.isInteger(quantity) || quantity < 1) return;
+    const line = cart[index];
+    if (line?.item.productId) {
+      const product = products.find((candidate) => candidate.id === line.item.productId);
+      if (!product || quantity > product.stock) {
+        setError(
+          product
+            ? `Stock insuficiente de ${product.name}. Disponible: ${product.stock} ${product.unit}.`
+            : "No se encontró el producto en el inventario.",
+        );
+        return;
+      }
+    }
+    setError("");
     setCart((current) =>
       current.map((line, itemIndex) =>
         itemIndex === index ? { ...line, quantity } : line,
@@ -207,28 +239,12 @@ export default function CashRegister() {
     );
   }
 
-  function updateCartKind(index: number, kind: SaleItem["kind"]) {
-    setCart((current) =>
-      current.map((line, lineIndex) =>
-        lineIndex === index
-          ? {
-              ...line,
-              item: {
-                ...line.item,
-                kind,
-                detail: kind === "product" ? "Producto para esta venta" : "Servicio para esta venta",
-              },
-            }
-          : line,
-      ),
-    );
-  }
-
   async function createAndAddItem() {
     const name = search.trim();
     const letterCount = name.match(/\p{L}/gu)?.length ?? 0;
     const price = Number(newItemPrice);
     const quantity = Number(newProductQuantity);
+    const initialStock = Number(newProductStock);
     if (letterCount < 5) {
       setError("El nombre debe tener más de 4 letras.");
       return;
@@ -237,7 +253,10 @@ export default function CashRegister() {
       !Number.isFinite(price) ||
       price < 0 ||
       (newItemType === "product" &&
-        (!Number.isInteger(quantity) || quantity < 1)) ||
+        (!Number.isInteger(quantity) ||
+          quantity < 1 ||
+          !Number.isInteger(initialStock) ||
+          initialStock < quantity)) ||
       (newItemType === "service" &&
         (!Number.isInteger(Number(newServiceDuration)) ||
           Number(newServiceDuration) < 1))
@@ -270,6 +289,7 @@ export default function CashRegister() {
               price: service.price,
               kind: "service",
               detail: `${service.duration_minutes} min`,
+              productId: null,
             },
             quantity: 1,
             unitPrice: String(service.price),
@@ -281,7 +301,7 @@ export default function CashRegister() {
           name,
           sku: null,
           category: null,
-          stock: 0,
+          stock: initialStock,
           minimum_stock: 0,
           unit: "unidad",
           cost_price: 0,
@@ -298,6 +318,7 @@ export default function CashRegister() {
               price: product.sale_price,
               kind: "product",
               detail: `${product.stock} ${product.unit} en inventario`,
+              productId: product.id,
             },
             quantity,
             unitPrice: String(product.sale_price),
@@ -307,6 +328,7 @@ export default function CashRegister() {
       setSearch("");
       setNewItemPrice("");
       setNewProductQuantity("1");
+      setNewProductStock("1");
       setNewServiceDuration("30");
     } catch (createError) {
       setError(
@@ -341,7 +363,7 @@ export default function CashRegister() {
       setIsSaving(true);
       const business = await getMyBusiness();
       if (!business) return;
-      const entry = await createCashRegisterEntry({
+      const result = await registerCashSale({
         businessId: business.id,
         date,
         description: cart
@@ -352,11 +374,25 @@ export default function CashRegister() {
         itemType: cart.every((line) => line.item.kind === cart[0].item.kind)
           ? cart[0].item.kind
           : "mixed",
+        productItems: cart
+          .filter((line): line is CartLine & { item: SaleItem & { productId: string } } =>
+            line.item.productId !== null,
+          )
+          .map((line) => ({
+            productId: line.item.productId,
+            quantity: line.quantity,
+            unitPrice: Number(line.unitPrice),
+          })),
         clientName: clientName.trim() || null,
         clientEmail: clientEmail.trim() || null,
         notes: notes.trim() || null,
       });
-      setEntries((current) => [entry, ...current]);
+      setEntries((current) => [result.entry, ...current]);
+      setProducts((current) =>
+        current.map((product) =>
+          result.products.find((updated) => updated.id === product.id) ?? product,
+        ),
+      );
       setCart([]);
       setClientName("");
       setClientEmail("");
@@ -390,8 +426,13 @@ export default function CashRegister() {
 
     try {
       setError("");
-      await deleteCashRegisterEntry(id);
+      const restockedProducts = await deleteCashRegisterEntry(id);
       setEntries((current) => current.filter((entry) => entry.id !== id));
+      setProducts((current) =>
+        current.map((product) =>
+          restockedProducts.find((updated) => updated.id === product.id) ?? product,
+        ),
+      );
     } catch (deleteError) {
       setError(
         deleteError instanceof Error
@@ -522,17 +563,31 @@ export default function CashRegister() {
                     />
                   </label>
                   {newItemType === "product" ? (
-                    <label className="field">
-                      Cantidad llevada
-                      <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        required
-                        value={newProductQuantity}
-                        onChange={(event) => setNewProductQuantity(event.target.value)}
-                      />
-                    </label>
+                    <>
+                      <label className="field">
+                        Stock inicial
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          value={newProductStock}
+                          onChange={(event) => setNewProductStock(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        Cantidad para esta venta
+                        <input
+                          type="number"
+                          min="1"
+                          max={newProductStock}
+                          step="1"
+                          required
+                          value={newProductQuantity}
+                          onChange={(event) => setNewProductQuantity(event.target.value)}
+                        />
+                      </label>
+                    </>
                   ) : (
                     <label className="field">
                       Duración (minutos)
@@ -562,6 +617,10 @@ export default function CashRegister() {
                     type="button"
                     key={item.key}
                     onClick={() => addToCart(item)}
+                    disabled={Boolean(
+                      item.productId &&
+                      (products.find((product) => product.id === item.productId)?.stock ?? 0) < 1,
+                    )}
                   >
                     <span>
                       {item.name}
@@ -585,24 +644,20 @@ export default function CashRegister() {
                     <strong>{item.name}</strong>
                     <small>{item.detail}</small>
                   </div>
-                  <label className="cart-line-field">
+                  <span className="cart-line-field">
                     Tipo
-                    <select
-                      value={item.kind}
-                      aria-label={`Tipo de ${item.name}`}
-                      onChange={(event) =>
-                        updateCartKind(index, event.target.value as SaleItem["kind"])
-                      }
-                    >
-                      <option value="service">Servicio</option>
-                      <option value="product">Producto</option>
-                    </select>
-                  </label>
+                    <strong>{item.kind === "product" ? "Producto" : "Servicio"}</strong>
+                  </span>
                   <label className="cart-quantity">
                     Cant.
                     <input
                       type="number"
                       min="1"
+                      max={
+                        item.productId
+                          ? products.find((product) => product.id === item.productId)?.stock
+                          : undefined
+                      }
                       step="1"
                       value={quantity}
                       aria-label={`Cantidad de ${item.name}`}
@@ -613,14 +668,18 @@ export default function CashRegister() {
                   </label>
                   <label className="cart-line-field cart-line-price">
                     Precio unitario
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={unitPrice}
-                      aria-label={`Precio unitario de ${item.name}`}
-                      onChange={(event) => updateCartPrice(index, event.target.value)}
-                    />
+                    {item.productId ? (
+                      <strong>{formatCurrency(Number(unitPrice) || 0, currency)}</strong>
+                    ) : (
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={unitPrice}
+                        aria-label={`Precio unitario de ${item.name}`}
+                        onChange={(event) => updateCartPrice(index, event.target.value)}
+                      />
+                    )}
                     <small>{formatCurrency((Number(unitPrice) || 0) * quantity, currency)} subtotal</small>
                   </label>
                   <button

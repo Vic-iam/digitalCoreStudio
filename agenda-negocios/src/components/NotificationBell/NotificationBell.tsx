@@ -31,12 +31,44 @@ function localDateKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+function readNotificationIdsStorageKey(businessId: string) {
+  return `read-notification-ids-${businessId}`;
+}
+
+function loadReadNotificationIds(businessId: string) {
+  try {
+    const stored = window.localStorage.getItem(readNotificationIdsStorageKey(businessId));
+    if (!stored) return new Set<string>();
+
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed) || !parsed.every((id) => typeof id === "string")) {
+      throw new Error("El formato de las notificaciones leídas no es válido.");
+    }
+    return new Set(parsed);
+  } catch (error) {
+    console.error("No se pudieron cargar las notificaciones leídas.", error);
+    return new Set<string>();
+  }
+}
+
+function saveReadNotificationIds(businessId: string, ids: Set<string>) {
+  try {
+    window.localStorage.setItem(
+      readNotificationIdsStorageKey(businessId),
+      JSON.stringify([...ids]),
+    );
+  } catch (error) {
+    console.error("No se pudieron guardar las notificaciones leídas.", error);
+  }
+}
+
 export default function NotificationBell() {
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [notifications, setNotifications] = useState<Appointment[]>([]);
   const [unreadIds, setUnreadIds] = useState<Set<string>>(new Set());
+  const readIdsRef = useRef<Set<string>>(new Set());
   const [isOpen, setIsOpen] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Appointment | null>(null);
   const [businessId, setBusinessId] = useState<string>("");
@@ -57,14 +89,24 @@ export default function NotificationBell() {
         const updatedPending = appointments.filter(
           (appointment) => appointment.status === "pending",
         );
+        const pendingIds = new Set(updatedPending.map((item) => item.id));
+        const retainedReadIds = new Set(
+          [...readIdsRef.current].filter((id) => pendingIds.has(id)),
+        );
+        if (retainedReadIds.size !== readIdsRef.current.size) {
+          readIdsRef.current = retainedReadIds;
+          saveReadNotificationIds(bId, retainedReadIds);
+        }
 
         setNotifications((prev) => {
           const prevIds = new Set(prev.map((item) => item.id));
           const newItems = updatedPending.filter((item) => !prevIds.has(item.id));
-          if (newItems.length > 0 && prev.length > 0) {
+          if (newItems.length > 0) {
             setUnreadIds((unread) => {
               const next = new Set(unread);
-              newItems.forEach((item) => next.add(item.id));
+              newItems.forEach((item) => {
+                if (!readIdsRef.current.has(item.id)) next.add(item.id);
+              });
               return next;
             });
           }
@@ -81,6 +123,7 @@ export default function NotificationBell() {
 
       setBusinessId(business.id);
       setCurrency(business.currency_code ?? "ARS");
+      readIdsRef.current = loadReadNotificationIds(business.id);
 
       const initialAppointments = await getAppointments(business.id);
       if (cancelled) return;
@@ -88,8 +131,15 @@ export default function NotificationBell() {
       const initialPending = initialAppointments.filter(
         (appointment) => appointment.status === "pending",
       );
+      const pendingIds = new Set(initialPending.map((item) => item.id));
+      readIdsRef.current = new Set(
+        [...readIdsRef.current].filter((id) => pendingIds.has(id)),
+      );
+      saveReadNotificationIds(business.id, readIdsRef.current);
       setNotifications(initialPending);
-      setUnreadIds(new Set(initialPending.map((item) => item.id)));
+      setUnreadIds(
+        new Set(initialPending.filter((item) => !readIdsRef.current.has(item.id)).map((item) => item.id)),
+      );
 
       // 5-second interval fallback
       intervalId = window.setInterval(() => {
@@ -179,11 +229,21 @@ export default function NotificationBell() {
   }, [isOpen]);
 
   function clearNotifications() {
+    const nextReadIds = new Set(readIdsRef.current);
+    notifications.forEach((notification) => nextReadIds.add(notification.id));
+    readIdsRef.current = nextReadIds;
+    if (businessId) saveReadNotificationIds(businessId, nextReadIds);
+
     setNotifications([]);
     setUnreadIds(new Set());
   }
 
   function openNotification(notification: Appointment) {
+    const nextReadIds = new Set(readIdsRef.current);
+    nextReadIds.add(notification.id);
+    readIdsRef.current = nextReadIds;
+    if (businessId) saveReadNotificationIds(businessId, nextReadIds);
+
     setUnreadIds((current) => {
       if (!current.has(notification.id)) return current;
       const next = new Set(current);
