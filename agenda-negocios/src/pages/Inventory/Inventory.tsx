@@ -74,6 +74,7 @@ export default function Inventory() {
   const [showImport, setShowImport] = useState(false);
   const [search, setSearch] = useState("");
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [file, setFile] = useState<File | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("new");
@@ -136,9 +137,18 @@ export default function Inventory() {
           .some((value) => normalize(value).includes(query));
       const matchesStock =
         !showLowStockOnly || product.stock <= product.minimum_stock;
-      return matchesSearch && matchesStock;
+      const matchesCategory =
+        !categoryFilter || (product.category ?? "") === categoryFilter;
+      return matchesSearch && matchesStock && matchesCategory;
     });
-  }, [products, search, showLowStockOnly]);
+  }, [products, search, showLowStockOnly, categoryFilter]);
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(products.map((p) => (p.category ?? "").trim()).filter(Boolean)),
+      ).sort((a, b) => a.localeCompare(b)),
+    [products],
+  );
   const filteredServices = useMemo(() => {
     const query = normalize(search);
     return services.filter(
@@ -797,7 +807,45 @@ export default function Inventory() {
                 Solo stock bajo
               </button>
             )}
+            {(search || categoryFilter || showLowStockOnly) && (
+              <button
+                className={styles.filterButton}
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setCategoryFilter("");
+                  setShowLowStockOnly(false);
+                }}
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
+          {tab === "products" && categories.length > 0 && (
+            <div className={styles.tableTools} style={{ flexWrap: "wrap" }}>
+              <button
+                className={`${styles.filterButton} ${!categoryFilter ? styles.filterSelected : ""}`}
+                type="button"
+                aria-pressed={!categoryFilter}
+                onClick={() => setCategoryFilter("")}
+              >
+                Todos
+              </button>
+              {categories.map((item) => (
+                <button
+                  key={item}
+                  className={`${styles.filterButton} ${categoryFilter === item ? styles.filterSelected : ""}`}
+                  type="button"
+                  aria-pressed={categoryFilter === item}
+                  onClick={() =>
+                    setCategoryFilter(categoryFilter === item ? "" : item)
+                  }
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {tab === "products" ? (
           <div className="table-wrap">
@@ -813,7 +861,7 @@ export default function Inventory() {
                   <th aria-label="Acciones" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody key={`${search}|${categoryFilter}|${showLowStockOnly}`}>
                 {filteredProducts.map((product) => (
                   <tr key={product.id}>
                     <td>
