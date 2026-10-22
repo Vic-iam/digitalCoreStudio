@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Layers, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Layers, Plus, Search, Trash2 } from "lucide-react";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
@@ -33,8 +33,12 @@ const createEmptyRow = (): BulkServiceRow => ({
   description: "",
 });
 
+const normalize = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 export default function Services() {
   const [services, setServices] = useState<Service[]>([]);
+  const [search, setSearch] = useState("");
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [showForm, setShowForm] = useState(false);
   const [showBulkForm, setShowBulkForm] = useState(false);
@@ -292,6 +296,14 @@ export default function Services() {
     }
   }
 
+  const filteredServices = useMemo(() => {
+    const query = normalize(search);
+    return services.filter((service) =>
+      !query ||
+      normalize(`${service.name} ${service.description ?? ""}`).includes(query),
+    );
+  }, [services, search]);
+
   if (isLoading) {
     return (
       <main className={styles.page}>
@@ -507,12 +519,41 @@ export default function Services() {
         <div className="panel-header">
           <div>
             <p className="eyebrow">Catálogo activo</p>
-            <h2>{services.length} servicios configurados</h2>
+            <h2>
+              {filteredServices.length} de {services.length} servicios
+            </h2>
           </div>
-          <span className={styles.countBadge}>{services.length}</span>
+          <span className={styles.countBadge}>{filteredServices.length}</span>
         </div>
+        {services.length > 0 && (
+          <div className={styles.filters}>
+            <div className={styles.filterRow}>
+              <label className={styles.searchField}>
+                <Search size={17} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Buscar por nombre o descripción"
+                  aria-label="Buscar servicios"
+                />
+              </label>
+              {search && (
+                <button
+                  className={styles.filterButton}
+                  type="button"
+                  onClick={() => setSearch("")}
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {services.length === 0 ? (
           <p className="empty-state">Agregá tu primer servicio para empezar.</p>
+        ) : filteredServices.length === 0 ? (
+          <p className="empty-state">No hay servicios que coincidan con la búsqueda.</p>
         ) : (
           <div className="table-wrap">
             <table className={styles.servicesTable}>
@@ -525,8 +566,8 @@ export default function Services() {
                   <th>Acciones</th>
                 </tr>
               </thead>
-              <tbody>
-                {services.map((service) => (
+              <tbody key={search}>
+                {filteredServices.map((service) => (
                   <tr key={service.id}>
                     <td>
                       <strong className={styles.serviceName}>{service.name}</strong>

@@ -53,7 +53,82 @@
 }
 .servicesTable th:last-child,
 .servicesTable td:last-child { text-align: right; }
-.servicesTable tbody tr { transition: background 160ms ease; }
+.servicesTable tbody tr { transition: background 160ms ease; animation: fadeSlide 0.3s ease both; }
+.servicesTable tbody tr:nth-child(2) { animation-delay: 0.03s; }
+.servicesTable tbody tr:nth-child(3) { animation-delay: 0.06s; }
+.servicesTable tbody tr:nth-child(4) { animation-delay: 0.09s; }
+.servicesTable tbody tr:nth-child(5) { animation-delay: 0.12s; }
+.servicesTable tbody tr:nth-child(n + 6) { animation-delay: 0.15s; }
+
+.filters { display: grid; gap: 10px; margin-bottom: 16px; animation: fadeSlide 0.3s ease; }
+.filterRow { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.searchField {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: 1 1 260px;
+	max-width: 380px;
+	padding: 0 11px;
+	border: 1px solid #cfdce8;
+	border-radius: 8px;
+	background: #fff;
+	color: #5f7a91;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.searchField:focus-within {
+	border-color: #285273;
+	box-shadow: 0 0 0 3px #2852731a;
+	transform: translateY(-1px);
+}
+.searchField input {
+	width: 100%;
+	min-width: 0;
+	padding: 10px 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: #17324d;
+	font: inherit;
+	font-size: 13px;
+}
+.filterButton {
+	min-height: 38px;
+	padding: 8px 12px;
+	border: 1px solid #cfdce8;
+	border-radius: 8px;
+	background: #fff;
+	color: #4a6479;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.filterButton:hover,
+.filterButton:focus-visible,
+.filterSelected {
+	border-color: #9fbdd6;
+	background: #e8f1f9;
+	color: #285273;
+	outline: none;
+}
+.filterButton:hover { transform: translateY(-1px); }
+.filterButton:active { transform: scale(0.96); }
+.filterSelected { animation: popIn 0.25s ease; }
+
+@keyframes fadeSlide {
+	from { opacity: 0; transform: translateY(8px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+@keyframes popIn {
+	50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.servicesTable tbody tr,
+	.filters,
+	.filterSelected { animation: none !important; }
+}
 .serviceName,
 .serviceDescription { display: block; }
 .serviceName { color: #17324d; font-size: 15px; }
