@@ -38,6 +38,7 @@ const AdminEditBusiness = lazyWithRetry(() => import("./pages/AdminEditBusiness/
 const Inventory = lazyWithRetry(() => import("./pages/Inventory/Inventory"));
 const Appointments = lazyWithRetry(() => import("./pages/Appointments/Appointments"));
 const Professionals = lazyWithRetry(() => import("./pages/Professionals/Professionals"));
+const ClinicalHistory = lazyWithRetry(() => import("./pages/ClinicalHistory/ClinicalHistory"));
 
 function NavigationLoader() {
   const location = useLocation();
@@ -117,6 +118,8 @@ function App() {
                 <Route path="/inventario" element={<Inventory />} />
 
                 <Route path="/clientes" element={<Clients />} />
+
+                <Route path="/historial-clinico" element={<ClinicalHistory />} />
 
 
               </Route>

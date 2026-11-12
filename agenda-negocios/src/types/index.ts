@@ -30,6 +30,32 @@ export type Client = {
 	created_at: string;
 };
 
+export type ClinicalPatient = {
+	id: string;
+	business_id: string;
+	client_id: string;
+	name: string;
+	species: string | null;
+	breed: string | null;
+	sex: string | null;
+	birth_date: string | null;
+	allergies: string | null;
+	created_at: string;
+};
+
+export type ClinicalRecord = {
+	id: string;
+	business_id: string;
+	patient_id: string;
+	visited_at: string;
+	reason: string;
+	diagnosis: string | null;
+	treatment: string | null;
+	medication: string | null;
+	notes: string | null;
+	created_at: string;
+};
+
 export type Service = {
 	id: string;
 	business_id: string;

@@ -11,7 +11,7 @@ import { getMyBusinesses, getSelectedBusinessId, setSelectedBusinessId } from ".
 import type { Business } from "../../types";
 import styles from "./Style/Sidebar.module.css";
 import { applyBusinessBranding } from "../../lib/branding";
-import { Banknote, BarChart3, Building2, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Menu, Users, X } from "lucide-react";
+import { Banknote, BarChart3, Building2, CalendarDays, ChartNoAxesCombined, CircleUserRound, ClipboardList, Boxes, LogOut, Menu, Stethoscope, Users, X } from "lucide-react";
 
 function getCachedBusiness(): Business | null {
   try {
@@ -32,6 +32,7 @@ export default function Sidebar() {
   const [selectedBusinessId, setSelectedBusinessIdState] = useState(() => getCachedBusiness()?.id ?? "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const selectedBusiness = businesses.find((business) => business.id === selectedBusinessId);
+  const supportsClinicalHistory = ["veterinaria", "consultorio"].includes(selectedBusiness?.business_type.trim().toLocaleLowerCase() ?? "");
   const publicBusinessIdentifier = selectedBusiness?.public_slug ?? selectedBusinessId;
 
   useEffect(() => {
@@ -156,6 +157,12 @@ export default function Sidebar() {
         <NavLink to="/clientes" className={({ isActive }) => isActive ? "active" : ""}>
           <CircleUserRound size={18} /> Clientes
         </NavLink>
+
+        {supportsClinicalHistory && (
+          <NavLink to="/historial-clinico" className={({ isActive }) => isActive ? "active" : ""}>
+            <Stethoscope size={18} /> Historial clínico
+          </NavLink>
+        )}
 
         {isAdmin && (
           <NavLink to="/admin/editar-negocio" className={({ isActive }) => isActive ? "active" : ""}>
