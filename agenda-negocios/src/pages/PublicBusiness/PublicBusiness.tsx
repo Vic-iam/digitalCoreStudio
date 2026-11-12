@@ -61,6 +61,13 @@ function localTodayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function normalizeSearchText(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
+}
+
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function buildWhatsappUrl(phone: string | null, message: string) {
@@ -87,6 +94,7 @@ export default function PublicBusiness() {
   const [busyRanges, setBusyRanges] = useState<BusyRange[]>([]);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const [bookingStep, setBookingStep] = useState<1 | 2 | 3>(1);
+  const [serviceSearch, setServiceSearch] = useState("");
   const [nowTimestamp, setNowTimestamp] = useState(() => Date.now());
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const date = new Date();
@@ -152,6 +160,12 @@ export default function PublicBusiness() {
     setWhatsappUrl("");
   }
 
+  function chooseService(serviceId: string) {
+    setValue("serviceId", serviceId, { shouldValidate: true });
+    handleBookingChoiceChange();
+    document.getElementById("turno")?.scrollIntoView({ behavior: "auto" });
+  }
+
   useEffect(() => {
     applyBusinessBranding(business);
   }, [business]);
@@ -205,6 +219,14 @@ export default function PublicBusiness() {
     () => services.find((service) => service.id === serviceId),
     [serviceId, services],
   );
+  const visibleServices = useMemo(() => {
+    const search = normalizeSearchText(serviceSearch.trim());
+    return services
+      .map((service, index) => ({ service, index }))
+      .filter(({ service }) =>
+        normalizeSearchText(`${service.name} ${service.description ?? ""}`).includes(search),
+      );
+  }, [serviceSearch, services]);
   const publicTimeOptions = useMemo(() => {
     if (!business || !selectedDate || !selectedService) return [];
     const schedule = getScheduleForDate(
@@ -465,10 +487,23 @@ export default function PublicBusiness() {
               Todo lo que necesitás, con atención clara y profesionales que se ocupan de cada detalle.
             </p>
           </div>
+          {services.length > 6 && (
+            <label className={styles.serviceSearch}>
+              <span>Buscá un servicio por nombre o descripción</span>
+              <input
+                type="search"
+                value={serviceSearch}
+                onChange={(event) => setServiceSearch(event.target.value)}
+                placeholder="Ej.: consulta, baño, corte"
+              />
+            </label>
+          )}
           <div className={styles.serviceGrid}>
-            {services.map((service, index) => (
+            {visibleServices.map(({ service, index }) => (
               <article className={styles.serviceCard} key={service.id}>
-                <span className={styles.serviceNumber}>0{index + 1}</span>
+                <span className={styles.serviceNumber}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <h3>{service.name}</h3>
                 <p>
                   {service.description ||
@@ -482,8 +517,20 @@ export default function PublicBusiness() {
                     {formatCurrency(service.price, business.currency_code)}
                   </strong>
                 </div>
+                <button
+                  className={styles.serviceCardButton}
+                  type="button"
+                  onClick={() => chooseService(service.id)}
+                >
+                  Elegir y pedir turno
+                </button>
               </article>
             ))}
+            {services.length > 0 && visibleServices.length === 0 && (
+              <p className={styles.noServicesFound}>
+                No encontramos servicios con esa búsqueda.
+              </p>
+            )}
           </div>
         </section>
 

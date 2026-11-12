@@ -8,7 +8,7 @@
   color: var(--ink);
   background: var(--page-background, #ffffff);
   font-family: "DM Sans", sans-serif;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   transition: background-color 0.4s ease, color 0.3s ease;
 }
 .site h1,
@@ -298,6 +298,30 @@
   gap: 30px;
   margin-bottom: 38px;
 }
+.serviceSearch {
+  display: grid;
+  width: min(100%, 360px);
+  gap: 8px;
+  margin: 0 0 24px auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.serviceSearch input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 13px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+.serviceSearch input:focus-visible {
+  border-color: var(--brand);
+  outline: 2px solid color-mix(in srgb, var(--brand) 22%, transparent);
+  outline-offset: 1px;
+}
 .sectionHeading h2,
 .about h2,
 .bookingIntro h2 {
@@ -367,6 +391,29 @@
 .serviceMeta strong {
   color: var(--ink);
   font-size: 14px;
+}
+.serviceCardButton {
+  min-height: 42px;
+  margin-top: 20px;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  padding: 9px 12px;
+  color: var(--brand);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease;
+}
+.serviceCardButton:hover,
+.serviceCardButton:focus-visible {
+  color: #fff;
+  background: var(--brand);
+}
+.noServicesFound {
+  grid-column: 1 / -1;
+  color: var(--muted);
 }
 .about {
   display: grid;

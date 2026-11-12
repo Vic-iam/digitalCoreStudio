@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getMyBusiness } from "../../services/businesses.service";
-import { getClients } from "../../services/clients.service";
+import { createClient, getClients } from "../../services/clients.service";
 import {
 	createClinicalPatient,
 	createClinicalRecord,
@@ -30,7 +30,12 @@ export default function ClinicalHistory() {
 	const [selectedPatientId, setSelectedPatientId] = useState("");
 	const [records, setRecords] = useState<ClinicalRecord[]>([]);
 	const [showPatientForm, setShowPatientForm] = useState(false);
+	const [isCreatingClient, setIsCreatingClient] = useState(false);
 	const [clientId, setClientId] = useState("");
+	const [newClientName, setNewClientName] = useState("");
+	const [newClientPhone, setNewClientPhone] = useState("");
+	const [newClientEmail, setNewClientEmail] = useState("");
+	const [newClientNotes, setNewClientNotes] = useState("");
 	const [patientName, setPatientName] = useState("");
 	const [species, setSpecies] = useState("");
 	const [breed, setBreed] = useState("");
@@ -92,6 +97,64 @@ export default function ClinicalHistory() {
 			isCurrentRequest = false;
 		};
 	}, [business, selectedPatientId]);
+
+	async function handleCreateClient() {
+		if (!business) return;
+		const name = newClientName.trim();
+		const phone = newClientPhone.trim();
+		const email = newClientEmail.trim().toLowerCase();
+
+		setError("");
+		setSuccess("");
+		if (name.length < 2) {
+			setError("Ingresá un nombre válido de al menos 2 caracteres.");
+			return;
+		}
+		if (!phone && !email) {
+			setError("Agregá al menos un teléfono o un email para guardar el cliente.");
+			return;
+		}
+		if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+			setError("Ingresá un email válido.");
+			return;
+		}
+		if (phone && !/^[\d\s()+-]{7,20}$/.test(phone)) {
+			setError("Ingresá un teléfono válido.");
+			return;
+		}
+		if (clients.some((client) =>
+			(email && client.email?.toLowerCase() === email) ||
+			(phone && client.phone === phone),
+		)) {
+			setError("Ya existe un cliente con ese email o teléfono.");
+			return;
+		}
+
+		setIsSaving(true);
+		try {
+			const client = await createClient({
+				business_id: business.id,
+				name,
+				phone: phone || null,
+				email: email || null,
+				notes: newClientNotes.trim() || null,
+			});
+			setClients((current) =>
+				[...current, client].sort((a, b) => a.name.localeCompare(b.name)),
+			);
+			setClientId(client.id);
+			setNewClientName("");
+			setNewClientPhone("");
+			setNewClientEmail("");
+			setNewClientNotes("");
+			setIsCreatingClient(false);
+			setSuccess(`Cliente guardado: ${client.name}. Ahora completá la ficha clínica.`);
+		} catch (saveError) {
+			setError(saveError instanceof Error ? saveError.message : "No se pudo guardar el cliente.");
+		} finally {
+			setIsSaving(false);
+		}
+	}
 
 	async function handleCreatePatient(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -182,12 +245,45 @@ export default function ClinicalHistory() {
 					<div className={styles.formIntro}>
 						<div><p className="eyebrow">Ficha clínica</p><h2>Registrar {patientLabel}</h2></div>
 					</div>
-					<label className="field field-wide">Responsable
-						<select value={clientId} onChange={(event) => setClientId(event.target.value)} required>
-							<option value="">Seleccioná un cliente</option>
-							{clients.map((client) => <option value={client.id} key={client.id}>{client.name}</option>)}
-						</select>
-					</label>
+					<div className={`field field-wide ${styles.clientSection}`}>
+						{isCreatingClient ? <>
+							<div className={styles.clientSectionHeader}>
+								<strong>Nuevo cliente responsable</strong>
+								{clients.length > 0 && <button className="button-secondary" type="button" onClick={() => setIsCreatingClient(false)}>Elegir cliente existente</button>}
+							</div>
+							<div className={styles.newClientFields}>
+								<label className="field">Nombre del cliente
+									<input value={newClientName} onChange={(event) => setNewClientName(event.target.value)} maxLength={120} required />
+								</label>
+								<label className="field">Teléfono
+									<input type="tel" value={newClientPhone} onChange={(event) => setNewClientPhone(event.target.value)} maxLength={30} placeholder="Ingresá teléfono o email" />
+								</label>
+								<label className="field">Email
+									<input type="email" value={newClientEmail} onChange={(event) => setNewClientEmail(event.target.value)} maxLength={160} placeholder="Ingresá email o teléfono" />
+								</label>
+								<label className="field">Notas del cliente
+									<input value={newClientNotes} onChange={(event) => setNewClientNotes(event.target.value)} maxLength={500} />
+								</label>
+							</div>
+							<div className={styles.formActions}>
+								<button className="button-primary" type="button" onClick={() => void handleCreateClient()} disabled={isSaving}>
+									{isSaving ? <Loading label="Guardando cliente..." inline size="sm" /> : "Guardar cliente"}
+								</button>
+								<span className={styles.formHint}>Se guardará en Clientes y quedará seleccionado para esta ficha.</span>
+							</div>
+						</> : <>
+							<label className="field">Responsable
+								<select value={clientId} onChange={(event) => setClientId(event.target.value)} required>
+									<option value="">Seleccioná un cliente</option>
+									{clients.map((client) => <option value={client.id} key={client.id}>{client.name}</option>)}
+								</select>
+							</label>
+							<button className="button-secondary" type="button" onClick={() => { setClientId(""); setIsCreatingClient(true); }}>
+								+ Nuevo cliente
+							</button>
+							{clients.length === 0 && <span className={styles.formHint}>No hay clientes registrados todavía. Creá uno para continuar.</span>}
+						</>}
+					</div>
 					<label className="field">Nombre del {patientLabel}
 						<input value={patientName} onChange={(event) => setPatientName(event.target.value)} maxLength={100} required />
 					</label>
@@ -203,10 +299,10 @@ export default function ClinicalHistory() {
 						<textarea rows={2} value={allergies} onChange={(event) => setAllergies(event.target.value)} maxLength={500} placeholder="Alergias conocidas, condiciones importantes..." />
 					</label>
 					<div className={`form-actions ${styles.formActions}`}>
-						<button className="button-primary" type="submit" disabled={isSaving || clients.length === 0}>
+						<button className="button-primary" type="submit" disabled={isSaving || !clientId || isCreatingClient}>
 							{isSaving ? <Loading label="Guardando..." inline size="sm" /> : `Guardar ${patientLabel}`}
 						</button>
-						{clients.length === 0 && <span className={styles.formHint}>Primero registrá al responsable en Clientes.</span>}
+						{isCreatingClient && <span className={styles.formHint}>Guardá el cliente antes de continuar con la ficha clínica.</span>}
 					</div>
 				</form>
 			)}
