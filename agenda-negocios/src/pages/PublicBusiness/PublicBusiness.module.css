@@ -1151,16 +1151,17 @@
   }
   .hero {
     grid-template-columns: 1fr;
-    gap: 35px;
+    gap: 28px;
     min-height: auto;
-    padding: 50px 0 70px;
+    padding: 28px 0 56px;
+  }
+  .heroVisual {
+    order: -1;
+    min-height: clamp(230px, 60vw, 320px);
   }
   .hero h1 {
     font-size: 48px;
     letter-spacing: -1px;
-  }
-  .heroVisual {
-    min-height: clamp(260px, 65vw, 340px);
   }
   .section {
     padding: 75px 0;
