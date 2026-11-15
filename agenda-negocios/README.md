@@ -2,6 +2,16 @@
 
 SaaS para administrar clientes, servicios y turnos con React, TypeScript y Supabase.
 
+## Vista previa
+
+**Panel de administración**
+
+![Panel de administración](./public/image/image.png)
+
+**Página pública del negocio**
+
+![Página pública del negocio](./public/image/image2.jpeg)
+
 ## Variables de entorno
 
 Copia `.env.example` a `.env.local` y completa los valores de tu proyecto antes
