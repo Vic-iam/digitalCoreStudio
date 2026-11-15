@@ -2,6 +2,17 @@
 
 SaaS para administrar clientes, servicios y turnos con React, TypeScript y Supabase.
 
+## Variables de entorno
+
+Copia `.env.example` a `.env.local` y completa los valores de tu proyecto antes
+de ejecutar la aplicación. La URL y la clave publicable de Supabase se usan en
+el navegador; la clave publicable no es un secreto y debe estar protegida por
+las políticas RLS de la base de datos.
+
+No guardes la clave `service_role` ni contraseñas de la base de datos en el
+frontend o en archivos versionados. Configura `SUPABASE_SERVICE_ROLE_KEY` como
+secreto de las Edge Functions de Supabase.
+
 ## Configuración de turnos
 
 Si la base de datos ya existía antes de agregar profesionales, ejecuta
