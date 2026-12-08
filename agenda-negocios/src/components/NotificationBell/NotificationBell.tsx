@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, Check, Trash2, X } from "lucide-react";
+import { Bell, BellOff, Check, X } from "lucide-react";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
-  deleteAppointment,
+  dismissAppointmentNotification,
   getAppointments,
   updateAppointmentStatus,
 } from "../../services/appointments.service";
@@ -16,6 +16,7 @@ import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 import styles from "./NotificationBell.module.css";
 
 const ReactSwal = withReactContent(Swal);
+const NOTIFICATION_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 function formatTime(value: string) {
   return new Date(value).toLocaleTimeString("es-AR", {
@@ -29,6 +30,11 @@ function localDateKey(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function isRecentNotification(appointment: Appointment, now = Date.now()) {
+  const createdAt = Date.parse(appointment.created_at);
+  return Number.isFinite(createdAt) && now - createdAt <= NOTIFICATION_RETENTION_MS;
 }
 
 function readNotificationIdsStorageKey(businessId: string) {
@@ -87,7 +93,10 @@ export default function NotificationBell() {
         if (cancelled) return;
 
         const updatedPending = appointments.filter(
-          (appointment) => appointment.status === "pending",
+          (appointment) =>
+            appointment.status === "pending" &&
+            !appointment.notification_dismissed_at &&
+            isRecentNotification(appointment),
         );
         const pendingIds = new Set(updatedPending.map((item) => item.id));
         const retainedReadIds = new Set(
@@ -129,7 +138,10 @@ export default function NotificationBell() {
       if (cancelled) return;
 
       const initialPending = initialAppointments.filter(
-        (appointment) => appointment.status === "pending",
+        (appointment) =>
+          appointment.status === "pending" &&
+          !appointment.notification_dismissed_at &&
+          isRecentNotification(appointment),
       );
       const pendingIds = new Set(initialPending.map((item) => item.id));
       readIdsRef.current = new Set(
@@ -201,6 +213,7 @@ export default function NotificationBell() {
     const closeOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
+      if (target instanceof Element && target.closest(".swal2-container")) return;
       if (
         containerRef.current?.contains(target) ||
         panelRef.current?.contains(target)
@@ -311,18 +324,18 @@ export default function NotificationBell() {
     }
   }
 
-  async function handleDeleteAppointment(appointment: Appointment, event?: React.MouseEvent) {
+  async function handleDismissNotification(appointment: Appointment, event?: React.MouseEvent) {
     if (event) event.stopPropagation();
     if (isProcessing) return;
 
     const confirmation = await ReactSwal.fire({
-      title: "¿Eliminar turno?",
-      text: `Se eliminará la solicitud de turno para ${appointment.client?.name ?? "el cliente"}. Esta acción no se puede deshacer.`,
+      title: "¿Quitar notificación?",
+      text: `La notificación de ${appointment.client?.name ?? "este cliente"} dejará de mostrarse para todos en el negocio. El turno se conservará.`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Sí, eliminar",
+      confirmButtonText: "Sí, quitar",
       cancelButtonText: "Cancelar",
-      confirmButtonColor: "#a04d45",
+      confirmButtonColor: "#285273",
       reverseButtons: true,
       focusCancel: true,
     });
@@ -331,7 +344,7 @@ export default function NotificationBell() {
 
     setIsProcessing(true);
     try {
-      await deleteAppointment(appointment.id);
+      await dismissAppointmentNotification(appointment.id);
 
       setNotifications((current) => current.filter((item) => item.id !== appointment.id));
       setUnreadIds((current) => {
@@ -345,8 +358,8 @@ export default function NotificationBell() {
       }
 
       void ReactSwal.fire({
-        title: "Turno eliminado",
-        text: "La solicitud de turno fue eliminada.",
+        title: "Notificación quitada",
+        text: "Se quitó la notificación para todos; el turno sigue guardado.",
         icon: "success",
         timer: 2000,
         showConfirmButton: false,
@@ -354,7 +367,7 @@ export default function NotificationBell() {
     } catch (err) {
       void ReactSwal.fire({
         title: "Error",
-        text: err instanceof Error ? err.message : "No se pudo eliminar el turno.",
+        text: err instanceof Error ? err.message : "No se pudo quitar la notificación.",
         icon: "error",
       });
     } finally {
@@ -432,12 +445,12 @@ export default function NotificationBell() {
                   </button>
                   <button
                     type="button"
-                    className={styles.deleteBtn}
-                    title="Eliminar turno"
-                    onClick={(e) => void handleDeleteAppointment(appointment, e)}
+                    className={styles.dismissBtn}
+                    title="Quitar notificación para todos"
+                    onClick={(e) => void handleDismissNotification(appointment, e)}
                     disabled={isProcessing}
                   >
-                    <Trash2 size={14} /> Eliminar
+                    <BellOff size={14} /> Quitar
                   </button>
                 </div>
               </div>
@@ -520,11 +533,11 @@ export default function NotificationBell() {
               <div className={styles.modalActions}>
                 <button
                   type="button"
-                  className={styles.deleteModalBtn}
-                  onClick={(e) => void handleDeleteAppointment(selectedNotification, e)}
+                  className={styles.dismissModalBtn}
+                  onClick={(e) => void handleDismissNotification(selectedNotification, e)}
                   disabled={isProcessing}
                 >
-                  <Trash2 size={16} /> Eliminar turno
+                  <BellOff size={16} /> Quitar notificación
                 </button>
                 <button
                   type="button"

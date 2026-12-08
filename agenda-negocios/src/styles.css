@@ -2849,11 +2849,9 @@ button:disabled {
 }
 
 /* Keep business colors on the navigation and primary action buttons only. */
-.business-theme .page-content,
-.business-theme .page-content * {
+.business-theme .page-content {
   color: #000000 !important;
   background: #ffffff !important;
-  border-color: #e5e7eb !important;
 }
 
 .business-theme .page-content .button-primary,

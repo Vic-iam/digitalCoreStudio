@@ -178,6 +178,7 @@ create table if not exists public.appointments (
   price numeric(12,2) not null default 0 check (price >= 0),
   notes text,
   created_at timestamptz not null default now(),
+  notification_dismissed_at timestamptz,
   check (ends_at > starts_at)
 );
 

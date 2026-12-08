@@ -8,18 +8,19 @@
   width: 42px;
   height: 42px;
   place-items: center;
-  border: 1px solid #cdddea;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 50%;
   color: #285273;
-  background: #fff;
+  background: transparent;
   cursor: pointer;
 }
 
 .button:hover,
 .button:focus-visible {
-  border-color: #4279a4;
-  background: #f3f8fc;
-  outline: none;
+  color: #17324d;
+  background: transparent;
+  outline: 2px solid #4279a466;
+  outline-offset: 2px;
 }
 
 .count {
@@ -134,7 +135,7 @@
 }
 
 .confirmBtn,
-.deleteBtn {
+.dismissBtn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -157,21 +158,21 @@
   transform: translateY(-1px);
 }
 
-.deleteBtn {
-  color: #a04d45;
-  background: #fbe8e5;
-  border: 1px solid #f2d1cc;
+.dismissBtn {
+  color: #285273;
+  background: #edf4f8;
+  border: 1px solid #d5e4ed;
 }
 
-.deleteBtn:hover {
-  background: #f7d2cd;
+.dismissBtn:hover {
+  background: #dfeaf1;
   transform: translateY(-1px);
 }
 
 .confirmBtn:disabled,
-.deleteBtn:disabled,
+.dismissBtn:disabled,
 .confirmModalBtn:disabled,
-.deleteModalBtn:disabled {
+.dismissModalBtn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
@@ -214,11 +215,16 @@
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid #cdddea;
-  border-radius: 7px;
+  border: 0;
+  border-radius: 50%;
   color: #285273;
-  background: #fff;
+  background: transparent;
   cursor: pointer;
+}
+
+.detailsHeader button:hover {
+  color: #17324d;
+  background: transparent;
 }
 
 .date {
@@ -293,23 +299,23 @@
   box-shadow: 0 4px 12px rgba(57, 113, 77, 0.25);
 }
 
-.deleteModalBtn {
+.dismissModalBtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  border: 1px solid #f2d1cc;
+  border: 1px solid #d5e4ed;
   border-radius: 8px;
-  color: #a04d45;
-  background: #fbe8e5;
+  color: #285273;
+  background: #edf4f8;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 140ms ease, background 140ms ease;
 }
 
-.deleteModalBtn:hover {
-  background: #f7d2cd;
+.dismissModalBtn:hover {
+  background: #dfeaf1;
   transform: translateY(-1px);
 }
 
@@ -322,7 +328,7 @@
     align-items: stretch;
   }
   .confirmModalBtn,
-  .deleteModalBtn {
+  .dismissModalBtn {
     justify-content: center;
   }
 }

@@ -96,6 +96,7 @@ export type Appointment = {
 	price: number;
 	notes: string | null;
 	created_at: string;
+	notification_dismissed_at?: string | null;
 	client?: Pick<Client, "name" | "phone" | "email">;
 	service?: Pick<Service, "name" | "description" | "duration_minutes" | "price">;
 };
