@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { CalendarDays, Mail, Phone, Plus, Search, Star, Trash2, UsersRound, UserRoundPlus } from "lucide-react";
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
@@ -21,9 +22,18 @@ export default function Clients() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const frequentClients = clients.filter((client) => client.is_frequent).length;
+  const clientsWithContact = clients.filter((client) => client.phone || client.email).length;
+  const filteredClients = clients.filter((client) => {
+    const query = search.trim().toLocaleLowerCase();
+    return !query || [client.name, client.phone, client.email, client.notes]
+      .some((value) => value?.toLocaleLowerCase().includes(query));
+  });
+
   useEffect(() => {
     void (async () => {
       try {
@@ -47,6 +57,7 @@ export default function Clients() {
     const clientName = name.trim();
     const clientPhone = phone.trim();
     const clientEmail = email.trim().toLowerCase();
+    const normalizedPhone = clientPhone.replace(/\D/g, "");
 
     setError("");
     setSuccess("");
@@ -74,8 +85,8 @@ export default function Clients() {
     if (
       clients.some(
         (client) =>
-          (clientEmail && client.email?.toLowerCase() === clientEmail) ||
-          (clientPhone && client.phone === clientPhone),
+          (clientEmail && client.email?.trim().toLowerCase() === clientEmail) ||
+          (normalizedPhone && client.phone?.replace(/\D/g, "") === normalizedPhone),
       )
     ) {
       setError("Ya existe un cliente con ese email o teléfono.");
@@ -178,22 +189,38 @@ export default function Clients() {
 
   return (
     <section className={styles.page}>
-      <header className="page-header">
+      <header className={`page-header ${styles.pageHeader}`}>
         <div>
           <p className="eyebrow">Relaciones</p>
           <h1>Clientes</h1>
           <p>Una vista clara de las personas que confían en tu negocio.</p>
         </div>
         <button
-          className="button-primary"
+          className={`button-primary ${styles.addButton}`}
           type="button"
           onClick={() => setShowForm((visible) => !visible)}
         >
-          {showForm ? "Cerrar" : "+ Nuevo cliente"}
+          {showForm ? "Cerrar" : <><Plus size={18} strokeWidth={2.5} /> Nuevo cliente</>}
         </button>
       </header>
       {error && <p className="error-message">{error}</p>}
       {success && <p className="success-message">{success}</p>}
+
+      <div className={styles.summaryGrid}>
+        <article className={styles.summaryCard}>
+          <UsersRound size={20} aria-hidden="true" />
+          <div><span>Clientes registrados</span><strong>{clients.length}</strong></div>
+        </article>
+        <article className={styles.summaryCard}>
+          <Star size={20} aria-hidden="true" />
+          <div><span>Clientes frecuentes</span><strong>{frequentClients}</strong></div>
+        </article>
+        <article className={styles.summaryCard}>
+          <Phone size={20} aria-hidden="true" />
+          <div><span>Con datos de contacto</span><strong>{clientsWithContact}</strong></div>
+        </article>
+      </div>
+
       {showForm && (
         <form className={`panel form-grid client-form ${styles.formPanel}`} onSubmit={handleSubmit}>
           <div className={styles.formIntro}>
@@ -250,34 +277,56 @@ export default function Clients() {
           </div>
         </form>
       )}
-      <div className="panel">
-        <div className="panel-header">
-          <div>
+      <div className={`panel ${styles.listPanel}`}>
+        <div className={`panel-header ${styles.listHeader}`}>
+          <div className={styles.listTitle}>
             <p className="eyebrow">Base de clientes</p>
-            <h2>{clients.length} clientes registrados</h2>
+            <h2>Tu cartera de clientes</h2>
+            <p>{clients.length} {clients.length === 1 ? "persona registrada" : "personas registradas"}</p>
           </div>
-          <span className={styles.countBadge}>{clients.length}</span>
+          <label className={styles.searchBox}>
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nombre o contacto"
+              aria-label="Buscar clientes"
+            />
+          </label>
         </div>
         {clients.length === 0 ? (
-          <p className="empty-state">Todavía no hay clientes cargados.</p>
+          <div className={styles.emptyState}>
+            <UsersRound size={30} aria-hidden="true" />
+            <strong>Todavía no hay clientes</strong>
+            <p>Agregá el primer contacto para empezar a organizar tu cartera.</p>
+            <button className="button-secondary" type="button" onClick={() => setShowForm(true)}>
+              <UserRoundPlus size={17} /> Crear primer cliente
+            </button>
+          </div>
+        ) : filteredClients.length === 0 ? (
+          <div className={styles.emptyState}>
+            <Search size={26} aria-hidden="true" />
+            <strong>No encontramos coincidencias</strong>
+            <p>Probá con otro nombre, teléfono o email.</p>
+          </div>
         ) : (
-          <div className="table-wrap">
-            <table>
+          <div className={`table-wrap ${styles.tableWrap}`}>
+            <table className={styles.clientsTable}>
               <thead>
                 <tr>
                   <th>Nombre</th>
-                  <th>Teléfono</th>
-                  <th>Email</th>
-                  <th>Frecuente</th>
-                  <th>Alta</th>
-                  <th>Acciones</th>
+                  <th>Contacto</th>
+                  <th>Estado</th>
+                  <th>Fecha de alta</th>
+                  <th aria-label="Acciones"></th>
                 </tr>
               </thead>
               <tbody>
-                {clients.map((client) => (
+                {filteredClients.map((client) => (
                   <tr key={client.id}>
                     <td>
-                      <strong>{client.name}</strong>
+                      <strong className={styles.clientName}>{client.name}</strong>
                       {client.is_frequent && (
                         <span className={styles.frequentBadge}>Cliente frecuente</span>
                       )}
@@ -286,10 +335,11 @@ export default function Clients() {
                       )}
                     </td>
                     <td>
-                      <span className={styles.contactValue}>{client.phone ?? "-"}</span>
-                    </td>
-                    <td>
-                      <span className={styles.contactValue}>{client.email ?? "-"}</span>
+                      <div className={styles.contactList}>
+                        {client.phone && <span><Phone size={14} aria-hidden="true" />{client.phone}</span>}
+                        {client.email && <span><Mail size={14} aria-hidden="true" />{client.email}</span>}
+                        {!client.phone && !client.email && <span className={styles.noContact}>Sin datos de contacto</span>}
+                      </div>
                     </td>
                     <td className={styles.frequencyCell}>
                       <label className={styles.frequencyToggle}>
@@ -302,18 +352,21 @@ export default function Clients() {
                         <span>{client.is_frequent ? "Sí" : "No"}</span>
                       </label>
                     </td>
-                    <td className={styles.actionsCell}>
-                      {new Date(client.created_at).toLocaleDateString("es-AR")}
-                    </td>
                     <td>
+                      <span className={styles.dateCell}>
+                        <CalendarDays size={14} aria-hidden="true" />
+                        {new Date(client.created_at).toLocaleDateString("es-AR")}
+                      </span>
+                    </td>
+                    <td className={styles.actionsCell}>
                       <button
-                        className="icon-button"
+                        className={styles.deleteButton}
                         type="button"
                         onClick={() => void handleDelete(client)}
                         aria-label={`Eliminar ${client.name}`}
                         title="Eliminar cliente"
                       >
-                        Eliminar
+                        <Trash2 size={17} aria-hidden="true" />
                       </button>
                     </td>
                   </tr>

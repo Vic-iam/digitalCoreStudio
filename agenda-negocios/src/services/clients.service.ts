@@ -15,7 +15,7 @@ function getClientErrorMessage(error: { code?: string; message?: string } | null
 	}
 
 	if (error.code === "23505") {
-		return "Ya existe un cliente con ese nombre en este negocio.";
+		return "Ya existe un registro de cliente igual en este negocio.";
 	}
 
 	return error.message || "No se pudo guardar el cliente";
@@ -37,26 +37,16 @@ export async function getClients(businessId: string) {
 export async function createClient(
 	client: Omit<Client, "id" | "created_at" | "is_frequent">,
 ) {
-	const normalizedName = client.name.trim().toLocaleLowerCase();
-	const { data: existingClients, error: existingClientsError } = await supabase
-		.from("clients")
-		.select("name")
-		.eq("business_id", client.business_id);
-
-	if (existingClientsError) {
-		throw new Error(getClientErrorMessage(existingClientsError));
-	}
-
-	const duplicate = existingClients?.some(
-		(existingClient) => existingClient.name.trim().toLocaleLowerCase() === normalizedName,
-	);
-	if (duplicate) {
-		throw new Error("Ya existe un cliente con ese nombre en este negocio.");
-	}
-
 	const { data, error } = await supabase
 		.from("clients")
-		.insert({ ...client, name: client.name.trim(), is_frequent: false })
+		.insert({
+			...client,
+			name: client.name.trim(),
+			phone: client.phone?.trim() || null,
+			email: client.email?.trim().toLocaleLowerCase() || null,
+			notes: client.notes?.trim() || null,
+			is_frequent: false,
+		})
 		.select()
 		.single();
 

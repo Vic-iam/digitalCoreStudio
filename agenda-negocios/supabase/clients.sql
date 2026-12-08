@@ -15,8 +15,7 @@ alter table public.clients
 create index if not exists clients_business_name_idx
   on public.clients (business_id, name);
 
-create unique index if not exists clients_business_normalized_name_key
-  on public.clients (business_id, lower(trim(name)));
+drop index if exists public.clients_business_normalized_name_key;
 
 alter table public.clients enable row level security;
 

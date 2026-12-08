@@ -103,6 +103,7 @@ export default function ClinicalHistory() {
 		const name = newClientName.trim();
 		const phone = newClientPhone.trim();
 		const email = newClientEmail.trim().toLowerCase();
+		const normalizedPhone = phone.replace(/\D/g, "");
 
 		setError("");
 		setSuccess("");
@@ -124,7 +125,7 @@ export default function ClinicalHistory() {
 		}
 		if (clients.some((client) =>
 			(email && client.email?.toLowerCase() === email) ||
-			(phone && client.phone === phone),
+			(normalizedPhone && client.phone?.replace(/\D/g, "") === normalizedPhone),
 		)) {
 			setError("Ya existe un cliente con ese email o teléfono.");
 			return;
