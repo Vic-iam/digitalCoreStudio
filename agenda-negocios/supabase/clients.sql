@@ -19,6 +19,11 @@ drop index if exists public.clients_business_normalized_name_key;
 
 alter table public.clients enable row level security;
 
+drop policy if exists "Los miembros del negocio pueden ver clientes" on public.clients;
+drop policy if exists "Los miembros del negocio pueden crear clientes" on public.clients;
+drop policy if exists "Los miembros del negocio pueden actualizar clientes" on public.clients;
+drop policy if exists "Los miembros del negocio pueden borrar clientes" on public.clients;
+
 create policy "Los miembros del negocio pueden ver clientes"
   on public.clients for select
   using (
