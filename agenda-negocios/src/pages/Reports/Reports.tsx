@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Banknote,
-  CalendarCheck,
   CircleDollarSign,
-  Clock3,
+  Download,
   Pencil,
   Save,
-  UsersRound,
   X,
 } from "lucide-react";
 import {
@@ -19,16 +17,11 @@ import {
   YAxis,
 } from "recharts";
 import { getMyBusiness } from "../../services/businesses.service";
-import { getAppointments } from "../../services/appointments.service";
 import {
   getCashRegisterEntriesBetween,
   saveCashRegisterEntryPaymentSplits,
 } from "../../services/cash-register.service";
-import type {
-  Appointment,
-  CashRegisterEntry,
-  PaymentMethod,
-} from "../../types";
+import type { CashRegisterEntry, PaymentMethod } from "../../types";
 import styles from "./Style/Reports.module.css";
 import { formatCurrency, type CurrencyCode } from "../../lib/currency";
 
@@ -54,10 +47,11 @@ function formatDate(date: string) {
 export default function Reports() {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [entries, setEntries] = useState<CashRegisterEntry[]>([]);
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [error, setError] = useState("");
+  const [isLoadingEntries, setIsLoadingEntries] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [paymentEditMode, setPaymentEditMode] = useState(false);
   const [editingPaymentEntryId, setEditingPaymentEntryId] = useState<string | null>(null);
   const [paymentDraft, setPaymentDraft] = useState<Record<PaymentMethod, string>>({
@@ -70,38 +64,42 @@ export default function Reports() {
 
   useEffect(() => {
     if (invalidDateRange) return;
+    let isCurrentRequest = true;
     void (async () => {
+      setIsLoadingEntries(true);
+      setEntries([]);
       try {
         setError("");
         const business = await getMyBusiness();
-        if (!business) return;
-        setCurrency(business.currency_code ?? "ARS");
-        const start = new Date(`${from}T00:00:00`);
-        const end = new Date(`${to}T00:00:00`);
-        end.setDate(end.getDate() + 1);
-        const [appointmentList, cashEntries] = await Promise.all([
-          getAppointments(business.id, start.toISOString(), end.toISOString()),
-          getCashRegisterEntriesBetween(business.id, from, to),
-        ]);
-        setAppointments(appointmentList);
-        setEntries(cashEntries);
-      } catch (loadError) {
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "No se pudo cargar el reporte",
+        if (!business) {
+          if (isCurrentRequest) setEntries([]);
+          return;
+        }
+        if (isCurrentRequest) setCurrency(business.currency_code ?? "ARS");
+        const cashEntries = await getCashRegisterEntriesBetween(
+          business.id,
+          from,
+          to,
         );
+        if (isCurrentRequest) setEntries(cashEntries);
+      } catch (loadError) {
+        if (isCurrentRequest) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "No se pudo cargar el reporte",
+          );
+        }
+      } finally {
+        if (isCurrentRequest) setIsLoadingEntries(false);
       }
     })();
+    return () => {
+      isCurrentRequest = false;
+    };
   }, [from, to, invalidDateRange]);
 
   const metrics = useMemo(() => {
-    const completed = appointments.filter(
-      (appointment) => appointment.status === "completed",
-    );
-    const cancelled = appointments.filter(
-      (appointment) => appointment.status === "cancelled",
-    );
     const totalIncome = entries.reduce((sum, entry) => sum + entry.amount, 0);
     const paymentTotals = entries.reduce<Record<PaymentMethod, number>>(
       (result, entry) => {
@@ -115,33 +113,11 @@ export default function Reports() {
       },
       { cash: 0, transfer: 0, card: 0 },
     );
-    const clientNames = new Set(
-      appointments
-        .map((appointment) => appointment.client?.name)
-        .filter(Boolean),
-    );
     return {
-      completed,
-      cancelled,
       totalIncome,
       paymentTotals,
-      clientCount: clientNames.size,
     };
-  }, [appointments, entries]);
-
-  const topServices = useMemo(() => {
-    const services = new Map<string, { count: number; income: number }>();
-    metrics.completed.forEach((appointment) => {
-      const name = appointment.service?.name ?? "Servicio sin nombre";
-      const current = services.get(name) ?? { count: 0, income: 0 };
-      current.count += 1;
-      current.income += appointment.price;
-      services.set(name, current);
-    });
-    return [...services.entries()]
-      .sort((first, second) => second[1].count - first[1].count)
-      .slice(0, 5);
-  }, [metrics.completed]);
+  }, [entries]);
 
   const dailyIncome = useMemo(() => {
     const incomeByDate = new Map<string, number>();
@@ -224,6 +200,152 @@ export default function Reports() {
       setIsSavingPaymentSplit(false);
     }
   }
+
+  async function exportSales() {
+    setIsExporting(true);
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
+      const document = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      const pageWidth = document.internal.pageSize.getWidth();
+      const margin = 14;
+      const cardGap = 6;
+      const cardWidth = (pageWidth - margin * 2 - cardGap * 3) / 4;
+      const cardY = 38;
+      const cardHeight = 24;
+      const periodFrom = new Date(`${from}T12:00:00`).toLocaleDateString("es-AR");
+      const periodTo = new Date(`${to}T12:00:00`).toLocaleDateString("es-AR");
+      const summaryCards = [
+        { label: "Monto total", amount: metrics.totalIncome },
+        { label: "Efectivo", amount: metrics.paymentTotals.cash },
+        { label: "Transferencia", amount: metrics.paymentTotals.transfer },
+        { label: "Tarjeta", amount: metrics.paymentTotals.card },
+      ];
+
+      document.setFont("helvetica", "bold");
+      document.setFontSize(18);
+      document.setTextColor(23, 50, 77);
+      document.text("Reporte de ventas", margin, 18);
+      document.setFont("helvetica", "normal");
+      document.setFontSize(10);
+      document.setTextColor(100, 116, 139);
+      document.text(
+        `Período: ${periodFrom} al ${periodTo} | ${entries.length} ventas registradas`,
+        margin,
+        26,
+      );
+
+      summaryCards.forEach((card, index) => {
+        const x = margin + index * (cardWidth + cardGap);
+        document.setDrawColor(220, 230, 238);
+        document.setFillColor(245, 248, 250);
+        document.roundedRect(x, cardY, cardWidth, cardHeight, 2, 2, "FD");
+        document.setFont("helvetica", "normal");
+        document.setFontSize(9);
+        document.setTextColor(100, 116, 139);
+        document.text(card.label, x + 4, cardY + 8);
+        document.setFont("helvetica", "bold");
+        document.setFontSize(11);
+        document.setTextColor(23, 50, 77);
+        document.text(formatCurrency(card.amount, currency), x + 4, cardY + 18, {
+          maxWidth: cardWidth - 8,
+        });
+      });
+
+      if (entries.length === 0) {
+        document.setFont("helvetica", "normal");
+        document.setFontSize(10);
+        document.setTextColor(100, 116, 139);
+        document.text("No hay ventas registradas en este período.", margin, 74);
+      } else {
+        const rows = entries.map((entry) => {
+          const paymentAmounts: Record<PaymentMethod, number> = {
+            cash: 0,
+            transfer: 0,
+            card: 0,
+          };
+          const payments = entry.payment_splits?.length
+            ? entry.payment_splits
+            : [{ payment_method: entry.payment_method, amount: entry.amount }];
+          payments.forEach((payment) => {
+            paymentAmounts[payment.payment_method] += payment.amount;
+          });
+          const itemType =
+            entry.item_type === "product"
+              ? "Producto"
+              : entry.item_type === "service"
+                ? "Servicio"
+                : entry.item_type === "mixed"
+                  ? "Mixta"
+                  : "Sin clasificar";
+          return [
+            new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString("es-AR"),
+            entry.description,
+            itemType,
+            entry.client_name ?? "-",
+            formatCurrency(paymentAmounts.cash, currency),
+            formatCurrency(paymentAmounts.transfer, currency),
+            formatCurrency(paymentAmounts.card, currency),
+            formatCurrency(entry.amount, currency),
+          ];
+        });
+
+        autoTable(document, {
+          startY: 70,
+          margin: { left: margin, right: margin },
+          head: [[
+            "Fecha",
+            "Venta",
+            "Tipo",
+            "Cliente",
+            "Efectivo",
+            "Transferencia",
+            "Tarjeta",
+            "Total",
+          ]],
+          body: rows,
+          theme: "grid",
+          styles: {
+            font: "helvetica",
+            fontSize: 8,
+            cellPadding: 2.5,
+            overflow: "linebreak",
+            textColor: [51, 65, 85],
+          },
+          headStyles: {
+            fillColor: [40, 82, 115],
+            textColor: [255, 255, 255],
+            fontStyle: "bold",
+          },
+          alternateRowStyles: { fillColor: [245, 248, 250] },
+          columnStyles: {
+            0: { cellWidth: 24 },
+            1: { cellWidth: 48 },
+            2: { cellWidth: 22 },
+            3: { cellWidth: 42 },
+            4: { cellWidth: 31, halign: "right" },
+            5: { cellWidth: 36, halign: "right" },
+            6: { cellWidth: 30, halign: "right" },
+            7: { cellWidth: 34, halign: "right", fontStyle: "bold" },
+          },
+        });
+      }
+
+      document.save(`ventas-${from}-${to}.pdf`);
+      setError("");
+    } catch (exportError) {
+      setError(
+        exportError instanceof Error
+          ? exportError.message
+          : "No se pudo generar el PDF de ventas.",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   const chartData = dailyIncome.map(([date, amount]) => ({
     date: formatDate(date),
     amount,
@@ -239,24 +361,35 @@ export default function Reports() {
             Entendé el rendimiento de tu negocio con datos del período elegido.
           </p>
         </div>
-        <div className="date-range">
-          <label className="date-picker">
-            Desde
-            <input
-              type="date"
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-          </label>
-          <span> a </span>
-          <label className="date-picker">
-            Hasta
-            <input
-              type="date"
-              value={to}
-              onChange={(event) => setTo(event.target.value)}
-            />
-          </label>
+        <div className={styles.exportControls}>
+          <div className="date-range">
+            <label className="date-picker">
+              Desde
+              <input
+                type="date"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+              />
+            </label>
+            <span> a </span>
+            <label className="date-picker">
+              Hasta
+              <input
+                type="date"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            className={styles.exportButton}
+            disabled={invalidDateRange || isLoadingEntries || isExporting}
+            onClick={() => void exportSales()}
+          >
+            <Download size={17} />
+            {isExporting ? "Generando PDF..." : "Exportar PDF"}
+          </button>
         </div>
       </header>
       {(invalidDateRange || error) && (
@@ -266,31 +399,21 @@ export default function Reports() {
             : error}
         </p>
       )}
-      <div className="stats-grid report-stats">
-        <div className="stat-card">
-          <CircleDollarSign size={20} color="#4f8c67" />
-          <div className="stat-label">Ingresos registrados</div>
-          <div className="stat-value">{formatCurrency(metrics.totalIncome, currency)}</div>
-          <div className="stat-note">Según caja diaria</div>
+      <div className={styles.incomeSummary}>
+        <div className={styles.incomeSummaryInfo}>
+          <span className={styles.incomeSummaryIcon}>
+            <CircleDollarSign size={22} />
+          </span>
+          <div>
+            <div className={styles.incomeSummaryLabel}>Ingresos registrados</div>
+            <div className={styles.incomeSummaryNote}>
+              Total de movimientos en el período seleccionado
+            </div>
+          </div>
         </div>
-        <div className="stat-card">
-          <CalendarCheck size={20} color="#4f8c67" />
-          <div className="stat-label">Turnos completados</div>
-          <div className="stat-value">{metrics.completed.length}</div>
-          <div className="stat-note">De {appointments.length} turnos</div>
-        </div>
-        <div className="stat-card">
-          <UsersRound size={20} color="#4f8c67" />
-          <div className="stat-label">Clientes atendidos</div>
-          <div className="stat-value">{metrics.clientCount}</div>
-          <div className="stat-note">Clientes únicos</div>
-        </div>
-        <div className="stat-card">
-          <Clock3 size={20} color="#4f8c67" />
-          <div className="stat-label">Cancelaciones</div>
-          <div className="stat-value">{metrics.cancelled.length}</div>
-          <div className="stat-note">En el período</div>
-        </div>
+        <strong className={styles.incomeSummaryValue}>
+          {formatCurrency(metrics.totalIncome, currency)}
+        </strong>
       </div>
       <div className="report-grid">
         <div className="panel report-chart-panel">
@@ -484,44 +607,6 @@ export default function Reports() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-      <div className="panel report-services-panel">
-        <div className="panel-header">
-          <div>
-            <h2>Servicios con mejor rendimiento</h2>
-            <p className="panel-subtitle">Turnos completados por servicio</p>
-          </div>
-        </div>
-        {topServices.length === 0 ? (
-          <p className="empty-state">
-            No hay turnos completados en este período.
-          </p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Servicio</th>
-                  <th>Turnos</th>
-                  <th>Ingresos asociados</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topServices.map(([name, result]) => (
-                  <tr key={name}>
-                    <td>
-                      <strong>{name}</strong>
-                    </td>
-                    <td>{result.count}</td>
-                    <td>
-                      <strong>{formatCurrency(result.income, currency)}</strong>
-                    </td>
-                  </tr>
-                ))}
               </tbody>
             </table>
           </div>

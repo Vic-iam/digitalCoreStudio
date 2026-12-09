@@ -1619,9 +1619,6 @@ button:disabled {
 .payment-report-row:last-child {
   border-bottom: 0;
 }
-.report-services-panel {
-  margin-bottom: 24px;
-}
 @media (max-width: 900px) {
   .report-grid {
     grid-template-columns: 1fr;
