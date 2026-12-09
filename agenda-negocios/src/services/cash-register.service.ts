@@ -1,5 +1,40 @@
 import { supabase } from "../lib/supabase";
-import type { CashRegisterEntry, CashRegisterItemType, PaymentMethod, Product } from "../types";
+import type {
+  CashRegisterEntry,
+  CashRegisterItemType,
+  CashRegisterPaymentSplit,
+  PaymentMethod,
+  Product,
+} from "../types";
+
+async function attachPaymentSplits(entries: CashRegisterEntry[]) {
+  if (entries.length === 0) return entries;
+
+  const { data, error } = await supabase
+    .from("cash_register_entry_payment_splits")
+    .select("cash_register_entry_id, payment_method, amount")
+    .in("cash_register_entry_id", entries.map((entry) => entry.id));
+
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") {
+      throw new Error(
+        "Falta ejecutar supabase/cash-register-payment-splits.sql en Supabase.",
+      );
+    }
+    throw error;
+  }
+
+  const splitsByEntry = new Map<string, CashRegisterPaymentSplit[]>();
+  for (const split of (data ?? []) as CashRegisterPaymentSplit[]) {
+    const current = splitsByEntry.get(split.cash_register_entry_id) ?? [];
+    current.push(split);
+    splitsByEntry.set(split.cash_register_entry_id, current);
+  }
+  return entries.map((entry) => ({
+    ...entry,
+    payment_splits: splitsByEntry.get(entry.id) ?? [],
+  }));
+}
 
 export async function getCashRegisterEntries(businessId: string, date: string) {
   const { data, error } = await supabase
@@ -10,7 +45,7 @@ export async function getCashRegisterEntries(businessId: string, date: string) {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data ?? []) as CashRegisterEntry[];
+  return attachPaymentSplits((data ?? []) as CashRegisterEntry[]);
 }
 
 export async function createCashRegisterEntry(input: {
@@ -84,20 +119,45 @@ export async function updateCashRegisterEntry(input: {
   paymentMethod: PaymentMethod;
   itemType: CashRegisterItemType | null;
 }) {
-  const { data, error } = await supabase
-    .from("cash_register_entries")
-    .update({
-      description: input.description,
-      amount: input.amount,
-      payment_method: input.paymentMethod,
-      item_type: input.itemType,
-    })
-    .eq("id", input.id)
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc(
+    "update_cash_register_entry_and_clear_payment_splits",
+    {
+      p_entry_id: input.id,
+      p_description: input.description,
+      p_amount: input.amount,
+      p_payment_method: input.paymentMethod,
+      p_item_type: input.itemType,
+    },
+  );
 
+  if (error?.code === "PGRST202") {
+    throw new Error(
+      "Falta ejecutar supabase/cash-register-payment-splits.sql en Supabase.",
+    );
+  }
   if (error) throw error;
   return data as CashRegisterEntry;
+}
+
+export async function saveCashRegisterEntryPaymentSplits(
+  entryId: string,
+  payments: Array<{ payment_method: PaymentMethod; amount: number }>,
+) {
+  const { data, error } = await supabase.rpc(
+    "save_cash_register_entry_payment_splits",
+    {
+      p_entry_id: entryId,
+      p_payments: payments,
+    },
+  );
+
+  if (error?.code === "PGRST202") {
+    throw new Error(
+      "Falta ejecutar supabase/cash-register-payment-splits.sql en Supabase.",
+    );
+  }
+  if (error) throw error;
+  return (data ?? []) as CashRegisterPaymentSplit[];
 }
 
 export async function deleteCashRegisterEntry(id: string) {
@@ -124,5 +184,5 @@ export async function getCashRegisterEntriesBetween(
     .order("created_at");
 
   if (error) throw error;
-  return (data ?? []) as CashRegisterEntry[];
+  return attachPaymentSplits((data ?? []) as CashRegisterEntry[]);
 }

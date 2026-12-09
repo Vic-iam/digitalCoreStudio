@@ -5,3 +5,69 @@
 	min-height: 250px;
 	padding-top: 8px;
 }
+.incomePanel {
+	margin-bottom: 24px;
+}
+.editToggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: #285273;
+	font-size: 13px;
+	font-weight: 700;
+	cursor: pointer;
+}
+.editToggle input {
+	width: 17px;
+	height: 17px;
+	margin: 0;
+	accent-color: var(--business-primary, #285273);
+}
+.entryClient {
+	display: block;
+	margin-top: 3px;
+	color: #728078;
+	font-size: 11px;
+}
+.paymentSummary {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+}
+.paymentEditor {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(100px, 1fr));
+	gap: 8px;
+	min-width: 300px;
+}
+.paymentEditor label {
+	display: grid;
+	gap: 4px;
+	color: #526579;
+	font-size: 11px;
+	font-weight: 700;
+}
+.paymentEditor input {
+	width: 100%;
+	min-width: 0;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	padding: 7px 8px;
+	color: #17324d;
+	font: inherit;
+}
+.paymentEditor > small {
+	grid-column: 1 / -1;
+	color: #728078;
+	font-size: 11px;
+}
+.editActions {
+	display: flex;
+	gap: 4px;
+}
+@media (max-width: 700px) {
+	.paymentEditor {
+		grid-template-columns: 1fr;
+		min-width: 130px;
+	}
+}

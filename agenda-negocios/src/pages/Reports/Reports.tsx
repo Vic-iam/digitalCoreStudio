@@ -4,7 +4,10 @@ import {
   CalendarCheck,
   CircleDollarSign,
   Clock3,
+  Pencil,
+  Save,
   UsersRound,
+  X,
 } from "lucide-react";
 import {
   Bar,
@@ -17,7 +20,10 @@ import {
 } from "recharts";
 import { getMyBusiness } from "../../services/businesses.service";
 import { getAppointments } from "../../services/appointments.service";
-import { getCashRegisterEntriesBetween } from "../../services/cash-register.service";
+import {
+  getCashRegisterEntriesBetween,
+  saveCashRegisterEntryPaymentSplits,
+} from "../../services/cash-register.service";
 import type {
   Appointment,
   CashRegisterEntry,
@@ -52,6 +58,14 @@ export default function Reports() {
   const [entries, setEntries] = useState<CashRegisterEntry[]>([]);
   const [currency, setCurrency] = useState<CurrencyCode>("ARS");
   const [error, setError] = useState("");
+  const [paymentEditMode, setPaymentEditMode] = useState(false);
+  const [editingPaymentEntryId, setEditingPaymentEntryId] = useState<string | null>(null);
+  const [paymentDraft, setPaymentDraft] = useState<Record<PaymentMethod, string>>({
+    cash: "",
+    transfer: "",
+    card: "",
+  });
+  const [isSavingPaymentSplit, setIsSavingPaymentSplit] = useState(false);
   const invalidDateRange = from > to;
 
   useEffect(() => {
@@ -91,7 +105,12 @@ export default function Reports() {
     const totalIncome = entries.reduce((sum, entry) => sum + entry.amount, 0);
     const paymentTotals = entries.reduce<Record<PaymentMethod, number>>(
       (result, entry) => {
-        result[entry.payment_method] += entry.amount;
+        const payments = entry.payment_splits?.length
+          ? entry.payment_splits
+          : [{ payment_method: entry.payment_method, amount: entry.amount }];
+        payments.forEach((payment) => {
+          result[payment.payment_method] += payment.amount;
+        });
         return result;
       },
       { cash: 0, transfer: 0, card: 0 },
@@ -136,6 +155,75 @@ export default function Reports() {
       .sort((first, second) => first[0].localeCompare(second[0]))
       .slice(-7);
   }, [entries]);
+
+  function startPaymentSplitEdit(entry: CashRegisterEntry) {
+    const existingPayments = entry.payment_splits?.length
+      ? entry.payment_splits
+      : [{ payment_method: entry.payment_method, amount: entry.amount }];
+    const draft: Record<PaymentMethod, string> = {
+      cash: "",
+      transfer: "",
+      card: "",
+    };
+    existingPayments.forEach((payment) => {
+      draft[payment.payment_method] = String(payment.amount);
+    });
+    setPaymentDraft(draft);
+    setEditingPaymentEntryId(entry.id);
+  }
+
+  async function savePaymentSplit(entry: CashRegisterEntry) {
+    const amounts = (Object.keys(paymentLabels) as PaymentMethod[]).map((method) => ({
+      payment_method: method,
+      amount: Number(paymentDraft[method]),
+    }));
+    const payments = amounts.filter((payment) => payment.amount > 0);
+    const totalCents = payments.reduce(
+      (sum, payment) => sum + Math.round(payment.amount * 100),
+      0,
+    );
+    const entryCents = Math.round(entry.amount * 100);
+    if (
+      amounts.some((payment) =>
+        !Number.isFinite(payment.amount) ||
+        payment.amount < 0 ||
+        payment.amount > entry.amount ||
+        Math.abs(Math.round(payment.amount * 100) / 100 - payment.amount) > 1e-8
+      ) ||
+      payments.length === 0 ||
+      totalCents !== entryCents
+    ) {
+      setError(
+        `Los importes deben sumar exactamente ${formatCurrency(entry.amount, currency)} y cada medio debe estar entre $0 y el total.`,
+      );
+      return;
+    }
+
+    try {
+      setError("");
+      setIsSavingPaymentSplit(true);
+      const savedPayments = await saveCashRegisterEntryPaymentSplits(
+        entry.id,
+        payments,
+      );
+      setEntries((current) =>
+        current.map((item) =>
+          item.id === entry.id
+            ? { ...item, payment_splits: savedPayments }
+            : item,
+        ),
+      );
+      setEditingPaymentEntryId(null);
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "No se pudo guardar la distribución de pagos.",
+      );
+    } finally {
+      setIsSavingPaymentSplit(false);
+    }
+  }
   const chartData = dailyIncome.map(([date, amount]) => ({
     date: formatDate(date),
     amount,
@@ -266,6 +354,140 @@ export default function Reports() {
             ))}
           </div>
         </div>
+      </div>
+      <div className={`panel ${styles.incomePanel}`}>
+        <div className="panel-header">
+          <div>
+            <h2>Ingresos y medios de pago</h2>
+            <p className="panel-subtitle">
+              Distribuí cada ingreso sin modificar su total.
+            </p>
+          </div>
+          <label className={styles.editToggle}>
+            <input
+              type="checkbox"
+              checked={paymentEditMode}
+              disabled={isSavingPaymentSplit}
+              onChange={(event) => {
+                setPaymentEditMode(event.target.checked);
+                setEditingPaymentEntryId(null);
+                setError("");
+              }}
+            />
+            <span>Habilitar edición</span>
+          </label>
+        </div>
+        {entries.length === 0 ? (
+          <p className="empty-state">No hay ingresos registrados en este período.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Ingreso</th>
+                  <th>Total</th>
+                  <th>Medios de pago</th>
+                  {paymentEditMode && <th>Editar</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => {
+                  const payments = entry.payment_splits?.length
+                    ? entry.payment_splits
+                    : [{ payment_method: entry.payment_method, amount: entry.amount }];
+                  const isEditing = editingPaymentEntryId === entry.id;
+                  return (
+                    <tr key={entry.id}>
+                      <td>{formatDate(entry.entry_date)}</td>
+                      <td>
+                        <strong>{entry.description}</strong>
+                        {entry.client_name && <small className={styles.entryClient}>{entry.client_name}</small>}
+                      </td>
+                      <td><strong>{formatCurrency(entry.amount, currency)}</strong></td>
+                      <td>
+                        {isEditing ? (
+                          <div className={styles.paymentEditor}>
+                            {(Object.keys(paymentLabels) as PaymentMethod[]).map((method) => (
+                              <label key={method}>
+                                <span>{paymentLabels[method]}</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max={entry.amount}
+                                  step="0.01"
+                                  value={paymentDraft[method]}
+                                  aria-label={`${paymentLabels[method]} para ${entry.description}`}
+                                  onChange={(event) =>
+                                    setPaymentDraft((current) => ({
+                                      ...current,
+                                      [method]: event.target.value,
+                                    }))
+                                  }
+                                />
+                              </label>
+                            ))}
+                            <small>
+                              El reparto debe sumar {formatCurrency(entry.amount, currency)}.
+                            </small>
+                          </div>
+                        ) : (
+                          <div className={styles.paymentSummary}>
+                            {payments.map((payment) => (
+                              <span key={payment.payment_method}>
+                                {paymentLabels[payment.payment_method]}: {formatCurrency(payment.amount, currency)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      {paymentEditMode && (
+                        <td>
+                          <div className={styles.editActions}>
+                            {isEditing ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="icon-button"
+                                  aria-label="Guardar distribución"
+                                  title="Guardar distribución"
+                                  disabled={isSavingPaymentSplit}
+                                  onClick={() => void savePaymentSplit(entry)}
+                                >
+                                  <Save size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="icon-button"
+                                  aria-label="Cancelar edición"
+                                  title="Cancelar edición"
+                                  disabled={isSavingPaymentSplit}
+                                  onClick={() => setEditingPaymentEntryId(null)}
+                                >
+                                  <X size={16} />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="icon-button"
+                                aria-label={`Editar medios de pago de ${entry.description}`}
+                                title="Editar medios de pago"
+                                onClick={() => startPaymentSplitEdit(entry)}
+                              >
+                                <Pencil size={16} />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
       <div className="panel report-services-panel">
         <div className="panel-header">

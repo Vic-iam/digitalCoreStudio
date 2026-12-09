@@ -169,9 +169,14 @@ export default function CashRegister() {
   const salesTotal = entries.reduce((sum, entry) => sum + entry.amount, 0);
   const paymentTotals = (Object.keys(paymentLabels) as PaymentMethod[]).reduce(
     (totals, method) => {
-      totals[method] = entries
-        .filter((entry) => entry.payment_method === method)
-        .reduce((sum, entry) => sum + entry.amount, 0);
+      totals[method] = entries.reduce((sum, entry) => {
+        const payments = entry.payment_splits?.length
+          ? entry.payment_splits
+          : [{ payment_method: entry.payment_method, amount: entry.amount }];
+        return sum + payments
+          .filter((payment) => payment.payment_method === method)
+          .reduce((paymentTotal, payment) => paymentTotal + payment.amount, 0);
+      }, 0);
       return totals;
     },
     { cash: 0, transfer: 0, card: 0 } as Record<PaymentMethod, number>,
@@ -944,7 +949,11 @@ export default function CashRegister() {
                         </select>
                       ) : (
                         <span className="payment-badge">
-                          {paymentLabels[entry.payment_method]}
+                          {entry.payment_splits?.length
+                            ? entry.payment_splits.map((payment) =>
+                                `${paymentLabels[payment.payment_method]} ${formatCurrency(payment.amount, currency)}`,
+                              ).join(" · ")
+                            : paymentLabels[entry.payment_method]}
                         </span>
                       )}
                     </td>

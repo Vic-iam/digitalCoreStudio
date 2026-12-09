@@ -131,6 +131,12 @@ export type Professional = {
 export type PaymentMethod = "cash" | "transfer" | "card";
 export type CashRegisterItemType = "service" | "product" | "mixed";
 
+export type CashRegisterPaymentSplit = {
+	cash_register_entry_id: string;
+	payment_method: PaymentMethod;
+	amount: number;
+};
+
 export type CashRegisterEntry = {
 	id: string;
 	business_id: string;
@@ -143,4 +149,5 @@ export type CashRegisterEntry = {
 	client_email: string | null;
 	notes: string | null;
 	created_at: string;
+	payment_splits?: CashRegisterPaymentSplit[];
 };
