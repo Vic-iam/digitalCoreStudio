@@ -224,15 +224,7 @@ export default function Appointments() {
     () => getBusinessTimeSlots(business?.working_hours ?? {}),
     [business],
   );
-  const shouldHidePastSlots = view === "day" || view === "slots";
-  const scheduleDate = view === "day"
-    ? displayedDays[0]
-    : dateFromKey(selectedDate) ?? new Date();
-  const visibleTimeSlots = shouldHidePastSlots
-    ? timeSlots.filter(
-        (slot) => !isPastSlot(scheduleDate, slot) || Boolean(appointmentAt(scheduleDate, slot)),
-      )
-    : timeSlots;
+  const visibleTimeSlots = timeSlots;
 
   useEffect(() => {
     const mobileViewport = window.matchMedia("(max-width: 768px)");
@@ -395,10 +387,6 @@ export default function Appointments() {
       (appointment) =>
         dateKey(new Date(appointment.starts_at)) === dateKey(day),
     );
-  }
-
-  function appointmentAt(day: Date, slot: string) {
-    return appointmentsAt(day, slot)[0];
   }
 
   function appointmentsAt(day: Date, slot: string) {
@@ -1103,7 +1091,6 @@ export default function Appointments() {
                   <DatePicker
                     selected={dateFromKey(formDate)}
                     onChange={(value: Date | null) => setFormDate(value ? dateKey(value) : "")}
-                    minDate={new Date()}
                     dateFormat="dd/MM/yyyy"
                     placeholderText="Elegí una fecha"
                     showPopperArrow={false}
@@ -1582,13 +1569,12 @@ export default function Appointments() {
                         })}
                         {withinBusinessHours &&
                           hasAvailableProfessional(day, slot) &&
-                          !block &&
-                          !pastSlot && (
+                          !block && (
                           <button
                             className="free-slot add-parallel-slot"
                             type="button"
                             onClick={() => openBooking(dateKey(day), slot)}
-                            title={`Agregar otro turno a las ${slot}`}
+                            title={`${pastSlot ? "Registrar" : "Agregar"} otro turno a las ${slot}`}
                           >
                             <Plus size={13} /> Otro turno
                           </button>
@@ -1608,10 +1594,9 @@ export default function Appointments() {
                       <button
                         className={`free-slot ${pastSlot ? "past" : ""}`}
                         type="button"
-                        disabled={pastSlot}
                         key={`${dateKey(day)}-${slot}`}
                         onClick={() => openBooking(dateKey(day), slot)}
-                        title={pastSlot ? "Horario pasado" : `Reservar a las ${slot}`}
+                        title={`${pastSlot ? "Registrar" : "Reservar"} turno a las ${slot}`}
                       >
                         <span className="free-slot-content">
                           <Plus size={13} />
@@ -1825,10 +1810,9 @@ export default function Appointments() {
                   <button
                     className={`free-slot ${isPastSlot(new Date(`${selectedDate}T12:00:00`), slot) ? "past" : ""}`}
                     type="button"
-                    disabled={isPastSlot(new Date(`${selectedDate}T12:00:00`), slot)}
                     key={slot}
                     onClick={() => openBooking(selectedDate, slot)}
-                    title={`Reservar a las ${slot}`}
+                    title={`${isPastSlot(new Date(`${selectedDate}T12:00:00`), slot) ? "Registrar" : "Reservar"} turno a las ${slot}`}
                   >
                     {slot} libre
                   </button>
