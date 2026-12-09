@@ -81,6 +81,8 @@ function localDateKey(value: Date) {
 
 export default function CashRegister() {
   const [date, setDate] = useState(localDateKey(new Date()));
+  const [saleDate, setSaleDate] = useState(localDateKey(new Date()));
+  const [historicalSaleMode, setHistoricalSaleMode] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [entries, setEntries] = useState<CashRegisterEntry[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -345,6 +347,13 @@ export default function CashRegister() {
   async function addEntry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    const entryDate = historicalSaleMode
+      ? saleDate
+      : localDateKey(new Date());
+    if (historicalSaleMode && (!saleDate || saleDate > localDateKey(new Date()))) {
+      setError("Elegí una fecha válida de hoy o anterior para registrar la venta.");
+      return;
+    }
     if (cart.length === 0) {
       setError(
         "Agregá al menos un producto o servicio para registrar la venta.",
@@ -366,7 +375,7 @@ export default function CashRegister() {
       if (!business) return;
       const result = await registerCashSale({
         businessId: business.id,
-        date,
+        date: entryDate,
         description: cart
           .map(({ item, quantity }) => `${item.name} x ${quantity}`)
           .join(", "),
@@ -388,7 +397,11 @@ export default function CashRegister() {
         clientEmail: clientEmail.trim() || null,
         notes: notes.trim() || null,
       });
-      setEntries((current) => [result.entry, ...current]);
+      if (entryDate === date) {
+        setEntries((current) => [result.entry, ...current]);
+      } else {
+        setDate(entryDate);
+      }
       setProducts((current) =>
         current.map((product) =>
           result.products.find((updated) => updated.id === product.id) ?? product,
@@ -521,6 +534,38 @@ export default function CashRegister() {
             </div>
             <Plus size={20} style={{ color: "var(--business-primary, #102a43)" }} />
           </div>
+          <label className={styles.historicalSaleToggle}>
+            <input
+              type="checkbox"
+              checked={historicalSaleMode}
+              onChange={(event) => {
+                const enabled = event.target.checked;
+                setHistoricalSaleMode(enabled);
+                setSaleDate(enabled ? date : localDateKey(new Date()));
+              }}
+            />
+            <span>
+              <strong>Registrar una venta de otra fecha</strong>
+              <small>La venta quedará registrada en Caja y Reportes con la fecha elegida.</small>
+            </span>
+          </label>
+          {historicalSaleMode && (
+            <div className={styles.historicalSaleFields}>
+              <label className="field">
+                Fecha de la venta
+                <input
+                  type="date"
+                  value={saleDate}
+                  max={localDateKey(new Date())}
+                  onChange={(event) => setSaleDate(event.target.value)}
+                  required
+                />
+              </label>
+              <p>
+                La venta quedará registrada en Caja y Reportes en esta fecha. Los productos vendidos se descontarán del stock actual.
+              </p>
+            </div>
+          )}
           <label className="search-field">
             <Search size={18} />
             <input

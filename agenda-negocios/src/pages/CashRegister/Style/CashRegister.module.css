@@ -7,3 +7,61 @@
 .page :global(.cart-list) {
   scrollbar-width: thin;
 }
+
+.historicalSaleToggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #d7e3ef;
+  border-radius: 9px;
+  background: #f5f9fc;
+  cursor: pointer;
+}
+
+.historicalSaleToggle input {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--business-primary, #285273);
+  flex: 0 0 auto;
+}
+
+.historicalSaleToggle span {
+  display: grid;
+  gap: 3px;
+}
+
+.historicalSaleToggle strong {
+  color: #17324d;
+  font-size: 13px;
+}
+
+.historicalSaleToggle small {
+  color: #728078;
+  font-size: 12px;
+}
+
+.historicalSaleFields {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #d7e3ef;
+  border-radius: 9px;
+  background: #fbfdff;
+}
+
+.historicalSaleFields p {
+  margin: 0 0 10px;
+  color: #526579;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .historicalSaleFields {
+    grid-template-columns: 1fr;
+  }
+}
