@@ -61,20 +61,33 @@ export async function updateAppointmentStatus(id: string, status: Appointment["s
 	return data as Appointment;
 }
 
-export async function dismissAppointmentNotification(id: string) {
-	const { error } = await supabase
+export async function dismissAppointmentNotifications(ids: string[]) {
+	if (ids.length === 0) return;
+
+	const { data, error } = await supabase
 		.from("appointments")
 		.update({ notification_dismissed_at: new Date().toISOString() })
-		.eq("id", id)
-		.select("id")
-		.single();
+		.in("id", ids)
+		.select("id");
 
-	if (error?.code === "42703" && error.message.includes("notification_dismissed_at")) {
+	if (
+		error &&
+		(error.code === "42703" || error.code === "PGRST204") &&
+		error.message.includes("notification_dismissed_at")
+	) {
 		throw new Error(
 			"Falta ejecutar supabase/appointment-notification-dismissal.sql en Supabase.",
 		);
 	}
 	if (error) throw error;
+
+	if ((data?.length ?? 0) < ids.length) {
+		throw new Error("No se pudieron quitar todas las notificaciones. Actualizá la página e intentá nuevamente.");
+	}
+}
+
+export async function dismissAppointmentNotification(id: string) {
+	await dismissAppointmentNotifications([id]);
 }
 
 export async function updateAppointment(input: {

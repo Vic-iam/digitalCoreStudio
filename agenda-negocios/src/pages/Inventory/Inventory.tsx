@@ -328,105 +328,201 @@ export default function Inventory() {
   async function exportExcel() {
     setIsExporting(true);
     try {
-    const { default: ExcelJS } = await import("exceljs");
-    const productRows = products.map((product) => ({
-      Producto: product.name,
-      SKU: product.sku ?? "",
-      Categoría: product.category ?? "",
-      Stock: product.stock,
-      "Stock mínimo": product.minimum_stock,
-      Unidad: product.unit,
-      "Precio costo": product.cost_price,
-      "Precio venta": product.sale_price,
-      Moneda: currency,
-      Estado: product.stock <= product.minimum_stock ? "Stock bajo" : "Disponible",
-      Descripción: product.description ?? "",
-      "Fecha de alta": product.created_at,
-    }));
-    const serviceRows = services.map((service) => ({
-      Nombre: service.name,
-      Tipo: service.kind === "product" ? "Producto listo para entregar" : "Servicio con turno",
-      Descripción: service.description ?? "",
-      Duración: service.kind === "product" ? "Listo para entregar" : `${service.duration_minutes} min`,
-      Precio: service.price,
-      Moneda: currency,
-      Estado: service.active ? "Activo" : "Inactivo",
-      "Fecha de alta": service.created_at,
-    }));
-    const summaryRows = [
-      { Métrica: "Productos registrados", Valor: products.length },
-      { Métrica: "Servicios registrados", Valor: services.length },
-      { Métrica: "Productos con stock bajo", Valor: lowStock },
-      { Métrica: "Moneda del negocio", Valor: currency },
-      { Métrica: "Exportado el", Valor: new Date().toLocaleString("es-AR") },
-    ];
+      const { default: ExcelJS } = await import("exceljs");
+      const exportedAt = new Date();
+      const totalCostValue = products.reduce(
+        (total, product) => total + product.stock * product.cost_price,
+        0,
+      );
+      const potentialSaleValue = products.reduce(
+        (total, product) => total + product.stock * product.sale_price,
+        0,
+      );
+      const productRows = products.map((product) => ({
+        Producto: product.name,
+        SKU: product.sku ?? "",
+        Categoría: product.category ?? "",
+        Stock: product.stock,
+        "Stock mínimo": product.minimum_stock,
+        Unidad: product.unit,
+        "Precio costo": product.cost_price,
+        "Precio venta": product.sale_price,
+        Moneda: currency,
+        Estado: product.stock <= product.minimum_stock ? "Stock bajo" : "Disponible",
+        Descripción: product.description ?? "",
+        "Fecha de alta": new Date(product.created_at),
+      }));
+      const serviceRows = services.map((service) => ({
+        Nombre: service.name,
+        Tipo: service.kind === "product" ? "Producto listo para entregar" : "Servicio con turno",
+        Descripción: service.description ?? "",
+        Duración: service.kind === "product" ? "Listo para entregar" : `${service.duration_minutes} min`,
+        Precio: service.price,
+        Moneda: currency,
+        Estado: service.active ? "Activo" : "Inactivo",
+        "Fecha de alta": new Date(service.created_at),
+      }));
 
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = "Agenda Negocios";
-    workbook.created = new Date();
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = "Agenda Negocios";
+      workbook.created = exportedAt;
+      workbook.modified = exportedAt;
 
-    const summarySheet = workbook.addWorksheet("Resumen");
-    summarySheet.columns = [
-      { header: "Métrica", key: "Métrica", width: 28 },
-      { header: "Valor", key: "Valor", width: 28 },
-    ];
-    summarySheet.addRows(summaryRows);
-
-    const productsSheet = workbook.addWorksheet("Productos");
-    productsSheet.columns = [
-      { header: "Producto", key: "Producto", width: 24 },
-      { header: "SKU", key: "SKU", width: 16 },
-      { header: "Categoría", key: "Categoría", width: 18 },
-      { header: "Stock", key: "Stock", width: 12 },
-      { header: "Stock mínimo", key: "Stock mínimo", width: 14 },
-      { header: "Unidad", key: "Unidad", width: 12 },
-      { header: "Precio costo", key: "Precio costo", width: 15 },
-      { header: "Precio venta", key: "Precio venta", width: 15 },
-      { header: "Moneda", key: "Moneda", width: 10 },
-      { header: "Estado", key: "Estado", width: 16 },
-      { header: "Descripción", key: "Descripción", width: 34 },
-      { header: "Fecha de alta", key: "Fecha de alta", width: 22 },
-    ];
-    productsSheet.addRows(productRows);
-
-    const servicesSheet = workbook.addWorksheet("Servicios");
-    servicesSheet.columns = [
-      { header: "Nombre", key: "Nombre", width: 26 },
-      { header: "Tipo", key: "Tipo", width: 30 },
-      { header: "Descripción", key: "Descripción", width: 34 },
-      { header: "Duración", key: "Duración", width: 22 },
-      { header: "Precio", key: "Precio", width: 15 },
-      { header: "Moneda", key: "Moneda", width: 10 },
-      { header: "Estado", key: "Estado", width: 14 },
-      { header: "Fecha de alta", key: "Fecha de alta", width: 22 },
-    ];
-    servicesSheet.addRows(serviceRows);
-
-    for (const sheet of [summarySheet, productsSheet, servicesSheet]) {
-      sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-      sheet.getRow(1).fill = {
+      const summarySheet = workbook.addWorksheet("Resumen");
+      summarySheet.columns = [
+        { key: "metric", width: 34 },
+        { key: "value", width: 24 },
+        { key: "detail", width: 48 },
+      ];
+      summarySheet.mergeCells("A1:C1");
+      summarySheet.getCell("A1").value = "Reporte de inventario";
+      summarySheet.getCell("A1").font = {
+        bold: true,
+        size: 18,
+        color: { argb: "FFFFFFFF" },
+      };
+      summarySheet.getCell("A1").fill = {
         type: "pattern",
         pattern: "solid",
         fgColor: { argb: "FF17324D" },
       };
-      sheet.views = [{ state: "frozen", ySplit: 1 }];
-      sheet.autoFilter = {
-        from: "A1",
-        to: `${String.fromCharCode(64 + sheet.columnCount)}1`,
+      summarySheet.getRow(1).height = 32;
+      summarySheet.mergeCells("A2:C2");
+      summarySheet.getCell("A2").value = `Generado el ${exportedAt.toLocaleString("es-AR")}`;
+      summarySheet.getCell("A2").font = { italic: true, color: { argb: "FF64748B" } };
+      summarySheet.getRow(4).values = ["Métrica", "Valor", "Detalle"];
+      summarySheet.addRows([
+        ["Productos registrados", products.length, "Productos cargados en el inventario"],
+        ["Productos con stock bajo", lowStock, "Stock igual o menor al mínimo configurado"],
+        ["Valor del stock al costo", totalCostValue, `Importes expresados en ${currency}`],
+        ["Valor potencial de venta", potentialSaleValue, `Importes expresados en ${currency}`],
+        ["Servicios y productos del catálogo", services.length, "Elementos registrados en el catálogo"],
+        ["Elementos activos del catálogo", services.filter((service) => service.active).length, "Servicios y productos habilitados"],
+        ["Moneda del negocio", currency, "Moneda utilizada para los precios"],
+      ]);
+      summarySheet.getRow(4).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      summarySheet.getRow(4).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF285273" },
       };
-    }
+      summarySheet.getCell("B7").numFmt = "#,##0.00";
+      summarySheet.getCell("B8").numFmt = "#,##0.00";
+      summarySheet.autoFilter = { from: "A4", to: `C${summarySheet.rowCount}` };
+      summarySheet.views = [{ state: "frozen", ySplit: 4 }];
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `inventario-${new Date().toISOString().slice(0, 10)}.xlsx`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setMessage("Excel generado con productos, servicios y resumen del inventario.");
+      const productsSheet = workbook.addWorksheet("Productos");
+      productsSheet.columns = [
+        { header: "Producto", key: "Producto", width: 26 },
+        { header: "SKU", key: "SKU", width: 18 },
+        { header: "Categoría", key: "Categoría", width: 20 },
+        { header: "Stock", key: "Stock", width: 12 },
+        { header: "Stock mínimo", key: "Stock mínimo", width: 15 },
+        { header: "Unidad", key: "Unidad", width: 14 },
+        { header: "Precio costo", key: "Precio costo", width: 16 },
+        { header: "Precio venta", key: "Precio venta", width: 16 },
+        { header: "Moneda", key: "Moneda", width: 12 },
+        { header: "Estado", key: "Estado", width: 16 },
+        { header: "Descripción", key: "Descripción", width: 40 },
+        { header: "Fecha de alta", key: "Fecha de alta", width: 21 },
+      ];
+      productsSheet.addRows(productRows);
+      productsSheet.getColumn(4).numFmt = "#,##0.##";
+      productsSheet.getColumn(5).numFmt = "#,##0.##";
+      productsSheet.getColumn(7).numFmt = "#,##0.00";
+      productsSheet.getColumn(8).numFmt = "#,##0.00";
+      productsSheet.getColumn(12).numFmt = "dd/mm/yyyy hh:mm";
+      productsSheet.views = [{ state: "frozen", xSplit: 3, ySplit: 1, topLeftCell: "D2" }];
+      productsSheet.autoFilter = {
+        from: "A1",
+        to: `L${Math.max(1, productsSheet.rowCount)}`,
+      };
+
+      products.forEach((product, index) => {
+        const row = productsSheet.getRow(index + 2);
+        row.alignment = { vertical: "middle" };
+        if (product.stock <= product.minimum_stock) {
+          row.getCell(10).font = { bold: true, color: { argb: "FFB42318" } };
+          row.getCell(10).fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFFEF3F2" },
+          };
+        }
+      });
+
+      const servicesSheet = workbook.addWorksheet("Servicios");
+      servicesSheet.columns = [
+        { header: "Nombre", key: "Nombre", width: 28 },
+        { header: "Tipo", key: "Tipo", width: 30 },
+        { header: "Descripción", key: "Descripción", width: 40 },
+        { header: "Duración", key: "Duración", width: 22 },
+        { header: "Precio", key: "Precio", width: 16 },
+        { header: "Moneda", key: "Moneda", width: 12 },
+        { header: "Estado", key: "Estado", width: 14 },
+        { header: "Fecha de alta", key: "Fecha de alta", width: 21 },
+      ];
+      servicesSheet.addRows(serviceRows);
+      servicesSheet.getColumn(5).numFmt = "#,##0.00";
+      servicesSheet.getColumn(8).numFmt = "dd/mm/yyyy hh:mm";
+      servicesSheet.views = [{ state: "frozen", xSplit: 2, ySplit: 1, topLeftCell: "C2" }];
+      servicesSheet.autoFilter = {
+        from: "A1",
+        to: `H${Math.max(1, servicesSheet.rowCount)}`,
+      };
+
+      for (const sheet of [productsSheet, servicesSheet]) {
+        sheet.getRow(1).height = 24;
+        sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+        sheet.getRow(1).fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF17324D" },
+        };
+        sheet.eachRow((row, rowNumber) => {
+          if (rowNumber > 1 && rowNumber % 2 === 0) {
+            row.eachCell((cell) => {
+              if (!cell.fill || cell.fill.type !== "pattern" || cell.fill.fgColor?.argb !== "FFFEF3F2") {
+                cell.fill = {
+                  type: "pattern",
+                  pattern: "solid",
+                  fgColor: { argb: "FFF5F9FC" },
+                };
+              }
+            });
+          }
+        });
+        sheet.pageSetup = {
+          orientation: "landscape",
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+        };
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const localDate = [
+        exportedAt.getFullYear(),
+        String(exportedAt.getMonth() + 1).padStart(2, "0"),
+        String(exportedAt.getDate()).padStart(2, "0"),
+      ].join("-");
+      link.href = url;
+      link.download = `inventario-${localDate}.xlsx`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setError("");
+      setMessage("Excel generado con resumen, valores del stock y tablas filtrables.");
+    } catch (exportError) {
+      setError(
+        exportError instanceof Error
+          ? exportError.message
+          : "No se pudo exportar el inventario.",
+      );
     } finally {
       setIsExporting(false);
     }

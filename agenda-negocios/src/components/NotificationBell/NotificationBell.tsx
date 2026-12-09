@@ -6,6 +6,7 @@ import withReactContent from "sweetalert2-react-content";
 import { getMyBusiness } from "../../services/businesses.service";
 import {
   dismissAppointmentNotification,
+  dismissAppointmentNotifications,
   getAppointments,
   updateAppointmentStatus,
 } from "../../services/appointments.service";
@@ -241,14 +242,38 @@ export default function NotificationBell() {
     };
   }, [isOpen]);
 
-  function clearNotifications() {
-    const nextReadIds = new Set(readIdsRef.current);
-    notifications.forEach((notification) => nextReadIds.add(notification.id));
-    readIdsRef.current = nextReadIds;
-    if (businessId) saveReadNotificationIds(businessId, nextReadIds);
+  async function clearNotifications() {
+    if (!businessId || notifications.length === 0 || isProcessing) return;
 
-    setNotifications([]);
-    setUnreadIds(new Set());
+    const dismissedIds = new Set(notifications.map((notification) => notification.id));
+    setIsProcessing(true);
+    try {
+      await dismissAppointmentNotifications([...dismissedIds]);
+
+      const remainingReadIds = new Set(
+        [...readIdsRef.current].filter((id) => !dismissedIds.has(id)),
+      );
+      readIdsRef.current = remainingReadIds;
+      saveReadNotificationIds(businessId, remainingReadIds);
+      setNotifications((current) => current.filter((item) => !dismissedIds.has(item.id)));
+      setUnreadIds((current) => new Set([...current].filter((id) => !dismissedIds.has(id))));
+
+      void ReactSwal.fire({
+        title: "Notificaciones quitadas",
+        text: "Se vació la lista; los turnos siguen guardados.",
+        icon: "success",
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      void ReactSwal.fire({
+        title: "Error",
+        text: err instanceof Error ? err.message : "No se pudieron quitar las notificaciones.",
+        icon: "error",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   }
 
   function openNotification(notification: Appointment) {
@@ -401,7 +426,9 @@ export default function NotificationBell() {
           <div className={styles.panelHeader}>
             <strong>Nuevos turnos</strong>
             {notifications.length > 0 && (
-              <button type="button" onClick={clearNotifications}>Vaciar notificaciones</button>
+              <button type="button" onClick={() => void clearNotifications()} disabled={isProcessing}>
+                Vaciar notificaciones
+              </button>
             )}
           </div>
           {notifications.length === 0 ? (
